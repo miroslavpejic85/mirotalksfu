@@ -101,7 +101,7 @@
         "openai": "^7.66.0",
         "qs": "6.17.1",
         "sanitize-filename": "^1.6.5",
-        "sdp": "^4.0.0",
+        "sdp": "^3.2.3",
         "sdp-transform": "^3.0.0",
         "socket.io": "4.8.4",
         "swagger-ui-express": "5.0.1",
