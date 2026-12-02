@@ -79,7 +79,6 @@
         "colors": "1.4.0",
         "compression": "1.8.2",
         "cors": "2.8.6",
-        "crypto-js": "4.2.0",
         "discord.js": "^14.28.1",
         "dompurify": "^3.5.1",
         "dotenv": "^18.0.10",

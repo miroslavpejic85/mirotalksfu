@@ -1,7 +1,7 @@
 'use strict';
 
 const config = require('./config');
-const crypto = require('crypto-js');
+const crypto = require('crypto');
 const RtmpFile = require('./RtmpFile');
 const RtmpUrl = require('./RtmpUrl');
 const fs = require('fs');
@@ -241,7 +241,7 @@ class RtmpStreaming {
     generateRTMPUrl(baseURL, streamPath, secretKey, expirationHours = 8) {
         const currentTime = Math.floor(Date.now() / 1000);
         const expirationTime = currentTime + expirationHours * 3600;
-        const hashValue = crypto.MD5(`${streamPath}-${expirationTime}-${secretKey}`).toString();
+        const hashValue = crypto.createHash('md5').update(`${streamPath}-${expirationTime}-${secretKey}`).digest('hex');
         const rtmpUrl = `${baseURL}${streamPath}?sign=${expirationTime}-${hashValue}`;
         return rtmpUrl;
     }

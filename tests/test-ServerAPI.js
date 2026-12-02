@@ -7,10 +7,10 @@ require('should');
 const sinon = require('sinon');
 const proxyquire = require('proxyquire');
 const jwt = require('jsonwebtoken');
-const CryptoJS = require('crypto-js');
 const ServerApi = require('../app/src/ServerApi');
 const config = require('../app/src/config');
 const { getJwtKeys } = require('../app/src/JwtSecret');
+const { decryptPayload } = require('../app/src/TokenPayload');
 
 describe('test-ServerAPI', () => {
     let serverApi;
@@ -257,18 +257,19 @@ describe('test-ServerAPI', () => {
             serverApi = new ServerApi(host, authorization);
             const tokenData = { username: 'user', password: 'pass', presenter: true, expire: '1h' };
             const signStub = sinon.stub(jwt, 'sign').returns('jwtToken');
-            const encryptStub = sinon.stub(CryptoJS.AES, 'encrypt').returns({ toString: () => 'encryptedPayload' });
 
             const result = serverApi.getToken(tokenData);
             result.should.equal('jwtToken');
 
-            signStub.calledWith({ data: 'encryptedPayload' }, jwtKey, { expiresIn: '1h' }).should.be.true();
-            encryptStub
-                .calledWith(JSON.stringify({ username: 'user', password: 'pass', presenter: 'true' }), jwtKey)
-                .should.be.true();
+            signStub.calledOnce.should.be.true();
+            const [claims, key, options] = signStub.firstCall.args;
+            key.should.equal(jwtKey);
+            options.should.eql({ expiresIn: '1h' });
+            decryptPayload(claims.data, jwtKey).should.equal(
+                JSON.stringify({ username: 'user', password: 'pass', presenter: 'true' })
+            );
 
             signStub.restore();
-            encryptStub.restore();
         });
 
         it('should return an empty string if no token data is provided', () => {

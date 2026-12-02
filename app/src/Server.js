@@ -16,7 +16,6 @@ prod dependencies: {
     colors                  : https://www.npmjs.com/package/colors
     compression             : https://www.npmjs.com/package/compression
     cors                    : https://www.npmjs.com/package/cors
-    crypto-js               : https://www.npmjs.com/package/crypto-js
     discord.js              : https://www.npmjs.com/package/discord.js
     dompurify               : https://www.npmjs.com/package/dompurify
     express                 : https://www.npmjs.com/package/express
@@ -182,7 +181,7 @@ const brandHtmlInjection = config?.ui?.brand?.htmlInjection ?? true;
 
 // Incoming Stream to RTPM
 const { v4: uuidv4 } = require('uuid');
-const crypto = require('crypto-js');
+const { encryptPayload, decryptPayload } = require('./TokenPayload');
 const nodeCrypto = require('node:crypto');
 const RtmpStreamer = require('./RtmpStreamer.js'); // Import the RtmpStreamer class
 const rtmpCfg = config?.media?.rtmp;
@@ -216,7 +215,6 @@ const { SCHEDULE_MEETING_LIMITS } = nodemailer;
 const { resolveAudioExtension, decodeAudioPayload, filterTranscript } = require('./lib/whisper');
 
 // Slack API
-const CryptoJS = require('crypto-js');
 const qS = require('qs');
 const slackEnabled = config?.integrations?.slack?.enabled || false;
 const slackSigningSecret = config?.integrations?.slack?.signingSecret || '';
@@ -279,8 +277,8 @@ function decodeToken(jwtToken) {
         throw new Error('Invalid token');
     }
 
-    // Decrypt the payload using AES decryption
-    const decryptedPayload = CryptoJS.AES.decrypt(decodedToken.data, jwtKeys.auth).toString(CryptoJS.enc.Utf8);
+    // Decrypt the payload (AES-256-GCM)
+    const decryptedPayload = decryptPayload(decodedToken.data, jwtKeys.auth);
 
     // Parse the decrypted payload as JSON
     return JSON.parse(decryptedPayload);
@@ -2521,9 +2519,10 @@ function startServer() {
         if (Math.abs(time - timeStamp) > 300) return res.end('`Wrong timestamp` - Ignore this request.');
 
         const sigBaseString = 'v0:' + timeStamp + ':' + requestBody;
-        const mySignature = 'v0=' + CryptoJS.HmacSHA256(sigBaseString, slackSigningSecret);
+        const mySignature =
+            'v0=' + nodeCrypto.createHmac('sha256', slackSigningSecret).update(sigBaseString).digest('hex');
 
-        if (mySignature == slackSignature) {
+        if (slackSignature && safeCompareSecret(slackSignature, mySignature)) {
             const host = req.headers.host;
             const api = new ServerApi(host);
             const meetingURL = api.getMeetingURL();
@@ -7086,7 +7085,10 @@ function startServer() {
     function generateRTMPUrl(baseURL, streamPath, secretKey, expirationHours = 4) {
         const currentTime = Math.floor(Date.now() / 1000);
         const expirationTime = currentTime + expirationHours * 3600;
-        const hashValue = crypto.MD5(`${streamPath}-${expirationTime}-${secretKey}`).toString();
+        const hashValue = nodeCrypto
+            .createHash('md5')
+            .update(`${streamPath}-${expirationTime}-${secretKey}`)
+            .digest('hex');
         const rtmpUrl = `${baseURL}${streamPath}?sign=${expirationTime}-${hashValue}`;
 
         log.debug('generateRTMPUrl', {
@@ -7273,9 +7275,9 @@ function startServer() {
             presenter: String(presenter),
         };
 
-        // Encrypt payload using AES encryption
+        // Encrypt payload (AES-256-GCM)
         const payloadString = JSON.stringify(payload);
-        const encryptedPayload = CryptoJS.AES.encrypt(payloadString, jwtKeys.auth).toString();
+        const encryptedPayload = encryptPayload(payloadString, jwtKeys.auth);
 
         // Constructing JWT token
         const jwtToken = jwt.sign({ data: encryptedPayload }, jwtKeys.auth, { expiresIn: expireValue });
