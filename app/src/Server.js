@@ -62,7 +62,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.8.98
+ * @version 2.8.99
  *
  */
 
@@ -1051,7 +1051,7 @@ function startServer() {
             if (authHost.isAuthorizedIP(ip)) {
                 authHost.deleteIP(ip);
             }
-            hostCfg.authenticated = false;
+            updateHostAuthenticatedFlag();
             //
             log.debug('[OIDC] ------> Logout', {
                 authenticated: hostCfg.authenticated,
@@ -1083,7 +1083,7 @@ function startServer() {
     app.get('/', OIDCAuth, (req, res) => {
         //log.debug('/ - hostCfg ----->', hostCfg);
         if (!OIDC.enabled && hostCfg.protected) {
-            hostCfg.authenticated = false;
+            updateHostAuthenticatedFlag();
             res.redirect('/login');
             return;
         } else {
@@ -1104,7 +1104,7 @@ function startServer() {
         //log.info('/newroom - hostCfg ----->', hostCfg);
 
         if (!OIDC.enabled && hostCfg.protected) {
-            hostCfg.authenticated = false;
+            updateHostAuthenticatedFlag();
             res.redirect('/login');
             return;
         } else {
@@ -1388,7 +1388,13 @@ function startServer() {
                         : htmlInjector.injectHtml(views.landing, res);
                 }
             } else {
-                const allowRoomAccess = isAllowedRoomAccess('/join/params', req, hostCfg, roomList, room);
+                const allowRoomAccess = isAllowedRoomAccess(
+                    '/join/params',
+                    req,
+                    getRequesterHostCfg(req),
+                    roomList,
+                    room
+                );
                 const roomAllowedForUser = await isRoomAllowedForUser('Direct Join without token', name, room);
 
                 log.debug('Direct Room Join no JWT --------------->', {
@@ -1404,10 +1410,7 @@ function startServer() {
 
             const OIDCUserAuthenticated = OIDC.enabled && req.oidc.isAuthenticated();
 
-            if (
-                (hostCfg.protected && isPeerValid && isPeerPresenter && !hostCfg.authenticated) ||
-                OIDCUserAuthenticated
-            ) {
+            if ((hostCfg.protected && isPeerValid && isPeerPresenter) || OIDCUserAuthenticated) {
                 const ip = getIP(req);
                 hostCfg.authenticated = true;
                 authHost.setAuthorizedIP(ip, true);
@@ -1443,7 +1446,7 @@ function startServer() {
             return res.redirect('/');
         }
 
-        const allowRoomAccess = isAllowedRoomAccess('/join/:roomId', req, hostCfg, roomList, roomId);
+        const allowRoomAccess = isAllowedRoomAccess('/join/:roomId', req, getRequesterHostCfg(req), roomList, roomId);
 
         if (allowRoomAccess) {
             // 1. Protect room access with database check
@@ -1580,11 +1583,10 @@ function startServer() {
         const { room } = checkXSS(req.query);
         if (!OIDC.enabled && hostCfg.protected) {
             const ip = getIP(req);
+            updateHostAuthenticatedFlag();
             if (allowedIP(ip)) {
-                hostCfg.authenticated = true;
                 res.redirect(room ? '/join/' + room : '/');
             } else {
-                hostCfg.authenticated = false;
                 res.redirect(room ? '/login?room=' + room : '/login');
             }
         } else {
@@ -1618,7 +1620,7 @@ function startServer() {
         const hostUser = getAuthPeer(username, password);
         const displayname = hostUser?.displayname || username;
 
-        if (hostCfg.protected && isPeerValid && !hostCfg.authenticated) {
+        if (hostCfg.protected && isPeerValid) {
             const ip = getIP(req);
             hostCfg.authenticated = true;
             authHost.setAuthorizedIP(ip, true);
@@ -7307,6 +7309,7 @@ function startServer() {
             (!hostCfg.protected && !OIDC.enabled) || // Default open access
             (OIDCUserAuthenticated && roomExist) || // OIDC auth & room exists
             (hostUserAuthenticated && roomExist) || // Host login auth & room exists
+            (hostUserAuthenticated && !OIDC.enabled) || // Host login auth: create a room while others are active
             ((OIDCUserAuthenticated || hostUserAuthenticated) && roomCount === 0) || // First room creation
             (OIDCUserAuthenticated && OIDCAllowRoomCreationForAuthUsers) || // Allow room creation if authenticated via OIDC
             roomExist; // Fallback: allow anyone if room exists
@@ -7541,14 +7544,20 @@ function startServer() {
         return socket.handshake.address;
     }
 
+    // Global flag: true while at least one host is logged in (several hosts can run meetings in parallel)
     function updateHostAuthenticatedFlag() {
-        hostCfg.authenticated = !hostCfg.protected || authHost.getAuthorizedIPs().length > 0;
+        hostCfg.authenticated = !hostCfg.protected || Object.keys(authHost.getAuthorizedIPs()).length > 0;
     }
 
     function isHostRequesterAuthenticated(req) {
         if (!hostCfg.protected) return false;
         const ip = getIP(req);
         return Boolean(ip && allowedIP(ip));
+    }
+
+    // Room access must depend on this requester's host login, not on another host's active session
+    function getRequesterHostCfg(req) {
+        return hostCfg.protected ? { ...hostCfg, authenticated: isHostRequesterAuthenticated(req) } : hostCfg;
     }
 
     function allowedIP(ip) {
@@ -7567,7 +7576,7 @@ function startServer() {
             const ip = getIpSocket(socket);
             if (ip && allowedIP(ip)) {
                 authHost.deleteIP(ip);
-                hostCfg.authenticated = false;
+                updateHostAuthenticatedFlag();
                 log.debug('Remove IP from auth', {
                     removedIp: ip,
                     authorizedIps: authHost.getAuthorizedIPs(),

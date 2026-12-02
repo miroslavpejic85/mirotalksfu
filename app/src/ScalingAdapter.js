@@ -63,7 +63,7 @@ async function shareHostLogins(scaling, authHost, hostCfg) {
         },
         onRemove: (ip) => {
             deleteLocal(ip);
-            if (hostCfg.protected) hostCfg.authenticated = false;
+            if (hostCfg.protected) hostCfg.authenticated = Object.keys(authHost.getAuthorizedIPs()).length > 0;
         },
     });
     if (!shared) return false;

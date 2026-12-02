@@ -257,6 +257,13 @@ describe('GET /createRoomToken', () => {
             assert.equal((await call(existingRoom.handler, { name: 'alice' })).statusCode, 403);
         });
 
+        it('allows a logged-in host to create a new room while another host meeting is active', async () => {
+            const { handler, context } = setupRoute({ oidc: off, hostCfg: host(true), roomList: existing() });
+            const res = await call(handler, { hostRequesterAuthenticated: true });
+            assert.equal(res.statusCode, 200);
+            assert.equal(context.isCreateRoomTokenValid(res.body.token, 'new-room'), true);
+        });
+
         it('never trusts a self-asserted name with OIDC enabled', async () => {
             const { handler } = setupRoute({
                 oidc: oidc(false),
