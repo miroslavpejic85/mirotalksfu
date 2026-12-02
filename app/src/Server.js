@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.01
+ * @version 2.9.02
  *
  */
 
@@ -516,8 +516,9 @@ if (config?.integrations?.chatGPT?.enabled) {
     if (config?.integrations?.chatGPT?.apiKey) {
         const { OpenAI } = require('openai');
         const configuration = {
-            basePath: config?.integrations?.chatGPT?.basePath,
+            baseURL: config?.integrations?.chatGPT?.basePath || undefined,
             apiKey: config?.integrations?.chatGPT?.apiKey,
+            timeout: config?.integrations?.chatGPT?.timeout || 120000,
         };
         chatGPT = new OpenAI(configuration);
     } else {
@@ -5964,6 +5965,7 @@ function startServer() {
                             Authorization: `Bearer ${config?.integrations?.deepSeek?.apiKey}`,
                             'Content-Type': 'application/json',
                         },
+                        timeout: config?.integrations?.deepSeek?.timeout || 120000,
                     }
                 );
 

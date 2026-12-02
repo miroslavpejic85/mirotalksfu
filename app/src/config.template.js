@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v2.9.01 - Configuration File
+ * MiroTalk SFU v2.9.02 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -766,6 +766,7 @@ module.exports = {
          * - reasoning_effort: Reasoning models only (none|low|medium|high|xhigh|max) (default: 'none')
          *     temperature is only sent when reasoning_effort is 'none' or empty.
          *     Set it to empty for non-reasoning models (e.g. gpt-4o) or other OpenAI-compatible APIs.
+         * - timeout: Max time to wait for a reply in ms (default: 120000). Raise it for slow local models (Ollama, LM Studio)
          *
          * Usage Example:
          * -------------
@@ -789,6 +790,7 @@ module.exports = {
             max_tokens: parseInt(process.env.CHATGPT_MAX_TOKENS) || 1024,
             temperature: parseInt(process.env.CHATGPT_TEMPERATURE) || 0.7,
             reasoning_effort: process.env.CHATGPT_REASONING_EFFORT ?? 'none',
+            timeout: parseInt(process.env.CHATGPT_TIMEOUT) || 120000,
         },
 
         /**
@@ -813,6 +815,7 @@ module.exports = {
          * -----------------
          * - max_tokens: Maximum response length (default: 1024 tokens)
          * - temperature: Creativity control (0=strict, 1=creative) (default: 0)
+         * - timeout: Max time to wait for a reply in ms (default: 120000). Raise it for slow local models (Ollama, LM Studio)
          *
          * Usage Example:
          * -------------
@@ -834,6 +837,7 @@ module.exports = {
             model: process.env.DEEP_SEEK_MODEL || 'deepseek-v4-flash',
             max_tokens: parseInt(process.env.DEEP_SEEK_MAX_TOKENS) || 1024,
             temperature: parseInt(process.env.DEEP_SEEK_TEMPERATURE) || 0.7,
+            timeout: parseInt(process.env.DEEP_SEEK_TIMEOUT) || 120000,
         },
 
         /**

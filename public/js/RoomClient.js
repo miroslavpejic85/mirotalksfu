@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.01
+ * @version 2.9.02
  *
  */
 
@@ -495,6 +495,8 @@ class RoomClient {
         this.chatGPTContext = [];
         this.deepSeekContext = [];
         this.chatGPTEnabled = false;
+        this.chatGPTTimeout = 120000;
+        this.deepSeekTimeout = 120000;
         this.chatMessages = [];
         this.leftMsgAvatar = null;
         this.rightMsgAvatar = null;
@@ -1045,6 +1047,8 @@ class RoomClient {
             }
             // Store ChatGPT enabled state for VideoAI fallback
             this.chatGPTEnabled = room.chatGPTEnabled || false;
+            this.chatGPTTimeout = room.chatGPTTimeout || 120000;
+            this.deepSeekTimeout = room.deepSeekTimeout || 120000;
             this.remoteControlEnabled = room.remoteControlEnabled || false;
             this.remoteControlDownloadUrl = room.remoteControlDownloadUrl;
             // Whisper server-side transcription
@@ -8892,13 +8896,18 @@ class RoomClient {
             this.showAITypingIndicator('ChatGPT');
 
             this.socket
-                .request('getChatGPT', {
-                    time: getDataTimeString(),
-                    room: this.room_id,
-                    name: this.peer_name,
-                    prompt: peer_msg,
-                    context: this.chatGPTContext,
-                })
+                .request(
+                    'getChatGPT',
+                    {
+                        time: getDataTimeString(),
+                        room: this.room_id,
+                        name: this.peer_name,
+                        prompt: peer_msg,
+                        context: this.chatGPTContext,
+                    },
+                    // Margin so the server's own timeout error reaches the client first
+                    this.chatGPTTimeout + 5000
+                )
                 .then((completion) => {
                     this.hideAITypingIndicator('ChatGPT');
                     if (!completion) return;
@@ -8916,6 +8925,16 @@ class RoomClient {
                 .catch((err) => {
                     this.hideAITypingIndicator('ChatGPT');
                     console.log('ChatGPT error:', err);
+                    this.setMsgAvatar('right', 'ChatGPT');
+                    this.appendMessage(
+                        'right',
+                        image.chatgpt,
+                        'ChatGPT',
+                        this.peer_id,
+                        `Error: ${err?.message || err}`,
+                        'ChatGPT',
+                        'ChatGPT'
+                    );
                 });
         }
 
@@ -8948,13 +8967,17 @@ class RoomClient {
             this.showAITypingIndicator('DeepSeek');
 
             this.socket
-                .request('getDeepSeek', {
-                    time: getDataTimeString(),
-                    room: this.room_id,
-                    name: this.peer_name,
-                    prompt: peer_msg,
-                    context: this.deepSeekContext,
-                })
+                .request(
+                    'getDeepSeek',
+                    {
+                        time: getDataTimeString(),
+                        room: this.room_id,
+                        name: this.peer_name,
+                        prompt: peer_msg,
+                        context: this.deepSeekContext,
+                    },
+                    this.deepSeekTimeout + 5000
+                )
                 .then((completion) => {
                     this.hideAITypingIndicator('DeepSeek');
                     if (!completion) return;
@@ -8980,6 +9003,16 @@ class RoomClient {
                 .catch((err) => {
                     this.hideAITypingIndicator('DeepSeek');
                     console.log('DeepSeek error:', err);
+                    this.setMsgAvatar('right', 'DeepSeek');
+                    this.appendMessage(
+                        'right',
+                        image.deepSeek,
+                        'DeepSeek',
+                        this.peer_id,
+                        `Error: ${err?.message || err}`,
+                        'DeepSeek',
+                        'DeepSeek'
+                    );
                 });
         }
 

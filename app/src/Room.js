@@ -214,6 +214,8 @@ module.exports = class Room {
             videoAIProviders: this.videoAIProviders,
             videoAISessionTimeLimit: this.videoAISessionTimeLimit,
             chatGPTEnabled: config?.integrations?.chatGPT?.enabled || false,
+            chatGPTTimeout: config?.integrations?.chatGPT?.timeout || 120000,
+            deepSeekTimeout: config?.integrations?.deepSeek?.timeout || 120000,
             remoteControlEnabled: config?.features?.remoteControl?.enabled || false,
             remoteControlDownloadUrl: config?.features?.remoteControl?.downloadUrl,
             whisperEnabled: config?.integrations?.whisper?.enabled || false,
