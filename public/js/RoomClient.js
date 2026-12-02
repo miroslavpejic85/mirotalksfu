@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.8.97
+ * @version 2.8.98
  *
  */
 
@@ -8397,9 +8397,8 @@ class RoomClient {
     }
 
     canBePinned() {
-        const viewportWidth = window.innerWidth;
-        const viewportHeight = window.innerHeight;
-        return viewportWidth >= 1024 && viewportHeight >= 768;
+        // Pinned panels are full height and 25% wide, so only the width limits them
+        return window.innerWidth >= 1024;
     }
 
     chatPin() {
