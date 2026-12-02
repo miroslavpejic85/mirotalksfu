@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.00
+ * @version 2.9.01
  *
  */
 
@@ -12752,45 +12752,127 @@ class RoomClient {
 
         this.sound('open');
 
-        const canShareFile = peer_id === 'all' && this.isLocalFileShareSupported();
+        // Native (human) translation for dynamically-set strings; falls back to English when inactive.
+        const t = (s, ns) => (window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(s, ns) : s);
+
+        const isEveryone = peer_id === 'all';
+        const canShareFile = isEveryone && this.isLocalFileShareSupported();
+        const intro = isEveryone
+            ? 'Play a video or audio source for everyone in the room.'
+            : t('Play a video or audio source for {name}.', 'dialogs').replace('{name}', peer_name);
+
+        // Assigned in didOpen; returns the URL when it can be shared, otherwise '' (status shown inline).
+        let validateUrl = () => '';
 
         Swal.fire({
             background: swalBackground,
             position: 'center',
-            imageUrl: image.videoShare,
             title: 'Share a Video or Audio',
-            text: 'Paste a Video or Audio URL',
-            input: 'text',
+            html: renderRoomTemplate('popupShareMediaTemplate', { text: { intro } }),
             showCancelButton: true,
-            showDenyButton: canShareFile,
-            confirmButtonText: `Share`,
-            denyButtonText: 'Local file',
+            confirmButtonText: 'Share',
+            cancelButtonText: 'Cancel',
+            focusConfirm: false,
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+            didOpen: (popup) => {
+                const input = popup.querySelector('#shareMediaPopupUrl');
+                const field = popup.querySelector('#shareMediaPopupField');
+                const status = popup.querySelector('#shareMediaPopupStatus');
+                const statusIcon = popup.querySelector('#shareMediaPopupStatusIcon');
+                const statusText = popup.querySelector('#shareMediaPopupStatusText');
+                const fileCard = popup.querySelector('#shareMediaPopupFile');
+                if (!input) return;
+
+                const setStatus = (state, message) => {
+                    field.classList.toggle('is-valid', state === 'valid');
+                    field.classList.toggle('is-invalid', state === 'invalid');
+                    status.hidden = !state;
+                    status.className = `share-media-popup__status${state ? ` is-${state}` : ''}`;
+                    statusIcon.className = state === 'valid' ? 'fas fa-circle-check' : 'fas fa-triangle-exclamation';
+                    statusText.textContent = message || '';
+                };
+
+                const validate = (source = 'input') => {
+                    const value = input.value.trim();
+                    if (!value) {
+                        if (source !== 'submit') setStatus(null);
+                        else setStatus('invalid', t('Please paste a Video or audio URL to share', 'dialogs'));
+                        return '';
+                    }
+                    if (!this.isVideoTypeSupported(value)) {
+                        setStatus('invalid', t('This link is not supported', 'dialogs'));
+                        return '';
+                    }
+                    setStatus(
+                        'valid',
+                        source === 'clipboard'
+                            ? t('Pasted from your clipboard', 'dialogs')
+                            : t('Ready to share', 'dialogs')
+                    );
+                    return value;
+                };
+                validateUrl = () => {
+                    const value = validate('submit');
+                    if (!value) input.focus();
+                    return value;
+                };
+
+                input.addEventListener('input', () => validate());
+                input.addEventListener('keydown', (e) => {
+                    if (e.key !== 'Enter' || e.isComposing) return;
+                    e.preventDefault();
+                    Swal.clickConfirm();
+                });
+                input.focus();
+
+                // Prefill a supported link from the clipboard, e.g. https://www.youtube.com/watch?v=1ZYbU82GVz4
+                navigator.clipboard
+                    ?.readText?.()
+                    .then((clipboardText) => {
+                        const sanitizedText = filterXSS((clipboardText || '').trim());
+                        if (!sanitizedText || input.value.trim() || !this.isVideoTypeSupported(sanitizedText)) return;
+                        input.value = sanitizedText;
+                        validate('clipboard');
+                    })
+                    .catch(() => {});
+
+                if (!fileCard) return;
+                if (!canShareFile) return fileCard.remove();
+
+                fileCard.addEventListener('click', () => {
+                    Swal.close();
+                    this.selectLocalMediaFile();
+                });
+                const setDragOver = (active) => fileCard.classList.toggle('is-dragover', active);
+                fileCard.addEventListener('dragenter', (e) => {
+                    e.preventDefault();
+                    setDragOver(true);
+                });
+                fileCard.addEventListener('dragover', (e) => {
+                    e.preventDefault();
+                    e.dataTransfer.dropEffect = 'copy';
+                    setDragOver(true);
+                });
+                fileCard.addEventListener('dragleave', (e) => {
+                    if (!fileCard.contains(e.relatedTarget)) setDragOver(false);
+                });
+                fileCard.addEventListener('drop', (e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                    setDragOver(false);
+                    const file = e.dataTransfer?.files?.[0];
+                    if (!file) return;
+                    Swal.close();
+                    this.shareLocalMediaFile(file);
+                });
+            },
+            preConfirm: () => validateUrl() || false,
         }).then((result) => {
-            if (result.isDenied) return this.selectLocalMediaFile();
-            if (result.value) {
+            if (result.isConfirmed && result.value) {
                 this.shareVideoUrl(result.value, peer_id, peer_name);
             }
         });
-
-        // Take URL from clipboard ex:
-        // https://www.youtube.com/watch?v=1ZYbU82GVz4
-
-        navigator.clipboard
-            .readText()
-            .then((clipboardText) => {
-                if (!clipboardText) return false;
-                const sanitizedText = filterXSS(clipboardText);
-                const inputElement = Swal.getInput();
-                if (this.isVideoTypeSupported(sanitizedText) && inputElement) {
-                    inputElement.value = sanitizedText;
-                }
-                return false;
-            })
-            .catch(() => {
-                return false;
-            });
     }
 
     prefillShareMediaUrlFromClipboard() {
@@ -12857,7 +12939,8 @@ class RoomClient {
             url.endsWith('.mp3') ||
             url.endsWith('.webm') ||
             url.endsWith('.ogg') ||
-            url.includes('youtube.com')
+            url.includes('youtube.com') ||
+            url.includes('youtu.be/')
         )
             return true;
         return false;
