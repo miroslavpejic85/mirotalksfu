@@ -11,6 +11,8 @@
         "lang": "node scripts/extract-ui-lang.js",
         "lang:translate": "node scripts/translate-missing-lang.js",
         "lang:auto": "npm run lang && npm run lang:translate",
+        "sync-env": "bash scripts/sync-env.sh",
+        "sync-env:dry": "bash scripts/sync-env.sh --dry-run",
         "build:mediasoup-client": "npx esbuild node_modules/mediasoup-client/lib/index.js --bundle --minify --format=iife --global-name=mediasoupClient --outfile=public/sfu/MediasoupClient.js --platform=browser",
         "build:rtcstats": "npx esbuild node_modules/@rtcstats/rtcstats-js/rtcstats.js --bundle --minify --format=iife --global-name=rtcstats --outfile=public/sfu/RtcStats.js --platform=browser --banner:js=\"/*! rtcstats-js (https://github.com/rtcstats/rtcstats) | MIT License | Copyright (c) 2016 TokBox, Inc., (c) 2025 rtcstats.com | See RtcStats.LICENSE.md */\" && npx esbuild node_modules/@rtcstats/rtcstats-shared/index.js --bundle --minify --format=iife --global-name=rtcstatsShared --outfile=public/sfu/RtcStatsShared.js --platform=browser --banner:js=\"/*! rtcstats-shared (https://github.com/rtcstats/rtcstats) | MIT License | Copyright (c) 2025 rtcstats.com | See RtcStats.LICENSE.md */\" && node -e \"require('fs').copyFileSync('node_modules/@rtcstats/rtcstats-js/LICENSE.md','public/sfu/RtcStats.LICENSE.md')\"",
         "postinstall": "npm run build:mediasoup-client && npm run build:rtcstats",
