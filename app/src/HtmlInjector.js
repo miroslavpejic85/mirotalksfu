@@ -74,9 +74,10 @@ class HtmlInjector {
         const visibility = {
             ABOUT: this.config?.html?.landingAbout !== false,
             FAQ: this.config?.html?.faq !== false,
+            SUPPORT: this.config?.html?.supportUs !== false,
         };
         return html.replace(
-            /<!-- LANDING_(ABOUT|FAQ)_START -->([\s\S]*?)<!-- LANDING_\1_END -->/g,
+            /<!-- LANDING_(ABOUT|FAQ|SUPPORT)_START -->([\s\S]*?)<!-- LANDING_\1_END -->/g,
             (_, section, content) => (visibility[section] ? content : '')
         );
     }

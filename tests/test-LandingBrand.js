@@ -47,6 +47,26 @@ describe('Landing brand visibility', () => {
         }
     }
 
+    it('hides the support section and nav link when supportUs is false', async () => {
+        const dom = new JSDOM(landingHtml, { url: 'https://example.com', runScripts: 'outside-only' });
+        try {
+            const brand = { html: { supportUs: false } };
+            dom.window.fetch = async () => ({ ok: true, json: async () => ({ message: brand }) });
+            dom.window.console.log = () => {};
+            const ready = new Promise((resolve) =>
+                dom.window.document.addEventListener('brand:ready', resolve, { once: true })
+            );
+            dom.window.eval(brandScript);
+            await ready;
+            for (const id of ['supportUs', 'navSupportLink']) {
+                assert.equal(dom.window.document.getElementById(id).style.display, 'none');
+            }
+            assert.equal(dom.window.document.getElementById('faq').style.display, '');
+        } finally {
+            dom.window.close();
+        }
+    });
+
     it('keeps the new sections visible with older cached branding settings', async () => {
         const dom = new JSDOM(landingHtml, { url: 'https://example.com', runScripts: 'outside-only' });
         try {

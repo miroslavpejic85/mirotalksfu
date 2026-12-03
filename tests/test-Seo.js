@@ -74,6 +74,7 @@ describe('test-Seo', function () {
                 assert.strictEqual(html.includes('id="faq"'), faq);
                 assert.strictEqual(html.includes('id="navFaqLink"'), faq);
                 assert.ok(html.includes('id="features"') && html.includes('id="tryEasier"'));
+                assert.ok(html.includes('id="supportUs"') && html.includes('id="navSupportLink"'));
                 assert.ok(!html.includes('<!-- LANDING_'));
                 const blocks = [...html.matchAll(/<script type="application\/ld\+json">([\s\S]*?)<\/script>/g)];
                 assert.strictEqual(blocks.length, faq ? 2 : 1);
@@ -98,6 +99,18 @@ describe('test-Seo', function () {
         }
         assert.ok(html.includes('id="about"') && html.includes('id="navAboutLink"'));
         assert.ok(html.includes('id="faq"') && html.includes('id="navFaqLink"'));
+    });
+
+    it('strips the support section and nav link when supportUs is false', () => {
+        const injector = new HtmlInjector([landing], { htmlInjection: true, html: { supportUs: false } });
+        let html = '';
+        try {
+            injector.injectHtml(landing, { headersSent: false, send: (body) => (html = body) });
+        } finally {
+            injector.cleanup();
+        }
+        assert.ok(!html.includes('id="supportUs"') && !html.includes('href="#supportUs"'));
+        assert.ok(html.includes('id="about"') && html.includes('id="faq"') && html.includes('id="footer"'));
     });
 
     it('room pages are not indexable', () => {

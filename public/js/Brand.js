@@ -32,6 +32,7 @@ const sponsors = document.getElementById('sponsors');
 const pastSponsors = document.getElementById('pastSponsors');
 const advertisers = document.getElementById('advertisers');
 const supportUs = document.getElementById('supportUs');
+const navSupportLink = document.getElementById('navSupportLink');
 const footer = document.getElementById('footer');
 const navGithubLink = document.getElementById('navGithubLink');
 const appSwitcher = document.getElementById('appSwitcher');
@@ -283,6 +284,7 @@ function checkBrand() {
     !BRAND.html.pastSponsors && elementDisplay(pastSponsors, false);
     !BRAND.html.advertisers && elementDisplay(advertisers, false);
     !BRAND.html.supportUs && elementDisplay(supportUs, false);
+    !BRAND.html.supportUs && elementDisplay(navSupportLink, false);
     !BRAND.html.footer && elementDisplay(footer, false);
     !BRAND.html.footer && elementDisplay(navGithubLink, false);
     if (appSwitcher) {
