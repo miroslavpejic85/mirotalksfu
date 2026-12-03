@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.03
+ * @version 2.9.04
  *
  */
 
@@ -5012,7 +5012,7 @@ class RoomClient {
 
     async consumeData(dataProducerId, producerIdentity) {
         const transport = this.consumerTransport;
-        if (!transport) {
+        if (!transport || transport.closed) {
             console.warn('Consumer transport not available, skipping DataConsumer creation');
             return;
         }
@@ -5041,7 +5041,14 @@ class RoomClient {
             });
 
             if (!params || params.error) {
-                console.error('ConsumeData error', params?.error);
+                console.warn('ConsumeData error', params?.error);
+                return;
+            }
+
+            // The transport was recovered meanwhile: the server-side DataConsumer dies with the old transport,
+            // and the getDataProducers sent after recovery re-consumes on the new one
+            if (this.consumerTransport !== transport || transport.closed) {
+                console.warn('Consumer transport changed while consuming data, skipping', { dataProducerId });
                 return;
             }
 

@@ -614,14 +614,21 @@ module.exports = class Peer {
             throw new Error('Missing required parameters for creating a data consumer');
         }
 
-        if (!this.transports.has(consumerTransportId)) {
-            throw new Error(`Consumer transport with ID ${consumerTransportId} not found`);
+        if (this.closed) {
+            const error = new Error(`Cannot create data consumer for closed peer ${this.peer_name}`);
+            error.transient = true;
+            throw error;
         }
 
         const consumerTransport = this.getTransport(consumerTransportId);
 
-        if (!consumerTransport) {
-            throw new Error(`Consumer transport with ID ${consumerTransportId} not found for peer ${this.peer_name}`);
+        // The server already closed this transport (ICE/DTLS failure or client closeTransport) and the client
+        // is recovering it: its getDataProducers on the new transport re-consumes, so this is an expected race
+        if (!consumerTransport || consumerTransport.closed) {
+            const error = new Error(`Consumer transport with ID ${consumerTransportId} not found`);
+            error.code = 'CONSUMER_TRANSPORT_NOT_FOUND';
+            error.transient = true;
+            throw error;
         }
 
         let dataConsumer;
@@ -630,10 +637,16 @@ module.exports = class Peer {
                 dataProducerId,
             });
 
+            if (this.closed) {
+                dataConsumer.close();
+                throw new Error(`Peer ${this.peer_name} closed while creating data consumer`);
+            }
+
             this.addDataConsumer(dataConsumer.id, dataConsumer);
         } catch (error) {
             // A closed/missing data producer or transport is an expected race (e.g. the producing peer left mid-join)
-            const isTransient = consumerTransport.closed || /not found|closed/i.test(error.message || '');
+            const isTransient =
+                this.closed || consumerTransport.closed || /not found|closed/i.test(error.message || '');
 
             const logDetails = {
                 error: error.message,

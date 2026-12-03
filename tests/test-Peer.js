@@ -116,6 +116,53 @@ describe('test-Peer', () => {
         consumeError.should.have.property('retryable', false);
     });
 
+    it('classifies a missing or closed data consumer transport as a transient lifecycle race', async () => {
+        const peer = createPeer();
+        peer.transports.set('closed-transport-id', { closed: true, consumeData: async () => ({}) });
+
+        for (const transportId of ['stale-transport-id', 'closed-transport-id']) {
+            let consumeError;
+            try {
+                await peer.createDataConsumer(transportId, 'data-producer-id');
+            } catch (error) {
+                consumeError = error;
+            }
+
+            consumeError.should.have.property('code', 'CONSUMER_TRANSPORT_NOT_FOUND');
+            consumeError.should.have.property('transient', true);
+        }
+    });
+
+    it('closes a data consumer created while the peer was closing', async () => {
+        const peer = createPeer();
+        const dataConsumer = {
+            id: 'data-consumer-id',
+            closed: false,
+            close() {
+                this.closed = true;
+            },
+            once: () => {},
+        };
+        peer.transports.set('transport-id', {
+            closed: false,
+            consumeData: async () => {
+                peer.close();
+                return dataConsumer;
+            },
+        });
+
+        let consumeError;
+        try {
+            await peer.createDataConsumer('transport-id', 'data-producer-id');
+        } catch (error) {
+            consumeError = error;
+        }
+
+        consumeError.should.have.property('transient', true);
+        dataConsumer.closed.should.equal(true);
+        peer.dataConsumers.size.should.equal(0);
+    });
+
     it('reuses a consumer on the same transport when an acknowledgement is retried', async () => {
         const peer = createPeer();
         let consumeCalls = 0;
