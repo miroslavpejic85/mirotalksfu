@@ -19,6 +19,7 @@ __pycache__/
 .env
 config.js
 docker-compose.yml
+*.bak-[0-9]*
 docker-push.sh
 data
 rec
