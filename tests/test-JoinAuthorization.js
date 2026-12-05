@@ -7,6 +7,7 @@ const vm = require('vm');
 const sinon = require('sinon');
 const { isConfiguredPresenter } = require('../app/src/PresenterManager');
 const { findHostUser } = require('../app/src/HostUsers');
+const { BreakoutAccess, getBreakoutMainRoomId } = require('../app/src/BreakoutAccess');
 
 const serverSource = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'Server.js'), 'utf8');
 const handlersSource = serverSource.slice(
@@ -79,6 +80,8 @@ describe('Socket.IO join authorization', () => {
             isConfiguredPresenter,
             isOidcPresenterTokenValid: () => false,
             isPeerPresenter: () => false,
+            breakoutAccess: new BreakoutAccess(),
+            getBreakoutMainRoomId,
             Peer: class {
                 constructor(peerId, data) {
                     this.id = peerId;
@@ -346,6 +349,51 @@ describe('Socket.IO join authorization', () => {
         state.context.notifyMainRoomBreakoutCountChanged = () => {};
         await joinExistingRoom(state);
         assert.equal(state.room.startTimeLimit.callCount, 0);
+    });
+
+    describe('breakout room of a protected main room', () => {
+        function breakoutState(mainFlag) {
+            const state = setup(
+                { protected: false, user_auth: false, presenters: { list: [], join_first: true } },
+                'room-b_breakout_1'
+            );
+            const mainRoom = { isLocked: () => false, isJoinLocked: () => false, isLobbyEnabled: () => false };
+            mainRoom[mainFlag] = () => true;
+            state.context.roomList.set('room-b', mainRoom);
+            state.context.notifyMainRoomBreakoutCountChanged = () => {};
+            state.data.peer_info.peer_token = '';
+            return { state, mainRoom };
+        }
+
+        for (const mainFlag of ['isLocked', 'isJoinLocked', 'isLobbyEnabled']) {
+            it(`rejects an outsider without a breakout pass when the main room ${mainFlag}`, async () => {
+                const { state } = breakoutState(mainFlag);
+                assert.equal(await joinExistingRoom(state), 'isJoinLocked');
+                assert.equal(state.room.addPeer.callCount, 0);
+            });
+        }
+
+        it('rejects a forged breakout pass', async () => {
+            const { state } = breakoutState('isLocked');
+            state.data.breakout_pass = 'forged';
+            assert.equal(await joinExistingRoom(state), 'isJoinLocked');
+            assert.equal(state.room.addPeer.callCount, 0);
+        });
+
+        it('admits a peer holding a pass issued by the main room presenter', async () => {
+            const { state, mainRoom } = breakoutState('isLocked');
+            state.data.breakout_pass = state.context.breakoutAccess.issuePass('room-b_breakout_1', mainRoom);
+            const result = await joinExistingRoom(state);
+            assert.equal(result.id, 'room-b_breakout_1');
+            assert.equal(state.room.addPeer.callCount, 1);
+            assert.equal('breakout_pass' in state.data, false);
+        });
+
+        it('does not accept a pass issued for another breakout room', async () => {
+            const { state, mainRoom } = breakoutState('isLocked');
+            state.data.breakout_pass = state.context.breakoutAccess.issuePass('room-b_breakout_2', mainRoom);
+            assert.equal(await joinExistingRoom(state), 'isJoinLocked');
+        });
     });
 
     it('enforces the HOST_USERS displayname as the peer name', async () => {

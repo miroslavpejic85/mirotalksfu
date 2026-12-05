@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.05
+ * @version 2.9.10
  *
  */
 
@@ -99,6 +99,7 @@ const RtcStats = require('./RtcStats');
 const { createScaling } = require('./scaling');
 const scalingAdapter = require('./ScalingAdapter');
 const { assignFallbackPresenter, isConfiguredPresenter, isOidcConfiguredPresenter } = require('./PresenterManager');
+const { BreakoutAccess, getBreakoutMainRoomId } = require('./BreakoutAccess');
 const ServerApi = require('./ServerApi');
 const { getForcedExitTargets, scheduleForcedDisconnect } = require('./ForcedExit');
 const { getJwtKeys } = require('./JwtSecret');
@@ -683,6 +684,8 @@ const roomList = new Map(); // All Rooms
 const whipServer = new WhipServer({ roomList, config: config?.media?.whip, jwtKey: jwtKeys.whip });
 
 const presenters = {}; // Collect presenters grp by roomId
+
+const breakoutAccess = new BreakoutAccess(); // Breakout room passes issued by main room presenters
 
 const streams = {}; // Collect all rtmp streams
 const STREAM_TIMEOUT_MS = 60 * 1000; // Cleanup orphaned streams after 60s of inactivity
@@ -3107,6 +3110,10 @@ function startServer() {
             const oidcPresenter = isOidcPresenterTokenValid(data.oidc_presenter_token, socket.room_id);
             delete data.oidc_presenter_token;
 
+            // Breakout room pass issued by the main room presenter, consumed here and never stored on the peer
+            const breakoutPass = data.breakout_pass;
+            delete data.breakout_pass;
+
             // peer_whip is server-owned (set only by WhipServer); socket peers can never claim it
             if (data.peer_info) delete data.peer_info.peer_whip;
 
@@ -3259,6 +3266,17 @@ function startServer() {
             // rejected peer would keep access to the media plane and room broadcasts.
             if (room.isJoinLocked() && !isPresenter) {
                 log.debug('The user was rejected because the room is locked for new participants');
+                return cb('isJoinLocked');
+            }
+
+            // Security: a breakout room inherits its main room lock / join lock / lobby,
+            // so only peers assigned (or let in) by the main room presenter can join it.
+            if (
+                isBreakoutRoom &&
+                !isPresenter &&
+                !breakoutAccess.canJoin(room.id, roomList.get(getBreakoutMainRoomId(room.id)), breakoutPass)
+            ) {
+                log.debug('The user was rejected because the breakout room main room is protected');
                 return cb('isJoinLocked');
             }
 
@@ -4390,6 +4408,7 @@ function startServer() {
             for (const [, room] of getOwnBreakoutRooms(mainRoom)) {
                 room.sendToAll('breakoutRoomEnd', { mainRoom });
             }
+            breakoutAccess.clear(mainRoom);
         });
 
         socket.on('breakoutRoomCountdown', async (dataObject) => {
@@ -4471,9 +4490,21 @@ function startServer() {
                         mainRoom: mainRoom,
                         duration: duration || 'unlimited',
                         roomName: roomName || breakoutRoom,
+                        breakoutPass: breakoutAccess.issuePass(breakoutRoom, room),
                     });
                 }
             }
+        });
+
+        // Presenter joining one of its breakout rooms (e.g. after a help request)
+        socket.on('getBreakoutPass', async (dataObject, callback) => {
+            if (typeof callback !== 'function') return;
+            if (!roomExists(socket) || !isMainRoomSocket(socket) || !isSocketPresenter(socket)) return callback({});
+
+            const data = checkXSS(dataObject);
+            if (!data || !isOwnBreakoutRoom(socket.room_id, data.breakoutRoom)) return callback({});
+
+            callback({ breakoutPass: breakoutAccess.issuePass(data.breakoutRoom, getRoom(socket)) });
         });
 
         // ####################################################

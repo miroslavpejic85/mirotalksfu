@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.05
+ * @version 2.9.10
  *
  */
 
@@ -706,6 +706,9 @@ class RoomClient {
             if (typeof room_duration !== 'undefined' && room_duration !== 'unlimited') {
                 data.room_duration = room_duration;
             }
+            // Breakout room pass issued by the main room presenter (needed when the main room is protected)
+            const breakoutPass = new URLSearchParams(window.location.search).get('breakoutPass');
+            if (breakoutPass) data.breakout_pass = breakoutPass;
             await this.join(data);
             this.initSockets();
             this._isConnected = true;
@@ -2217,7 +2220,7 @@ class RoomClient {
 
     handleBreakoutRoom = (data) => {
         if (data.action === 'assign') {
-            this.joinBreakoutRoom(data.breakoutRoom, data.mainRoom, data.duration, data.roomName);
+            this.joinBreakoutRoom(data.breakoutRoom, data.mainRoom, data.duration, data.roomName, data.breakoutPass);
         }
     };
 
@@ -2284,7 +2287,7 @@ class RoomClient {
         });
     };
 
-    async joinBreakoutRoom(breakoutRoom, mainRoom, duration = 'unlimited', roomName = '') {
+    async joinBreakoutRoom(breakoutRoom, mainRoom, duration = 'unlimited', roomName = '', breakoutPass = '') {
         const displayName = roomName || breakoutRoom;
         const durationChip =
             duration && duration !== 'unlimited'
@@ -2331,6 +2334,7 @@ class RoomClient {
             duration: duration || 'unlimited',
         });
         if (this.peer_info.peer_token) queryParams.set('token', this.peer_info.peer_token);
+        if (breakoutPass) queryParams.set('breakoutPass', breakoutPass);
 
         return runRoomExit(() => {
             isExiting = true;
@@ -2731,9 +2735,15 @@ class RoomClient {
             notify: 0,
         };
         if (peer_token) queryParams.token = peer_token;
-        const url = `${baseUrl}?${Object.entries(queryParams)
+        let url = `${baseUrl}?${Object.entries(queryParams)
             .map(([key, value]) => `${key}=${value}`)
             .join('&')}`;
+        // Keep the breakout session (and its pass) across the reload
+        const currentParams = new URLSearchParams(window.location.search);
+        for (const key of ['breakoutMain', 'breakoutName', 'breakoutPass', 'duration']) {
+            const value = currentParams.get(key);
+            if (currentParams.get('breakoutMain') && value) url += `&${key}=${encodeURIComponent(value)}`;
+        }
         return url;
     }
 

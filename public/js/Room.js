@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.05
+ * @version 2.9.10
  *
  */
 
@@ -12092,7 +12092,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.05',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.10',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
@@ -12601,7 +12601,15 @@ async function presenterJoinBreakoutRoom(breakoutRoom) {
     const duration = room ? room.duration : getBreakoutDuration();
     const breakoutName = room ? room.name || breakoutRoom : breakoutRoom;
 
-    navigateToRoom(breakoutRoom, { breakoutMain: room_id, duration: duration, breakoutName: breakoutName });
+    const params = { breakoutMain: room_id, duration: duration, breakoutName: breakoutName };
+    try {
+        const { breakoutPass } = (await rc.socket.request('getBreakoutPass', { breakoutRoom })) || {};
+        if (breakoutPass) params.breakoutPass = breakoutPass;
+    } catch (e) {
+        console.warn('Failed to get breakout pass', e);
+    }
+
+    navigateToRoom(breakoutRoom, params);
 }
 
 function broadcastToBreakoutRooms(targetRoom = null) {

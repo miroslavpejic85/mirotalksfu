@@ -13,10 +13,13 @@ const roomHtml = fs.readFileSync(path.join(__dirname, '..', 'public', 'views', '
 describe('test-Reconnect', () => {
     let getReconnectDirectJoinURL;
     let proto;
+    let testWindow;
 
     before(() => {
+        testWindow = { location: { origin: 'https://localhost:3010', search: '' }, localStorage: {} };
         const context = vm.createContext({
-            window: { location: { origin: 'https://localhost:3010' }, localStorage: {} },
+            window: testWindow,
+            URLSearchParams,
             endRoomSession: () => {},
             setTimeout: () => {}, // refreshBrowser defers the actual navigation
         });
@@ -192,6 +195,25 @@ describe('test-Reconnect', () => {
         reconnectUrl.should.equal(
             'https://localhost:3010/join?room=test&roomPassword=false&name=Presenter&audio=false&video=false&screen=false&notify=0&token=signed-token'
         );
+    });
+
+    it('keeps the breakout session and its pass in reconnect URLs', () => {
+        const client = {
+            room_id: 'test_breakout_1',
+            RoomPassword: false,
+            peer_name: 'Guest',
+            getPeerInfoFromLocalStorage: () => ({ peer_audio: false, peer_video: false, peer_screen: false }),
+        };
+        testWindow.location.search = '?room=test_breakout_1&breakoutMain=test&breakoutName=Room%201&breakoutPass=p-1';
+        try {
+            getReconnectDirectJoinURL
+                .call(client)
+                .should.equal(
+                    'https://localhost:3010/join?room=test_breakout_1&roomPassword=false&name=Guest&audio=false&video=false&screen=false&notify=0&breakoutMain=test&breakoutName=Room%201&breakoutPass=p-1'
+                );
+        } finally {
+            testWindow.location.search = '';
+        }
     });
 });
 

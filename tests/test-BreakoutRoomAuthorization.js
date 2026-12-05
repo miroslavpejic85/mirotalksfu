@@ -6,6 +6,7 @@ const path = require('path');
 const vm = require('vm');
 const sinon = require('sinon');
 const Room = require('../app/src/Room');
+const { BreakoutAccess } = require('../app/src/BreakoutAccess');
 
 const serverSource = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'Server.js'), 'utf8');
 const handlersSource = serverSource.slice(
@@ -62,6 +63,7 @@ describe('Socket.IO breakout room authorization', () => {
             socket,
             roomList,
             presenters,
+            breakoutAccess: new BreakoutAccess(),
             log: { debug() {}, warn() {}, error() {} },
             checkXSS: (data) => data,
             roomExists: (s) => roomList.has(s.room_id),
@@ -218,5 +220,42 @@ describe('Socket.IO breakout room authorization', () => {
         });
         assert.equal(attackerSetup.rooms.victimSecret_breakout_1.getDisplayName(), null);
         assert.equal(attackerSetup.rooms.victimSecret.getBreakoutRoomName('victimSecret_breakout_1'), null);
+    });
+
+    it('sends each assigned peer a pass that admits it while the main room is locked', async () => {
+        const { handlers, rooms, context } = setup('victimSecret', 'victim-presenter');
+        rooms.victimSecret._isLocked = true;
+        await handlers.breakoutRoom({
+            ...victimHost,
+            assignments: [{ peerId: 'victim-participant', breakoutRoom: 'victimSecret_breakout_1' }],
+        });
+        const { breakoutPass } = rooms.victimSecret.sendTo.firstCall.args[2];
+        const { breakoutAccess } = context;
+        assert.equal(breakoutAccess.canJoin('victimSecret_breakout_1', rooms.victimSecret, breakoutPass), true);
+        assert.equal(breakoutAccess.canJoin('victimSecret_breakout_1', rooms.victimSecret, undefined), false);
+        assert.equal(breakoutAccess.canJoin('victimSecret_breakout_2', rooms.victimSecret, breakoutPass), false);
+        // Still restricted if the locked main room empties and closes during the breakout session
+        assert.equal(breakoutAccess.canJoin('victimSecret_breakout_1', undefined, undefined), false);
+
+        await handlers.breakoutRoomEnd(victimHost);
+        assert.equal(breakoutAccess.canJoin('victimSecret_breakout_1', undefined, breakoutPass), true);
+        assert.equal(breakoutAccess.canJoin('victimSecret_breakout_1', rooms.victimSecret, breakoutPass), false);
+    });
+
+    it('issues a breakout pass only to the presenter, for its own breakout rooms', async () => {
+        const ask = (handlers, data) => new Promise((resolve) => handlers.getBreakoutPass(data, resolve));
+
+        const presenter = setup('victimSecret', 'victim-presenter');
+        const { breakoutPass } = await ask(presenter.handlers, { breakoutRoom: 'victimSecret_breakout_1' });
+        assert.equal(typeof breakoutPass, 'string');
+
+        const participant = setup('victimSecret', 'victim-participant');
+        assert.deepEqual({ ...(await ask(participant.handlers, { breakoutRoom: 'victimSecret_breakout_1' })) }, {});
+
+        const attackerSetup = setup('attackerOwnRoom');
+        assert.deepEqual({ ...(await ask(attackerSetup.handlers, { breakoutRoom: 'victimSecret_breakout_1' })) }, {});
+
+        const inBreakout = setup('victimSecret_breakout_1', 'victim-participant');
+        assert.deepEqual({ ...(await ask(inBreakout.handlers, { breakoutRoom: 'victimSecret_breakout_1' })) }, {});
     });
 });
