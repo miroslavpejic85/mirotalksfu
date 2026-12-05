@@ -157,9 +157,7 @@ npm start                          # or: SERVER_LISTEN_PORT=3011 npm start
 
 Open [https://localhost:3010](https://localhost:3010) - done!
 
-> \[!NOTE]
->
-> To run `MiroTalk SFU` on a `Windows operating system`, you can follow the instructions provided in [this documentation](https://github.com/miroslavpejic85/mirotalksfu/issues/99#issuecomment-1586073853).
+> **Windows:** To run `MiroTalk SFU` on a `Windows operating system`, you can follow the instructions provided in [this documentation](https://github.com/miroslavpejic85/mirotalksfu/issues/99#issuecomment-1586073853).
 
 </details>
 
@@ -221,13 +219,13 @@ For detailed guides and references, visit the **[official documentation](https:/
 
 </details>
 
+> [!TIP]
+> **Recommended for production: [Netcup Root Server](https://www.netcup.com/en/?ref=309627)**. Dedicated CPU cores, plenty of RAM, and fast storage at the best price-to-performance. It's our top pick for running MiroTalk in production.
+
 <details open>
 <summary>☁️ Recommended Hosting Providers</summary>
 
 <br/>
-
-> [!TIP]
-> **Recommended for production: [Netcup Root Server](https://www.netcup.com/en/?ref=309627)**. Dedicated CPU cores, plenty of RAM, and fast storage at the best price-to-performance. It's our top pick for running MiroTalk in production.
 
 | Provider                                                                                           | Description                                                                                                                                             | Link                                                                |
 | -------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------- |
