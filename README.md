@@ -6,13 +6,13 @@
 
 <h1 align="center">MiroTalk SFU - Open Source Self-Hosted WebRTC Video Conferencing Platform</h1>
 
-<h3 align="center">
-Self-hosted, open-source WebRTC video conferencing platform for real-time communication and collaboration.
-</h3>
+<p align="center">
+<strong>Self-hosted, open-source WebRTC video conferencing platform for real-time communication and collaboration.</strong>
+</p>
 
-<h4 align="center">
-A modern alternative to Zoom, Google Meet, Jitsi Meet, and Microsoft Teams, powered by scalable SFU architecture with Mediasoup.
-</h4>
+<p align="center">
+<em>A modern alternative to Zoom, Google Meet, Jitsi Meet, and Microsoft Teams, powered by scalable SFU architecture with Mediasoup.</em>
+</p>
 
 <br />
 
