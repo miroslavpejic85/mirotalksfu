@@ -72,4 +72,21 @@ describe('test-FfmpegProcess', () => {
 
         onError.calledOnceWithExactly(error, '', '').should.be.true();
     });
+
+    it('reports an input stream error instead of leaving it unhandled', () => {
+        const { child, spawnFfmpeg } = setup();
+        const input = new PassThrough();
+        const onError = sinon.spy();
+        const error = Object.assign(new Error('EISDIR: illegal operation on a directory, read'), { code: 'EISDIR' });
+
+        spawnFfmpeg('/usr/bin/ffmpeg', ['-i', 'pipe:0', 'rtmp://example/live'], input, { onError });
+
+        // An unhandled 'error' event on input would throw here and reach uncaughtException.
+        (() => input.emit('error', error)).should.not.throw();
+        child.kill.calledOnce.should.be.true();
+
+        child.emit('close', null, 'SIGTERM');
+        onError.calledOnce.should.be.true();
+        onError.firstCall.args[0].should.equal(error);
+    });
 });

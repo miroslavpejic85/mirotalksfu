@@ -35,6 +35,12 @@ function spawnFfmpeg(ffmpegPath, args, inputStream, handlers = {}) {
     });
 
     if (inputStream) {
+        inputStream.on('error', (error) => {
+            // pipe() does not forward source errors; without a listener this reaches uncaughtException.
+            processError = error;
+            inputStream.unpipe(ffmpegProcess.stdin);
+            ffmpegProcess.kill('SIGTERM');
+        });
         inputStream.pipe(ffmpegProcess.stdin);
         ffmpegProcess.stdin.on('error', (error) => {
             if (error.code !== 'EPIPE') processError = error;
