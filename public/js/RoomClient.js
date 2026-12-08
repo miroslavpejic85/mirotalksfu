@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.14
+ * @version 2.9.15
  *
  */
 
@@ -6484,7 +6484,9 @@ class RoomClient {
     }
 
     sendVideoOff() {
-        this.socket.emit('setVideoOff', this.peer_info);
+        // peer_token is only needed at join, never send it again
+        const { peer_token, ...peer_info } = this.peer_info;
+        this.socket.emit('setVideoOff', peer_info);
     }
 
     // ####################################################

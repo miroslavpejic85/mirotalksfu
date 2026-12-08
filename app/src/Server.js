@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.14
+ * @version 2.9.15
  *
  */
 
@@ -5518,15 +5518,18 @@ function startServer() {
 
             if (!Validator.isValidData(data)) return;
 
-            log.debug('Video off data', data.peer_name);
-
             const { room, peer } = getRoomAndPeer(socket);
+            if (!room || !peer) return;
+
+            log.debug('Video off', peer.peer_name);
 
             // Persist peer_video=false so new participants joining later
             // can correctly see the videoOff tile (e.g. after a VideoAI avatar is stopped)
-            if (peer) peer.updatePeerInfo({ type: 'video', status: false });
+            peer.updatePeerInfo({ type: 'video', status: false });
 
-            room.broadCast(socket.id, 'setVideoOff', data);
+            // Security: relay the server-side peer_info (token-free, identity bound to this socket),
+            // never the client payload, which may carry peer_token or a forged identity
+            room.broadCast(socket.id, 'setVideoOff', { ...peer.peer_info, peer_id: socket.id });
         });
 
         socket.on('recordingAction', async (dataObject) => {

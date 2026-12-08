@@ -1,6 +1,6 @@
 {
     "name": "mirotalksfu",
-    "version": "2.9.14",
+    "version": "2.9.15",
     "description": "WebRTC SFU browser-based video calls",
     "main": "Server.js",
     "scripts": {
@@ -74,7 +74,7 @@
         "@ngrok/ngrok": "1.8.1",
         "@rtcstats/rtcstats-js": "^2.6.0",
         "@rtcstats/rtcstats-shared": "^2.6.8",
-        "@sentry/node": "^11.23.0",
+        "@sentry/node": "^11.24.0",
         "async-mutex": "^0.5.0",
         "axios": "^1.22.0",
         "chokidar": "^6.0.0",
