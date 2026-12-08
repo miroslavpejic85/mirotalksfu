@@ -149,8 +149,8 @@ module.exports = class ServerApi {
             'https://' +
             this._host +
             '/join?' +
-            `room=${roomValue}` +
-            `&roomPassword=${roomPasswordValue}` +
+            `room=${encodeURIComponent(roomValue)}` +
+            `&roomPassword=${encodeURIComponent(roomPasswordValue)}` +
             `&name=${encodeURIComponent(nameValue)}` +
             `&avatar=${encodeURIComponent(avatarValue)}` +
             `&audio=${audioValue}` +

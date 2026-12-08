@@ -226,6 +226,21 @@ describe('test-ServerAPI', () => {
             serverApi.getJoinURL({ room: 'room1' }).should.not.containEql('noiseSuppression');
         });
 
+        it('should encode the room name and password so the join URL keeps them and the other params', () => {
+            sinon.stub(serverApi, 'getToken').returns('testToken');
+
+            for (const value of ['Q&A', 'team #3', 'a+b', 'abc%']) {
+                const params = new URL(
+                    serverApi.getJoinURL({ room: value, roomPassword: value, name: 'Bob', audio: true, token: {} })
+                ).searchParams;
+                params.get('room').should.equal(value);
+                params.get('roomPassword').should.equal(value);
+                params.get('name').should.equal('Bob');
+                params.get('audio').should.equal('true');
+                params.get('token').should.equal('testToken');
+            }
+        });
+
         it('should use default values when data is not provided', () => {
             const randomStub = sinon.stub().returns('123456');
             const uuidV4Stub = sinon.stub().returns('room1');
