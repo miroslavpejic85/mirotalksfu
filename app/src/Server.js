@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.13
+ * @version 2.9.14
  *
  */
 
@@ -107,6 +107,7 @@ const Logger = require('./Logger');
 const Validator = require('./Validator');
 const RoomPassword = require('./RoomPassword');
 const RoomQuizzes = require('./RoomQuizzes');
+const RoomPolls = require('./RoomPolls');
 const HtmlInjector = require('./HtmlInjector');
 const { buildRobotsTxt, buildSitemapXml } = require('./Seo');
 const { isPwaEnabled, buildWebManifest, buildServiceWorker } = require('./Pwa');
@@ -6433,13 +6434,20 @@ function startServer() {
         socket.on('createPoll', (dataObject) => {
             if (!roomExists(socket)) return;
 
-            const data = checkXSS(dataObject);
+            if (RoomPolls.isThrottled(socket)) return;
 
-            if (!Validator.isValidData(data)) return;
+            const data = RoomPolls.parseInput(dataObject, checkXSS);
+
+            if (!data) return;
 
             const { question, options } = data;
 
             const room = getRoom(socket);
+
+            if (!room.canAddPoll()) {
+                log.debug('createPoll blocked: max polls per room reached', { room_id: socket.room_id });
+                return;
+            }
 
             // Enforce the moderator "only presenter can create/edit/delete polls" rule server-side.
             if (room._moderator && room._moderator.polls_cant_create) {
@@ -6468,15 +6476,15 @@ function startServer() {
 
             roomPolls.push(newPoll);
             room.sendToAll('updatePolls', room.convertPolls(roomPolls));
-            log.debug('[Poll] createPoll', roomPolls);
+            log.debug('[Poll] createPoll', { room_id: socket.room_id, polls: roomPolls.length });
         });
 
         socket.on('vote', (dataObject) => {
             if (!roomExists(socket)) return;
 
-            const data = checkXSS(dataObject);
+            if (!Validator.isValidData(dataObject)) return;
 
-            if (!Validator.isValidData(data)) return;
+            if (RoomPolls.isThrottled(socket)) return;
 
             const { room, peer } = getRoomAndPeer(socket);
 
@@ -6484,38 +6492,45 @@ function startServer() {
 
             const roomPolls = room.getPolls();
 
-            if (!Validator.isValidArrayIndex(data.pollIndex, roomPolls)) return;
-            if (typeof data.option !== 'string') return;
+            if (!Validator.isValidArrayIndex(dataObject.pollIndex, roomPolls)) return;
 
-            const poll = roomPolls[data.pollIndex];
-            if (poll && poll.voters instanceof Map) {
-                poll.voters.set(peer_name, data.option);
+            const poll = roomPolls[dataObject.pollIndex];
+            // The client sends back one of the (already sanitized) stored options
+            if (poll && poll.voters instanceof Map && poll.options.includes(dataObject.option)) {
+                poll.voters.set(peer_name, dataObject.option);
                 room.sendToAll('updatePolls', room.convertPolls(roomPolls));
-                log.debug('[Poll] vote', roomPolls);
+                log.debug('[Poll] vote', { room_id: socket.room_id, pollIndex: dataObject.pollIndex });
             }
         });
 
         socket.on('updatePoll', () => {
             if (!roomExists(socket)) return;
 
+            if (RoomPolls.isThrottled(socket)) return;
+
             const room = getRoom(socket);
 
             const roomPolls = room.getPolls();
 
+            // Snapshot for the requester (sent on join), not a room broadcast
             if (roomPolls.length > 0) {
-                room.sendToAll('updatePolls', room.convertPolls(roomPolls));
-                log.debug('[Poll] updatePoll', roomPolls);
+                socket.emit('updatePolls', room.convertPolls(roomPolls));
+                log.debug('[Poll] updatePoll', { room_id: socket.room_id, polls: roomPolls.length });
             }
         });
 
         socket.on('editPoll', (dataObject) => {
             if (!roomExists(socket)) return;
 
-            const data = checkXSS(dataObject);
+            if (RoomPolls.isThrottled(socket)) return;
 
-            if (!Validator.isValidData(data)) return;
+            const pollInput = RoomPolls.parseInput(dataObject, checkXSS);
 
-            const { index, question, options } = data;
+            if (!pollInput) return;
+
+            const { question, options } = pollInput;
+
+            const { index } = dataObject;
 
             const room = getRoom(socket);
 
@@ -6543,13 +6558,15 @@ function startServer() {
             if (roomPolls[index]) {
                 roomPolls[index].question = question;
                 roomPolls[index].options = options;
-                room.sendToAll('updatePolls', roomPolls);
-                log.debug('[Poll] editPoll', roomPolls);
+                room.sendToAll('updatePolls', room.convertPolls(roomPolls));
+                log.debug('[Poll] editPoll', { room_id: socket.room_id, index });
             }
         });
 
         socket.on('deletePoll', async (dataObject) => {
             if (!roomExists(socket)) return;
+
+            if (RoomPolls.isThrottled(socket)) return;
 
             const data = checkXSS(dataObject);
 
@@ -6574,8 +6591,8 @@ function startServer() {
 
             if (roomPolls[index]) {
                 roomPolls.splice(index, 1);
-                room.sendToAll('updatePolls', roomPolls);
-                log.debug('[Poll] deletePoll', roomPolls);
+                room.sendToAll('updatePolls', room.convertPolls(roomPolls));
+                log.debug('[Poll] deletePoll', { room_id: socket.room_id, polls: roomPolls.length });
             }
         });
 

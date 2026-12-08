@@ -4279,6 +4279,7 @@
                                 type="text"
                                 id="question"
                                 name="question"
+                                maxlength="300"
                                 placeholder="What would you like to ask?"
                                 required
                             />
@@ -4296,8 +4297,22 @@
                                 </div>
                             </div>
                             <div id="optionsContainer">
-                                <input type="text" name="option" class="option-input" placeholder="Option 1" required />
-                                <input type="text" name="option" class="option-input" placeholder="Option 2" required />
+                                <input
+                                    type="text"
+                                    name="option"
+                                    class="option-input"
+                                    placeholder="Option 1"
+                                    maxlength="120"
+                                    required
+                                />
+                                <input
+                                    type="text"
+                                    name="option"
+                                    class="option-input"
+                                    placeholder="Option 2"
+                                    maxlength="120"
+                                    required
+                                />
                             </div>
                             <div class="poll-btns">
                                 <button type="submit" id="addPollButton" class="poll-primary-btn">

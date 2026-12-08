@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.13
+ * @version 2.9.14
  *
  */
 
@@ -19,6 +19,14 @@ const cfg = {
 const gravatarFallbacks = new Map();
 
 const PANEL_SLIDE_OUT_MS = 200; // keep in sync with .panel-slide-out in Room.css
+
+// Same bounds as the server (app/src/RoomPolls.js LIMITS)
+const POLL_LIMITS = Object.freeze({
+    MAX_POLLS_PER_ROOM: 20,
+    MAX_OPTIONS: 10,
+    MAX_QUESTION_LENGTH: 300,
+    MAX_OPTION_LENGTH: 120,
+});
 
 // Lazily installed on the first Gravatar URL, so loading this file has no side effects on document
 function installGravatarFallback() {
@@ -492,6 +500,7 @@ class RoomClient {
         this.videoQualitySelectedIndex = 0;
 
         this.pollSelectedOptions = {};
+        this.pollsCount = 0;
         this.chatGPTContext = [];
         this.deepSeekContext = [];
         this.chatGPTEnabled = false;
@@ -10624,6 +10633,8 @@ class RoomClient {
     }
 
     pollsUpdate(polls) {
+        this.pollsCount = polls.length;
+
         if (!this.isPollOpen) {
             this.togglePoll();
             this.setPollTab('polls');
@@ -10950,6 +10961,10 @@ class RoomClient {
         const optionInputs = document.querySelectorAll('.option-input');
         const options = Array.from(optionInputs).map((input) => input.value.trim());
 
+        if (this.pollsCount >= POLL_LIMITS.MAX_POLLS_PER_ROOM) {
+            return userLog('warning', 'The maximum number of polls has been reached', 'top-end', 6000);
+        }
+
         this.socket.emit('createPoll', { question, options });
 
         e.target.reset();
@@ -10960,6 +10975,7 @@ class RoomClient {
 
     pollAddOptions() {
         const optionIndex = document.querySelectorAll('.option-input').length + 1;
+        if (optionIndex > POLL_LIMITS.MAX_OPTIONS) return;
         optionsContainer.appendChild(this.createPollOptionInput(optionIndex));
     }
 
@@ -10969,6 +10985,7 @@ class RoomClient {
         optionInput.name = 'option';
         optionInput.className = 'option-input';
         optionInput.placeholder = `Option ${optionIndex}`;
+        optionInput.maxLength = POLL_LIMITS.MAX_OPTION_LENGTH;
         optionInput.required = true;
         return optionInput;
     }
@@ -10982,11 +10999,11 @@ class RoomClient {
 
     createPollInputs(poll) {
         const safeQuestion = this.sanitizeHtml(String(poll.question ?? ''));
-        const questionInput = `<input id="swal-input-question" class="swal2-input" value="${safeQuestion}">`;
+        const questionInput = `<input id="swal-input-question" class="swal2-input" maxlength="${POLL_LIMITS.MAX_QUESTION_LENGTH}" value="${safeQuestion}">`;
         const optionsInputs = poll.options
             .map((option, i) => {
                 const safeOption = this.sanitizeHtml(String(option ?? ''));
-                return `<input id="swal-input-option${i}" class="swal2-input" value="${safeOption}">`;
+                return `<input id="swal-input-option${i}" class="swal2-input" maxlength="${POLL_LIMITS.MAX_OPTION_LENGTH}" value="${safeOption}">`;
             })
             .join('');
         return questionInput + optionsInputs;

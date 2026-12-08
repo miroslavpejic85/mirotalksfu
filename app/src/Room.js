@@ -3,6 +3,7 @@
 const { v4: uuidv4 } = require('uuid');
 const config = require('./config');
 const RtmpStreaming = require('./RtmpStreaming');
+const RoomPolls = require('./RoomPolls');
 const { ServerRecorder } = require('./ServerRecording');
 const Logger = require('./Logger');
 const log = new Logger('Room');
@@ -349,6 +350,10 @@ module.exports = class Room {
 
     getPolls() {
         return this.polls;
+    }
+
+    canAddPoll() {
+        return this.polls.length < RoomPolls.LIMITS.MAX_POLLS_PER_ROOM;
     }
 
     convertPolls(polls) {
