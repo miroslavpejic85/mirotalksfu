@@ -105,14 +105,32 @@ describe('test-ServerAPI', () => {
             ]);
 
             serverApi.getActiveRooms(roomList).should.deepEqual([
-                { id: 'main', peers: 1, join: `https://${host}/main` },
+                { id: 'main', peers: 1, join: `https://${host}/join/main` },
                 {
                     id: 'main_breakout_1',
                     name: 'Living Room',
                     peers: 1,
-                    join: `https://${host}/main_breakout_1`,
+                    join: `https://${host}/join/main_breakout_1`,
                 },
             ]);
+        });
+
+        it('returns a join link that keeps the room name intact', () => {
+            const rooms = ['Q&A', 'team #3', 'x?y', 'a/b', 'abc%', 'café', 'room\uD800'];
+            const roomList = new Map(rooms.map((id) => [id, { peers: new Map([['p', {}]]) }]));
+
+            const result = serverApi.getActiveRooms(roomList);
+
+            result.map((room) => room.id).should.deepEqual(rooms);
+            result.forEach((room) => {
+                const url = new URL(room.join);
+                url.hash.should.equal('');
+                // The client reads /join/<id> as-is and ?room= decoded
+                const joined = url.searchParams.get('room') ?? url.pathname.slice('/join/'.length);
+                joined.should.equal(room.id.toWellFormed());
+            });
+            result[0].join.should.equal(`https://${host}/join/Q&A`);
+            result[1].join.should.equal(`https://${host}/join/?room=team%20%233`);
         });
     });
 
