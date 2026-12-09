@@ -6,6 +6,7 @@ const { encryptPayload } = require('./TokenPayload');
 const config = require('./config');
 const { getJwtKeys } = require('./JwtSecret');
 const { v4: uuidV4 } = require('uuid');
+const { getJoinRoomPath } = require('./RoomLink');
 
 const JWT_EXP = config.security?.jwt?.exp || '1h';
 const EJECT_MESSAGE_MAX_LENGTH = 200;
@@ -47,7 +48,7 @@ module.exports = class ServerApi {
                 id: roomId,
                 ...(name ? { name } : {}),
                 peers: room.peers.size,
-                join: 'https://' + this._host + '/' + roomId,
+                join: 'https://' + this._host + getJoinRoomPath(roomId),
             };
         });
     }

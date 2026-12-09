@@ -104,7 +104,7 @@ if (shareRoomBtn) {
             if (inputEl) highlightEmpty(inputEl);
             return;
         }
-        const roomUrl = window.location.origin + '/join/?room=' + roomName;
+        const roomUrl = window.location.origin + '/join/?room=' + encodeURIComponent(roomName);
         if (navigator.share) {
             const shareTitle = window.i18n?.t('Join my room', 'labels') || 'Join my room';
             navigator.share({ title: shareTitle, url: roomUrl }).catch(() => {});
@@ -221,7 +221,10 @@ function login() {
                         if (roomName) {
                             window.localStorage.peer_name = loginDisplayName;
                             window.location.href =
-                                '/join/?room=' + roomName + '&token=' + window.sessionStorage.peer_token;
+                                '/join/?room=' +
+                                encodeURIComponent(roomName) +
+                                '&token=' +
+                                encodeURIComponent(window.sessionStorage.peer_token);
                         } else {
                             highlightEmpty(document.getElementById('customRoomInput'));
                         }
@@ -232,9 +235,9 @@ function login() {
 
                 const sessionRoom = window.sessionStorage.roomID;
                 window.location.href = room
-                    ? '/logged?room=' + room
+                    ? '/logged?room=' + encodeURIComponent(room)
                     : sessionRoom
-                      ? '/logged?room=' + sessionRoom
+                      ? '/logged?room=' + encodeURIComponent(sessionRoom)
                       : '/logged';
                 return;
             })
@@ -306,7 +309,8 @@ function join() {
     const username = filterXSS(document.getElementById('username').value);
     const roomId = filterXSS(document.getElementById('selectRoom').value);
     window.localStorage.peer_name = filterXSS(loginDisplayName || username);
-    window.location.href = '/join/?room=' + roomId + '&token=' + window.sessionStorage.peer_token;
+    window.location.href =
+        '/join/?room=' + encodeURIComponent(roomId) + '&token=' + encodeURIComponent(window.sessionStorage.peer_token);
 }
 
 function getUUID4() {

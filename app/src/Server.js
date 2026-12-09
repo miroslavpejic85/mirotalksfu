@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.16
+ * @version 2.9.17
  *
  */
 
@@ -101,6 +101,7 @@ const scalingAdapter = require('./ScalingAdapter');
 const { assignFallbackPresenter, isConfiguredPresenter, isOidcConfiguredPresenter } = require('./PresenterManager');
 const { BreakoutAccess, getBreakoutMainRoomId } = require('./BreakoutAccess');
 const ServerApi = require('./ServerApi');
+const { encodeRoom, getJoinRoomPath } = require('./RoomLink');
 const { getForcedExitTargets, scheduleForcedDisconnect } = require('./ForcedExit');
 const { getJwtKeys } = require('./JwtSecret');
 const Logger = require('./Logger');
@@ -1456,7 +1457,9 @@ function startServer() {
             if (!OIDC.enabled && hostCfg.protected && hostCfg.users_from_db) {
                 const roomExists = await roomExistsForUser(roomId);
                 log.debug('/join/:roomId exists from API endpoint', roomExists);
-                return roomExists ? htmlInjector.injectHtml(views.room, res) : res.redirect('/login?room=' + roomId);
+                return roomExists
+                    ? htmlInjector.injectHtml(views.room, res)
+                    : res.redirect('/login?room=' + encodeRoom(roomId));
             }
             // 2. Protect room access with configuration check
             if (!OIDC.enabled && hostCfg.protected && !hostCfg.users_from_db) {
@@ -1588,9 +1591,9 @@ function startServer() {
             const ip = getIP(req);
             updateHostAuthenticatedFlag();
             if (allowedIP(ip)) {
-                res.redirect(room ? '/join/' + room : '/');
+                res.redirect(room ? getJoinRoomPath(room) : '/');
             } else {
-                res.redirect(room ? '/login?room=' + room : '/login');
+                res.redirect(room ? '/login?room=' + encodeRoom(room) : '/login');
             }
         } else {
             res.redirect('/');
@@ -2228,7 +2231,7 @@ function startServer() {
         }
     }, STREAM_TIMEOUT_MS);
 
-    // Join roomId redirect to /join?room=roomId
+    // Join roomId redirect to /join/roomId (or /join/?room=roomId)
     app.get('/:roomId', (req, res) => {
         const { roomId } = checkXSS(req.params);
 
@@ -2237,8 +2240,10 @@ function startServer() {
             return res.redirect('/');
         }
 
-        log.debug(`Detected roomId --> redirect to /join?room=${roomId}`);
-        res.redirect(`/join/${roomId}`);
+        // req.params is decoded: re-encode so # ? / % in the name survive the redirect
+        const joinPath = getJoinRoomPath(roomId);
+        log.debug(`Detected roomId --> redirect to ${joinPath}`);
+        res.redirect(joinPath);
     });
 
     // ####################################################
@@ -2562,7 +2567,7 @@ function startServer() {
                 id: remoteRoom.id,
                 ...(remoteRoom.name ? { name: remoteRoom.name } : {}),
                 peers: remoteRoom.peers,
-                join: 'https://' + host + '/' + remoteRoom.id,
+                join: 'https://' + host + getJoinRoomPath(remoteRoom.id),
             });
         }
         res.json({ activeRooms: activeRooms });

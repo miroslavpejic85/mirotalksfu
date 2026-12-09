@@ -224,7 +224,7 @@ const lastRoomName = window.localStorage.lastRoom ? window.localStorage.lastRoom
 
 if (lastRoomContainer && lastRoom && lastRoomName) {
     lastRoomContainer.style.display = 'inline-flex';
-    lastRoom.setAttribute('href', '/join/?room=' + lastRoomName);
+    lastRoom.setAttribute('href', '/join/?room=' + encodeURIComponent(lastRoomName));
     lastRoom.innerText = lastRoomName;
 }
 
@@ -278,7 +278,7 @@ function joinRoom() {
     }
 
     //window.location.href = '/join/' + roomName;
-    window.location.href = '/join/?room=' + roomName;
+    window.location.href = '/join/?room=' + encodeURIComponent(roomName);
     window.localStorage.lastRoom = roomName;
 }
 

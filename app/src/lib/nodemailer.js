@@ -4,6 +4,7 @@ const nodemailer = require('nodemailer');
 const icalGenerator = require('ical-generator').default;
 const he = require('he');
 const { isValidEmail } = require('../Validator');
+const { getJoinRoomPath } = require('../RoomLink');
 const config = require('../config');
 const Logger = require('../Logger');
 const log = new Logger('NodeMailer');
@@ -149,7 +150,7 @@ function getJoinRoomBody(data) {
         ? `${domain}:${config.server.listen.port}`
         : domain;
 
-    const room_join = `https://${currentDomain}/join/`;
+    const room_join = `https://${currentDomain}${getJoinRoomPath(room_id)}`;
 
     return `
         <h1>New user join</h1>
@@ -183,7 +184,7 @@ function getJoinRoomBody(data) {
             </tr>
             <tr>
                 <td>Room</td>
-                <td>${room_join}${room_id}</td>
+                <td>${room_join}</td>
             </tr>
             <tr>
                 <td>Date, Time</td>
