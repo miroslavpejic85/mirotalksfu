@@ -45,7 +45,15 @@ describe('native translation catalogs', () => {
             }
             for (const [namespace, keys] of Object.entries({
                 buttons: ['Delete text annotation', 'Edit text annotation', 'Duplicate text annotation'],
-                labels: ['Choose Background...', 'Prevent sleep while the meeting is visible, even with the camera on'],
+                labels: [
+                    'Choose Background...',
+                    'Prevent sleep while the meeting is visible, even with the camera on',
+                    'Room setup',
+                    'Make the room yours',
+                    'Join with audio on',
+                    'Your room link',
+                    'Room name is required',
+                ],
                 dialogs: [
                     'Recording started',
                     'Recording stopped',
@@ -373,6 +381,7 @@ describe('Google Translate gating (UI_TRANSLATION_MODE)', () => {
             .filter((file) => file.endsWith('.html'))
             .filter((file) => fs.readFileSync(path.join(viewsDir, file), 'utf8').includes('js/Translate.js'));
         assert.ok(pages.includes('whoAreYou.html') && pages.includes('login.html'));
+        assert.ok(pages.includes('customizeRoom.html'));
         for (const file of pages) {
             const html = fs.readFileSync(path.join(viewsDir, file), 'utf8');
             const tag = (name) => (html.match(new RegExp(`<script[^>]*src="\\.\\./js/${name}\\.js"[^>]*>`)) || [])[0];
@@ -387,6 +396,36 @@ describe('Google Translate gating (UI_TRANSLATION_MODE)', () => {
                 `${file}: I18n.js before Translate.js`
             );
         }
+    });
+});
+
+describe('customize room page (native translation)', () => {
+    const pageHtml = fs.readFileSync(path.join(root, 'public/views/customizeRoom.html'), 'utf8');
+    const customizeSource = fs.readFileSync(path.join(root, 'public/js/CustomizeRoom.js'), 'utf8');
+    let dom;
+
+    afterEach(() => dom && dom.window.close());
+
+    it('translates the static page and runtime messages with the configured native language', async () => {
+        dom = new JSDOM(pageHtml, { url: 'https://meet.example/customizeRoom', runScripts: 'outside-only' });
+        const { window } = dom;
+        const nl = readLocale('nl');
+        window.BRAND = { app: { language: 'nl', translationMode: 'native' } };
+        window.brandReady = true;
+        window.fetch = async (url) => ({ ok: true, json: async () => readLocale(path.basename(url, '.json')) });
+        window.eval(i18nSource);
+        window.eval(customizeSource);
+        assert.equal(await window.i18n.ready, true);
+        await tick();
+
+        const text = (selector) => window.document.querySelector(selector).textContent.trim();
+        assert.equal(text('.cr-eyebrow'), nl.labels['Room setup']);
+        assert.equal(text('.cr-title'), nl.labels['Make the room yours']);
+        assert.equal(text('#cr-summary-heading'), nl.labels['Your room link']);
+        assert.equal(window.document.getElementById('room').placeholder, nl.labels['Design sync']);
+
+        window.document.getElementById('customizeRoomForm').dispatchEvent(new window.Event('submit'));
+        assert.equal(text('#crError'), nl.labels['Room name is required']);
     });
 });
 

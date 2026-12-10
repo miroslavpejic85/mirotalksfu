@@ -113,6 +113,31 @@ describe('test-Seo', function () {
         assert.ok(html.includes('id="about"') && html.includes('id="faq"') && html.includes('id="footer"'));
     });
 
+    for (const [label, brand, enabled] of [
+        ['is on by default', { htmlInjection: true, html: {} }, true],
+        ['is on without brand injection', { htmlInjection: false }, true],
+        ['is removed with SHOW_SNOW=false', { htmlInjection: true, html: { snow: false } }, false],
+        [
+            'is removed with SHOW_SNOW=false without brand injection',
+            { htmlInjection: false, html: { snow: false } },
+            false,
+        ],
+    ]) {
+        it(`landing snow ${label}`, () => {
+            const injector = new HtmlInjector([landing], brand);
+            let html = '';
+            try {
+                injector.injectHtml(landing, { headersSent: false, send: (body) => (html = body) });
+            } finally {
+                injector.cleanup();
+            }
+            assert.strictEqual(html.includes('id="snow-container"'), enabled);
+            assert.strictEqual(html.includes('js/Snow.js'), enabled);
+            assert.strictEqual(html.includes('css/Snow.css'), enabled);
+            assert.ok(!html.includes('SNOW_START') && html.includes('id="features"'));
+        });
+    }
+
     it('room pages are not indexable', () => {
         assert.ok(fs.readFileSync(room, 'utf8').includes('<meta name="robots" content="noindex, nofollow" />'));
     });

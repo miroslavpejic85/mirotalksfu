@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v2.9.18 - Configuration File
+ * MiroTalk SFU v2.9.19 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -1534,6 +1534,7 @@ module.exports = {
                 footer: process.env.SHOW_FOOTER !== 'false',
                 version: process.env.SHOW_VERSION !== 'false', // show app version in landing footer
                 appSwitcher: process.env.SHOW_APP_SWITCHER === 'true', // MiroTalk apps switcher in landing nav (default hidden)
+                snow: process.env.SHOW_SNOW !== 'false', // seasonal snow on the landing page in Dec/Jan (default on)
             },
 
             /**
