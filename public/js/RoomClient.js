@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.17
+ * @version 2.9.18
  *
  */
 
@@ -7709,12 +7709,15 @@ class RoomClient {
         const MAX_ZOOM = 15;
         const MIN_ZOOM = 1;
 
+        // Tilt-wheel / horizontal swipe (deltaY 0) must not zoom; leave it to native horizontal scrolling
+        const isHorizontalWheel = (e) => e.deltaY === 0 || Math.abs(e.deltaX) > Math.abs(e.deltaY);
+
         if (this.isZoomCenterMode) {
             if (videoPlayer) {
                 videoPlayer.addEventListener('wheel', (e) => {
+                    if (isHorizontalWheel(e)) return;
                     e.preventDefault();
-                    let delta = e.wheelDelta ? e.wheelDelta : -e.deltaY;
-                    delta > 0 ? (zoom *= 1.2) : (zoom /= 1.2);
+                    e.deltaY < 0 ? (zoom *= 1.2) : (zoom /= 1.2);
                     if (zoom < 1) zoom = 1;
                     videoPlayer.style.scale = zoom;
                 });
@@ -7722,6 +7725,7 @@ class RoomClient {
         } else {
             if (videoPlayer && videoWrap) {
                 videoPlayer.addEventListener('wheel', (e) => {
+                    if (isHorizontalWheel(e)) return;
                     e.preventDefault();
                     if (isVideoPrivacyActive) return;
                     const rect = videoWrap.getBoundingClientRect();
