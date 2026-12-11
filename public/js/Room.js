@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.21
+ * @version 2.9.30
  *
  */
 
@@ -8068,6 +8068,8 @@ function toggleWhiteboard() {
     whiteboardCenter();
     whiteboard.classList.toggle('show');
     wbIsOpen = !wbIsOpen;
+    // Window resizes are ignored while the board is closed: fit it to the current viewport on open
+    if (wbIsOpen) setupWhiteboardCanvasSize();
 }
 
 function whiteboardCenter() {
@@ -8092,16 +8094,30 @@ function setupWhiteboardCanvas() {
     whiteboardIsPencilMode(true);
 }
 
-function setupWhiteboardCanvasSize() {
-    const viewportWidth = window.innerWidth;
-    const viewportHeight = window.innerHeight;
+// Space the popup needs around the canvas (padding, border, header), measured so it follows the CSS breakpoints
+function getWhiteboardChromeSize() {
+    const px = (value) => parseFloat(value) || 0;
+    const style = getComputedStyle(whiteboard);
+    const width =
+        px(style.paddingLeft) + px(style.paddingRight) + px(style.borderLeftWidth) + px(style.borderRightWidth);
+    let height =
+        px(style.paddingTop) + px(style.paddingBottom) + px(style.borderTopWidth) + px(style.borderBottomWidth);
+    const canvasArea = wbCanvas.wrapperEl?.parentElement;
+    if (wbIsOpen && canvasArea?.offsetTop > 0) {
+        height += canvasArea.offsetTop - px(style.paddingTop);
+    } else {
+        // Hidden: nothing to measure yet, it is measured again when the board opens
+        height += isMobileDevice ? 40 : 60;
+    }
+    return { width, height };
+}
 
-    const containerPadding = isMobileDevice ? 10 : 20;
-    const headerHeight = isMobileDevice ? 40 : 60;
+function setupWhiteboardCanvasSize() {
+    const chrome = getWhiteboardChromeSize();
     const extraMargin = 20;
 
-    const availableWidth = viewportWidth - containerPadding - extraMargin;
-    const availableHeight = viewportHeight - containerPadding - headerHeight - extraMargin;
+    const availableWidth = Math.max(1, window.innerWidth - chrome.width - extraMargin);
+    const availableHeight = Math.max(1, window.innerHeight - chrome.height - extraMargin);
 
     const scaleX = availableWidth / wbReferenceWidth;
     const scaleY = availableHeight / wbReferenceHeight;
@@ -8114,7 +8130,7 @@ function setupWhiteboardCanvasSize() {
     wbCanvas.setHeight(canvasHeight);
     wbCanvas.setZoom(scale);
 
-    setWhiteboardSize(canvasWidth + containerPadding, canvasHeight + headerHeight + containerPadding);
+    setWhiteboardSize(canvasWidth + chrome.width, canvasHeight + chrome.height);
 
     whiteboardCenter();
 
@@ -8130,13 +8146,27 @@ function setWhiteboardSize(w, h) {
 
 function setupWhiteboardResizeListener() {
     let resizeFrame;
+    let lastWidth = window.innerWidth;
+    let isResizePending = false;
     window.addEventListener('resize', () => {
         if (resizeFrame) cancelAnimationFrame(resizeFrame);
         resizeFrame = requestAnimationFrame(() => {
-            if (wbCanvas && wbIsOpen) {
-                setupWhiteboardCanvasSize();
+            const isWidthChanged = window.innerWidth !== lastWidth;
+            lastWidth = window.innerWidth;
+            if (!wbCanvas || !wbIsOpen) return;
+            // The on-screen keyboard only changes the height: keep the board steady while typing on it
+            if (!isWidthChanged && wbCanvas.getActiveObject()?.isEditing) {
+                isResizePending = true;
+                return;
             }
+            isResizePending = false;
+            setupWhiteboardCanvasSize();
         });
+    });
+    wbCanvas?.on('text:editing:exited', () => {
+        if (!isResizePending) return;
+        isResizePending = false;
+        if (wbIsOpen) setupWhiteboardCanvasSize();
     });
     window.addEventListener('orientationchange', () => {
         setTimeout(() => {
@@ -8258,6 +8288,7 @@ function whiteboardAddObj(type) {
                     let wbCanvasImgURL = result.value;
                     if (isImageURL(wbCanvasImgURL)) {
                         fabric.Image.fromURL(wbCanvasImgURL, function (myImg) {
+                            wbFitImage(myImg);
                             addWbCanvasObj(myImg);
                         });
                     } else {
@@ -8435,11 +8466,14 @@ function whiteboardCloneObject() {
         const activeObjects = wbCanvas.getActiveObjects();
         if (activeObjects && activeObjects.length > 0) {
             activeObjects.forEach((obj, idx) => {
-                obj.clone((cloned) => {
+                // Scene coordinates, even when obj belongs to a multi-selection
+                const { wbId, wbAuthor, wbAuthorId, ...data } = wbSerializeObject(obj);
+                fabric.util.enlivenObjects([data], ([cloned]) => {
+                    if (!cloned) return;
                     // Offset each clone for visibility
                     cloned.set({
-                        left: obj.left + 30 + idx * 10,
-                        top: obj.top + 30 + idx * 10,
+                        left: cloned.left + 30 + idx * 10,
+                        top: cloned.top + 30 + idx * 10,
                         evented: true,
                     });
                     wbCanvas.add(cloned);
@@ -8592,7 +8626,7 @@ async function setupFileSelection({ title, accept, renderToCanvas }) {
     if (file) renderToCanvas(file);
 }
 
-function renderImageToCanvas(wbCanvasImg) {
+function renderImageToCanvas(wbCanvasImg, point) {
     if (wbCanvasImg && wbCanvasImg.size > 0) {
         let reader = new FileReader();
         reader.onload = function (event) {
@@ -8600,8 +8634,8 @@ function renderImageToCanvas(wbCanvasImg) {
             imgObj.src = event.target.result;
             imgObj.onload = function () {
                 let image = new fabric.Image(imgObj);
-                image.set({ top: 0, left: 0 }).scale(0.3);
-                addWbCanvasObj(image);
+                wbFitImage(image);
+                addWbCanvasObj(image, point);
             };
         };
         reader.readAsDataURL(wbCanvasImg);
@@ -8681,14 +8715,67 @@ async function pdfToImage(pdfData, canvas) {
     }
 }
 
-function addWbCanvasObj(obj) {
+function addWbCanvasObj(obj, point) {
     if (obj) {
+        wbPlaceObject(obj, point);
         wbCanvas.add(obj).setActiveObject(obj);
         whiteboardResetAllMode();
         whiteboardIsObjectMode(true);
     } else {
         console.error('Invalid input. Expected an obj of canvas elements');
     }
+}
+
+// Part of the board currently on screen, in scene coordinates
+function wbGetVisibleSceneRect() {
+    const zoom = wbCanvas.getZoom() || 1;
+    const vpt = wbCanvas.viewportTransform;
+    return {
+        left: -vpt[4] / zoom,
+        top: -vpt[5] / zoom,
+        width: wbCanvas.getWidth() / zoom,
+        height: wbCanvas.getHeight() / zoom,
+    };
+}
+
+function wbGetScenePointFromClient(clientX, clientY) {
+    const rect = wbCanvas.upperCanvasEl.getBoundingClientRect();
+    const point = new fabric.Point(clientX - rect.left, clientY - rect.top);
+    return fabric.util.transformPoint(point, fabric.util.invertTransform(wbCanvas.viewportTransform));
+}
+
+// Fit an image into half of the visible board, never upscaling it
+function wbFitImage(image) {
+    if (!image?.width || !image?.height) return;
+    const view = wbGetVisibleSceneRect();
+    image.scale(Math.min(1, (view.width * 0.5) / image.width, (view.height * 0.5) / image.height));
+}
+
+// Center a new object on the given point (or the visible board), kept on screen and off identical spots
+function wbPlaceObject(obj, point) {
+    const view = wbGetVisibleSceneRect();
+    const width = obj.getScaledWidth();
+    const height = obj.getScaledHeight();
+    const clamp = (value, start, size, objSize) =>
+        objSize >= size ? start + size / 2 : Math.max(start + objSize / 2, Math.min(start + size - objSize / 2, value));
+    const isTaken = (x, y) =>
+        wbCanvas.getObjects().some((other) => {
+            if (other === obj || other.evented === false) return false;
+            const center = other.getCenterPoint();
+            return Math.abs(center.x - x) < 1 && Math.abs(center.y - y) < 1;
+        });
+
+    let x = Number.isFinite(point?.x) ? point.x : view.left + view.width / 2;
+    let y = Number.isFinite(point?.y) ? point.y : view.top + view.height / 2;
+    for (let i = 0; i < 20; i++) {
+        x = clamp(x, view.left, view.width, width);
+        y = clamp(y, view.top, view.height, height);
+        if (!isTaken(x, y)) break;
+        x += 24;
+        y += 24;
+    }
+    obj.setPositionByOrigin(new fabric.Point(x, y), 'center', 'center');
+    obj.setCoords();
 }
 
 function setupWhiteboardLocalListeners() {
@@ -8725,7 +8812,10 @@ function setupWhiteboardLocalListeners() {
         objectAdded(event.target);
     });
     wbCanvas.on('object:modified', function (event) {
-        wbEmitObjectUpsert(event.target);
+        const target = event.target;
+        // A moved/scaled multi-selection is not a board object: sync each of its objects
+        if (target?.type === 'activeSelection') return target.getObjects().forEach(wbEmitObjectUpsert);
+        wbEmitObjectUpsert(target);
     });
     wbCanvas.on('object:removed', function (event) {
         wbEmitObjectRemove(event.target);
@@ -8966,13 +9056,16 @@ function wbShowAuthorLabel(obj) {
     const canvasArea = label.parentElement;
     const canvasRect = wbCanvas.upperCanvasEl.getBoundingClientRect();
     const areaRect = canvasArea.getBoundingClientRect();
-    const bounds = obj.getBoundingRect(true, true);
-    const left = canvasRect.left - areaRect.left + bounds.left + bounds.width / 2;
-    const top = canvasRect.top - areaRect.top + bounds.top;
+    // Canvas pixels (zoom applied), not scene coordinates
+    const bounds = obj.getBoundingRect(false, true);
+    const canvasLeft = canvasRect.left - areaRect.left;
+    const canvasTop = canvasRect.top - areaRect.top;
+    const left = canvasLeft + bounds.left + bounds.width / 2;
+    const top = canvasTop + bounds.top;
 
     label.textContent = String(obj.wbAuthor).trim().slice(0, 40);
-    label.style.left = `${Math.max(12, Math.min(canvasRect.width - 12, left))}px`;
-    label.style.top = `${Math.max(24, top)}px`;
+    label.style.left = `${Math.max(canvasLeft + 12, Math.min(canvasLeft + canvasRect.width - 12, left))}px`;
+    label.style.top = `${Math.max(canvasTop + 24, top)}px`;
     label.classList.remove('hidden');
 }
 
@@ -8987,8 +9080,24 @@ function wbEmitObjectUpsert(obj) {
     rc.socket.emit('whiteboardObject', {
         action: 'upsert',
         object_id: wbGetObjectId(obj),
-        object: obj.toObject(['wbId', 'wbAuthor', 'wbAuthorId']),
+        object: wbSerializeObject(obj),
     });
+}
+
+// Objects inside an active selection keep coordinates relative to it: serialize them in scene coordinates
+function wbSerializeObject(obj) {
+    const props = ['wbId', 'wbAuthor', 'wbAuthorId'];
+    const selection = obj.group?.type === 'activeSelection' ? obj.group : null;
+    if (!selection) return obj.toObject(props);
+
+    const keys = ['flipX', 'flipY', 'scaleX', 'scaleY', 'skewX', 'skewY', 'angle', 'left', 'top'];
+    const relative = Object.fromEntries(keys.map((key) => [key, obj[key]]));
+    const matrix = fabric.util.multiplyTransformMatrices(selection.calcTransformMatrix(), obj.calcOwnMatrix());
+    fabric.util.applyTransformToObject(obj, matrix);
+    const data = obj.toObject(props);
+    obj.set(relative);
+    obj.setCoords();
+    return data;
 }
 
 function wbEmitObjectRemove(obj) {
@@ -9084,12 +9193,10 @@ function wbCanvasClear() {
 }
 
 function wbCanvasSaveImg() {
+    // Export the whole board at its reference size, whatever the current device zoom
     const dataURL = wbCanvas.toDataURL({
-        width: wbCanvas.getWidth(),
-        height: wbCanvas.getHeight(),
-        left: 0,
-        top: 0,
         format: 'png',
+        multiplier: wbReferenceWidth / wbCanvas.getWidth(),
     });
     const dataNow = getDataTimeString();
     const fileName = `whiteboard-${dataNow}.png`;
@@ -9340,7 +9447,7 @@ function handleWhiteboardDrop(e) {
 
     switch (true) {
         case fileType.startsWith('image/'):
-            renderImageToCanvas(file);
+            renderImageToCanvas(file, wbGetScenePointFromClient(e.clientX, e.clientY));
             break;
         case fileType === 'application/pdf':
             renderPdfToCanvas(file);
@@ -12038,7 +12145,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.21',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.30',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
