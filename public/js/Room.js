@@ -8267,10 +8267,14 @@ function whiteboardAddObj(type) {
             });
             break;
         case 'imgFile':
-            setupFileSelection('Select the image', wbImageInput, renderImageToCanvas);
+            setupFileSelection({
+                title: 'Select the image',
+                accept: wbImageInput,
+                renderToCanvas: renderImageToCanvas,
+            });
             break;
         case 'pdfFile':
-            setupFileSelection('Select the PDF', wbPdfInput, renderPdfToCanvas);
+            setupFileSelection({ title: 'Select the PDF', accept: wbPdfInput, renderToCanvas: renderPdfToCanvas });
             break;
         case 'text':
             const text = new fabric.IText('Lorem Ipsum', {
@@ -8579,71 +8583,13 @@ function createStickyNote() {
     });
 }
 
-function setupFileSelection(title, accept, renderToCanvas) {
-    Swal.fire({
-        allowOutsideClick: false,
-        background: swalBackground,
-        position: 'center',
-        title: title,
-        input: 'file',
-        html: renderRoomTemplate('popupFileDropTemplate'),
-        inputAttributes: {
-            accept: accept,
-            'aria-label': title,
-        },
-        didOpen: () => {
-            const dropArea = document.getElementById('dropArea');
-            dropArea.addEventListener('dragenter', handleDragEnter);
-            dropArea.addEventListener('dragover', handleDragOver);
-            dropArea.addEventListener('dragleave', handleDragLeave);
-            dropArea.addEventListener('drop', handleDrop);
-        },
-        showCancelButton: true,
+async function setupFileSelection({ title, accept, renderToCanvas }) {
+    const file = await rc.openFilePickerModal({
+        title,
+        accept,
         confirmButtonText: 'Add to board',
-        cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) {
-            renderToCanvas(result.value);
-        }
     });
-
-    function handleDragEnter(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.target.style.background = 'var(--body-bg)';
-    }
-
-    function handleDragOver(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.dataTransfer.dropEffect = 'copy';
-    }
-
-    function handleDragLeave(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        e.target.style.background = '';
-    }
-
-    function handleDrop(e) {
-        e.preventDefault();
-        e.stopPropagation();
-        const dt = e.dataTransfer;
-        const files = dt.files;
-        handleFiles(files);
-        e.target.style.background = '';
-    }
-
-    function handleFiles(files) {
-        if (files.length > 0) {
-            const file = files[0];
-            console.log('Selected file:', file);
-            Swal.close();
-            renderToCanvas(file);
-        }
-    }
+    if (file) renderToCanvas(file);
 }
 
 function renderImageToCanvas(wbCanvasImg) {
