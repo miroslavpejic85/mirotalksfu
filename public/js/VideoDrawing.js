@@ -102,19 +102,16 @@ class VideoDrawingOverlay {
         this._syncTimerId = null;
 
         // Track previous dimensions for proportional scaling
-        const initialSize = this._getSplitVideoSize() || {
-            width: cameraDivEl.offsetWidth,
-            height: cameraDivEl.offsetHeight,
-        };
-        this._prevWidth = initialSize.width;
-        this._prevHeight = initialSize.height;
+        const initialRect = this._getDrawingRect();
+        this._prevWidth = initialRect.width;
+        this._prevHeight = initialRect.height;
 
         // Create an HTML canvas element inside the .Camera div
         this.canvasEl = document.createElement('canvas');
         this.canvasEl.id = this.cameraId + '__drawCanvas';
         this.canvasEl.className = 'video-drawing-canvas';
-        this.canvasEl.width = initialSize.width;
-        this.canvasEl.height = initialSize.height;
+        this.canvasEl.width = initialRect.width;
+        this.canvasEl.height = initialRect.height;
         cameraDivEl.appendChild(this.canvasEl);
 
         // Initialize Fabric.js canvas
@@ -131,6 +128,8 @@ class VideoDrawingOverlay {
         const wrapper = this.fabricCanvas.wrapperEl;
         if (wrapper) {
             wrapper.classList.add('video-drawing-wrap', 'video-drawing-inactive');
+            wrapper.style.left = `${initialRect.left}px`;
+            wrapper.style.top = `${initialRect.top}px`;
         }
 
         // Configure the drawing brush
@@ -328,28 +327,73 @@ class VideoDrawingOverlay {
      * @private
      */
     _setupResizeObserver() {
-        this._resizeObserver = new ResizeObserver((entries) => {
-            for (const entry of entries) {
-                const { width, height } = this._getSplitVideoSize() || entry.contentRect;
-                if (width > 0 && height > 0) {
-                    this._resizeTo(width, height);
-                }
-            }
-        });
+        this._resizeObserver = new ResizeObserver(() => this._syncToVideo());
         this._resizeObserver.observe(this.cameraDivEl);
+        // The frame also moves when the stream resolution/aspect changes (camera switch, shared window resize)
+        this._video = this.cameraDivEl.querySelector(':scope > video');
+        this._handleVideoResize = () => this._syncToVideo();
+        this._video?.addEventListener('resize', this._handleVideoResize);
+        this._video?.addEventListener('loadedmetadata', this._handleVideoResize);
     }
 
     /**
-     * In the split camera layout (ScreenCameraLayout.js) the screen video only fills part of the tile,
-     * so the drawing area must follow the video instead of the whole tile.
-     * @returns {{width: number, height: number}|null} null when the whole tile is the drawing area
+     * The drawing area is the video frame as displayed in the tile: letterboxed for object-fit contain,
+     * larger than the tile (and clipped by it) for cover. Normalized 0..1 coordinates therefore point at
+     * the same video pixel on every peer, whatever the tile shape or fit, and the area keeps the video's
+     * aspect ratio so resizes scale drawings uniformly. Falls back to the whole tile without a frame.
+     * @returns {{left: number, top: number, width: number, height: number}}
      * @private
      */
-    _getSplitVideoSize() {
-        if (this.cameraDivEl.dataset?.camLayout !== 'split') return null;
-        const video = this.cameraDivEl.querySelector(':scope > video');
-        if (!video || !video.offsetWidth || !video.offsetHeight) return null;
-        return { width: video.offsetWidth, height: video.offsetHeight };
+    _getDrawingRect() {
+        const tile = this.cameraDivEl;
+        const tileRect = { left: 0, top: 0, width: tile.offsetWidth, height: tile.offsetHeight };
+        const video = tile.querySelector(':scope > video');
+        // Privacy circles are transformed thumbnails, not a frame to annotate
+        if (!video || !video.offsetWidth || !video.offsetHeight || video.classList.contains('videoCircle')) {
+            return tileRect;
+        }
+        const box = {
+            left: video.offsetLeft,
+            top: video.offsetTop,
+            width: video.offsetWidth,
+            height: video.offsetHeight,
+        };
+        const fit = getComputedStyle(video).objectFit;
+        if (!video.videoWidth || !video.videoHeight || !['contain', 'cover', 'scale-down'].includes(fit)) {
+            return box;
+        }
+        const fitScale = (fit === 'cover' ? Math.max : Math.min)(
+            box.width / video.videoWidth,
+            box.height / video.videoHeight
+        );
+        const scale = fit === 'scale-down' ? Math.min(1, fitScale) : fitScale;
+        const width = Math.round(video.videoWidth * scale);
+        const height = Math.round(video.videoHeight * scale);
+        return {
+            left: Math.round(box.left + (box.width - width) / 2),
+            top: Math.round(box.top + (box.height - height) / 2),
+            width,
+            height,
+        };
+    }
+
+    /**
+     * Align the canvas with the current video frame: position, then size (scaling existing drawings).
+     * @private
+     */
+    _syncToVideo() {
+        const rect = this._getDrawingRect();
+        if (rect.width <= 0 || rect.height <= 0) return;
+        const wrapper = this.fabricCanvas.wrapperEl;
+        if (wrapper) {
+            wrapper.style.left = `${rect.left}px`;
+            wrapper.style.top = `${rect.top}px`;
+        }
+        if (rect.width === this._prevWidth && rect.height === this._prevHeight) {
+            this._positionTextAnnotations();
+            return;
+        }
+        this._resizeTo(rect.width, rect.height);
     }
 
     // ####################################################
@@ -2814,6 +2858,8 @@ class VideoDrawingOverlay {
             this._resizeObserver.disconnect();
             this._resizeObserver = null;
         }
+        this._video?.removeEventListener('resize', this._handleVideoResize);
+        this._video?.removeEventListener('loadedmetadata', this._handleVideoResize);
 
         // Dispose the Fabric.js canvas
         try {
@@ -2864,14 +2910,7 @@ class VideoDrawingOverlay {
      */
     static resizeAll() {
         for (const [, overlay] of VideoDrawingOverlay.overlays) {
-            const el = overlay.cameraDivEl;
-            if (el) {
-                const { width, height } = overlay._getSplitVideoSize() || {
-                    width: el.offsetWidth,
-                    height: el.offsetHeight,
-                };
-                overlay._resizeTo(width, height);
-            }
+            if (overlay.cameraDivEl) overlay._syncToVideo();
         }
     }
 

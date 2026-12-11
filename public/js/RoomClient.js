@@ -7507,6 +7507,8 @@ class RoomClient {
 
     handleVideoObjectFit(value) {
         document.documentElement.style.setProperty('--videoObjFit', value);
+        // Same tile size, different displayed frame: realign the drawing canvases
+        if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.resizeAll();
     }
 
     handleVideoControls(value) {
@@ -14912,6 +14914,8 @@ class RoomClient {
     }
 
     handleDominantSpeakerPin(peerId) {
+        // A pinned whiteboard is the shared focus: speakers don't replace it
+        if (this.pinnedVideoPlayerId === 'whiteboard') return;
         const mediaElement = this.getParticipantMediaElementByPeerId(peerId);
         const pinButton = mediaElement ? this.getId(`${mediaElement.id}__pin`) : null;
         if (!pinButton || this.pinnedVideoPlayerId === mediaElement.id) return;

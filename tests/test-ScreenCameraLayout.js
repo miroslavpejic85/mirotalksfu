@@ -395,19 +395,23 @@ describe('screen share camera layout', () => {
         Overlay.prototype._setupBrush = () => {};
         Overlay.prototype._setupPathListener = () => {};
         Overlay.prototype._setupResizeObserver = () => {};
-        Object.defineProperty(screen.querySelector('video'), 'offsetWidth', { value: 700 });
-        Object.defineProperty(screen.querySelector('video'), 'offsetHeight', { value: 500 });
+        const video = screen.querySelector('video');
+        Object.defineProperty(video, 'offsetWidth', { value: 700 });
+        Object.defineProperty(video, 'offsetHeight', { value: 500 });
         const overlay = new Overlay(screen, 'screen');
-        assert.equal(overlay._getSplitVideoSize(), null, 'the whole tile is the drawing area by default');
 
         layout.setMode('split');
         layout.sync(pairs(), grid);
         assert.equal(camera.parentElement, screen);
-        assert.deepEqual({ ...overlay._getSplitVideoSize() }, { width: 700, height: 500 });
+        assert.deepEqual({ ...overlay._getDrawingRect() }, { left: 0, top: 0, width: 700, height: 500 });
 
-        layout.setMode('pip');
-        layout.sync(pairs(), grid);
-        assert.equal(overlay._getSplitVideoSize(), null);
+        // With a frame, the drawing area is the displayed frame: letterboxed (contain) or cropped (cover)
+        Object.defineProperty(video, 'videoWidth', { value: 1600 });
+        Object.defineProperty(video, 'videoHeight', { value: 900 });
+        video.style.objectFit = 'contain';
+        assert.deepEqual({ ...overlay._getDrawingRect() }, { left: 0, top: 53, width: 700, height: 394 });
+        video.style.objectFit = 'cover';
+        assert.deepEqual({ ...overlay._getDrawingRect() }, { left: -94, top: 0, width: 889, height: 500 });
     });
 
     it('is wired into the room', () => {
