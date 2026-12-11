@@ -112,8 +112,15 @@ const wbReferenceWidth = 1920;
 const wbReferenceHeight = 1080;
 const wbGridSize = 20;
 const wbStroke = '#cccccc63';
-let wbGridLines = [];
+const wbMinZoom = 0.05;
+const wbMaxZoom = 20;
 let wbGridVisible = false;
+let wbIsExporting = false;
+// Set once the user zooms/pans: resizes then keep their view instead of fitting the board
+let wbIsViewportCustom = false;
+// Canvas settings saved while Space is held for panning
+let wbSpacePanState = null;
+let wbEditingNoteText = null;
 
 const swalImageUrl = '../images/pricing-illustration.svg';
 
@@ -750,6 +757,10 @@ async function initClient() {
         setTippy('whiteboardUnlockBtn', 'Toggle Lock whiteboard', 'right');
         setTippy('whiteboardParticipantNamesSwitch', 'Show participant names on the whiteboard', 'left');
         setTippy('whiteboardCloseBtn', 'Close', 'bottom');
+        setTippy('whiteboardZoomOutBtn', 'Zoom out', 'top');
+        setTippy('whiteboardZoomResetBtn', 'Reset zoom', 'top');
+        setTippy('whiteboardZoomInBtn', 'Zoom in', 'top');
+        setTippy('whiteboardZoomFitBtn', 'Zoom to fit content', 'top');
         setTippy('chatCleanTextButton', 'Clean', 'top');
         setTippy('chatPasteButton', 'Paste', 'top');
         setTippy('chatSendButton', 'Send', 'top');
@@ -5214,6 +5225,10 @@ function handleSelects() {
     whiteboardGridBtn.onclick = (e) => {
         toggleCanvasGrid();
     };
+    whiteboardZoomInBtn.onclick = () => wbZoomBy(1.2);
+    whiteboardZoomOutBtn.onclick = () => wbZoomBy(1 / 1.2);
+    whiteboardZoomResetBtn.onclick = () => wbFitBoard();
+    whiteboardZoomFitBtn.onclick = () => wbZoomToContent();
     // room moderator rules
     switchEveryonePrivacy.onchange = (e) => {
         const videoStartPrivacy = e.currentTarget.checked;
@@ -8083,6 +8098,7 @@ function setupWhiteboard() {
     setupWhiteboardCanvasSize();
     setupWhiteboardLocalListeners();
     setupWhiteboardShortcuts();
+    setupWhiteboardViewport();
     setupWhiteboardDragAndDrop();
     setupWhiteboardResizeListener();
 }
@@ -8091,6 +8107,12 @@ function setupWhiteboardCanvas() {
     wbCanvas = new fabric.Canvas('wbCanvas');
     wbCanvas.freeDrawingBrush.color = '#FFFFFF';
     wbCanvas.freeDrawingBrush.width = 3;
+    // The grid is a screen-space background: drawn after the background color, never a board object
+    const renderBackground = wbCanvas._renderBackground.bind(wbCanvas);
+    wbCanvas._renderBackground = (ctx) => {
+        renderBackground(ctx);
+        if (wbGridVisible && !wbIsExporting) wbDrawGrid(ctx);
+    };
     whiteboardIsPencilMode(true);
 }
 
@@ -8112,36 +8134,293 @@ function getWhiteboardChromeSize() {
     return { width, height };
 }
 
+// The popup fills the viewport and the canvas fills the popup; the view (zoom/pan) is per user
 function setupWhiteboardCanvasSize() {
     const chrome = getWhiteboardChromeSize();
-    const extraMargin = 20;
+    const margin = 20;
+    const popupWidth = Math.max(chrome.width + 1, window.innerWidth - margin);
+    const popupHeight = Math.max(chrome.height + 1, window.innerHeight - margin);
+    const canvasWidth = Math.floor(popupWidth - chrome.width);
+    const canvasHeight = Math.floor(popupHeight - chrome.height);
+    const prevWidth = wbCanvas.getWidth();
+    const prevHeight = wbCanvas.getHeight();
 
-    const availableWidth = Math.max(1, window.innerWidth - chrome.width - extraMargin);
-    const availableHeight = Math.max(1, window.innerHeight - chrome.height - extraMargin);
-
-    const scaleX = availableWidth / wbReferenceWidth;
-    const scaleY = availableHeight / wbReferenceHeight;
-    const scale = Math.min(scaleX, scaleY);
-
-    const canvasWidth = wbReferenceWidth * scale;
-    const canvasHeight = wbReferenceHeight * scale;
-
-    wbCanvas.setWidth(canvasWidth);
-    wbCanvas.setHeight(canvasHeight);
-    wbCanvas.setZoom(scale);
-
+    wbCanvas.setDimensions({ width: canvasWidth, height: canvasHeight });
     setWhiteboardSize(canvasWidth + chrome.width, canvasHeight + chrome.height);
-
     whiteboardCenter();
-
     wbCanvas.calcOffset();
-    wbCanvas.renderAll();
-    wbRepositionParticipantLabels();
+
+    if (wbIsViewportCustom) {
+        // Keep what is at the center of the view where it is, at the same zoom
+        const vpt = wbCanvas.viewportTransform.slice();
+        vpt[4] += (canvasWidth - prevWidth) / 2;
+        vpt[5] += (canvasHeight - prevHeight) / 2;
+        wbSetViewport(vpt);
+    } else {
+        wbFitBoard();
+    }
 }
 
 function setWhiteboardSize(w, h) {
     document.documentElement.style.setProperty('--wb-width', `${w}px`);
     document.documentElement.style.setProperty('--wb-height', `${h}px`);
+}
+
+// ####################################################
+// HANDLE WHITEBOARD VIEWPORT (ZOOM / PAN)
+// ####################################################
+
+function wbClampZoom(zoom) {
+    return Math.min(wbMaxZoom, Math.max(wbMinZoom, zoom));
+}
+
+// Viewport transform that fits a scene rect, centered, into a canvas of the given size
+function wbGetFitTransform(rect, width, height, padding = 0, maxZoom = wbMaxZoom) {
+    const zoom = wbClampZoom(
+        Math.min(maxZoom, (width - padding * 2) / rect.width, (height - padding * 2) / rect.height)
+    );
+    return [
+        zoom,
+        0,
+        0,
+        zoom,
+        (width - rect.width * zoom) / 2 - rect.left * zoom,
+        (height - rect.height * zoom) / 2 - rect.top * zoom,
+    ];
+}
+
+// Viewport transform at a new zoom, keeping the scene point under the given canvas point fixed
+function wbGetZoomTransform(vpt, point, zoom) {
+    const sceneX = (point.x - vpt[4]) / vpt[0];
+    const sceneY = (point.y - vpt[5]) / vpt[3];
+    return [zoom, 0, 0, zoom, point.x - sceneX * zoom, point.y - sceneY * zoom];
+}
+
+function wbGetBoardRect() {
+    return { left: 0, top: 0, width: wbReferenceWidth, height: wbReferenceHeight };
+}
+
+// Scene bounds of all board objects, or null when the board is empty
+function wbGetContentRect() {
+    const objects = wbCanvas.getObjects().filter((obj) => obj.visible !== false);
+    if (!objects.length) return null;
+    const bounds = objects.map((obj) => obj.getBoundingRect(true, true));
+    const left = Math.min(...bounds.map((b) => b.left));
+    const top = Math.min(...bounds.map((b) => b.top));
+    const right = Math.max(...bounds.map((b) => b.left + b.width));
+    const bottom = Math.max(...bounds.map((b) => b.top + b.height));
+    return { left, top, width: Math.max(1, right - left), height: Math.max(1, bottom - top) };
+}
+
+function wbSetViewport(vpt, isCustom = true) {
+    wbCanvas.setViewportTransform(vpt);
+    wbIsViewportCustom = isCustom;
+    wbRepositionParticipantLabels();
+    const active = wbCanvas.getActiveObject();
+    active ? wbShowAuthorLabel(active) : wbHideAuthorLabel();
+    wbUpdateZoomLabel();
+}
+
+// 100% = the whole reference board fits the view, on every device
+function wbUpdateZoomLabel() {
+    const label = getId('whiteboardZoomResetBtn');
+    if (!label) return;
+    const fitZoom = wbGetFitTransform(wbGetBoardRect(), wbCanvas.getWidth(), wbCanvas.getHeight())[0];
+    label.textContent = `${Math.round((wbCanvas.getZoom() / fitZoom) * 100)}%`;
+}
+
+function wbFitBoard() {
+    wbSetViewport(wbGetFitTransform(wbGetBoardRect(), wbCanvas.getWidth(), wbCanvas.getHeight()), false);
+}
+
+function wbZoomToContent() {
+    const content = wbGetContentRect();
+    if (!content) return wbFitBoard();
+    // Never magnify small content beyond its real size
+    wbSetViewport(wbGetFitTransform(content, wbCanvas.getWidth(), wbCanvas.getHeight(), 40, 1));
+}
+
+function wbZoomBy(factor, point) {
+    const vpt = wbCanvas.viewportTransform;
+    const center = point || { x: wbCanvas.getWidth() / 2, y: wbCanvas.getHeight() / 2 };
+    wbSetViewport(wbGetZoomTransform(vpt, center, wbClampZoom(vpt[0] * factor)));
+}
+
+function wbPanBy(dx, dy) {
+    const vpt = wbCanvas.viewportTransform.slice();
+    vpt[4] += dx;
+    vpt[5] += dy;
+    wbSetViewport(vpt);
+}
+
+function wbGetCanvasPointFromClient(clientX, clientY) {
+    const rect = wbCanvas.upperCanvasEl.getBoundingClientRect();
+    return { x: clientX - rect.left, y: clientY - rect.top };
+}
+
+function wbIsTyping() {
+    const el = document.activeElement;
+    return (
+        Boolean(wbCanvas?.getActiveObject()?.isEditing) ||
+        Boolean(el?.isContentEditable) ||
+        ['INPUT', 'TEXTAREA', 'SELECT'].includes(el?.tagName)
+    );
+}
+
+// A second finger turns a touch into a pinch/pan: drop what the first finger started (stroke, drag, rubber band)
+function wbCancelCanvasInteraction() {
+    if (wbCanvas._isCurrentlyDrawing) {
+        wbCanvas._isCurrentlyDrawing = false;
+        wbCanvas.freeDrawingBrush._reset?.();
+    }
+    const transform = wbCanvas._currentTransform;
+    if (transform?.target && transform.original) {
+        const { left, top, scaleX, scaleY, angle, skewX, skewY, flipX, flipY } = transform.original;
+        transform.target.set({ left, top, scaleX, scaleY, angle, skewX, skewY, flipX, flipY });
+        transform.target.setCoords();
+    }
+    wbCanvas._currentTransform = null;
+    wbCanvas._groupSelector = null;
+    wbCanvas.clearContext(wbCanvas.contextTop);
+    wbIsDrawing = false;
+    wbCanvas.requestRenderAll();
+}
+
+function setupWhiteboardViewport() {
+    const area = wbCanvas.wrapperEl;
+
+    // Wheel pans, Ctrl/Cmd + wheel (and trackpad pinch) zooms at the pointer
+    area.addEventListener(
+        'wheel',
+        (e) => {
+            e.preventDefault();
+            const unit = e.deltaMode === 1 ? 16 : e.deltaMode === 2 ? wbCanvas.getHeight() : 1;
+            const dx = e.deltaX * unit;
+            const dy = e.deltaY * unit;
+            if (e.ctrlKey || e.metaKey) {
+                const step = Math.max(-50, Math.min(50, dy));
+                return wbZoomBy(Math.exp(-step * 0.005), wbGetCanvasPointFromClient(e.clientX, e.clientY));
+            }
+            if (e.shiftKey && !dx) return wbPanBy(-dy, 0);
+            wbPanBy(-dx, -dy);
+        },
+        { passive: false }
+    );
+
+    // Middle button or Space + drag pans (captured before fabric starts drawing/selecting)
+    let pan = null;
+    area.addEventListener(
+        'mousedown',
+        (e) => {
+            if (e.button !== 1 && !(e.button === 0 && wbSpacePanState)) return;
+            e.preventDefault();
+            e.stopPropagation();
+            pan = { x: e.clientX, y: e.clientY };
+            wbCanvas.setCursor('grabbing');
+        },
+        true
+    );
+    window.addEventListener('mousemove', (e) => {
+        if (!pan) return;
+        wbPanBy(e.clientX - pan.x, e.clientY - pan.y);
+        pan = { x: e.clientX, y: e.clientY };
+    });
+    window.addEventListener('mouseup', () => {
+        if (!pan) return;
+        pan = null;
+        wbCanvas.setCursor(wbSpacePanState ? 'grab' : wbCanvas.defaultCursor);
+    });
+
+    const endSpacePan = () => {
+        if (!wbSpacePanState) return;
+        wbCanvas.set(wbSpacePanState);
+        wbSpacePanState = null;
+        wbCanvas.setCursor(wbCanvas.defaultCursor);
+    };
+    document.addEventListener('keydown', (e) => {
+        if (!wbIsOpen || wbIsTyping()) return;
+        const isCmdOrCtrl = (e.ctrlKey || e.metaKey) && !e.altKey;
+        if (e.code === 'Space' && !isPushToTalkActive) {
+            // Push-to-talk owns Space when enabled (wheel and middle-drag still pan)
+            e.preventDefault();
+            if (wbSpacePanState) return;
+            const { isDrawingMode, selection, skipTargetFind, defaultCursor, hoverCursor } = wbCanvas;
+            wbSpacePanState = { isDrawingMode, selection, skipTargetFind, defaultCursor, hoverCursor };
+            wbCanvas.set({
+                isDrawingMode: false,
+                selection: false,
+                skipTargetFind: true,
+                defaultCursor: 'grab',
+                hoverCursor: 'grab',
+            });
+            wbCanvas.setCursor('grab');
+        } else if (isCmdOrCtrl && ['=', '+'].includes(e.key)) {
+            e.preventDefault();
+            wbZoomBy(1.2);
+        } else if (isCmdOrCtrl && ['-', '_'].includes(e.key)) {
+            e.preventDefault();
+            wbZoomBy(1 / 1.2);
+        } else if (isCmdOrCtrl && e.key === '0') {
+            e.preventDefault();
+            wbFitBoard();
+        } else if (e.shiftKey && !e.ctrlKey && !e.metaKey && !e.altKey && e.code === 'Digit1') {
+            e.preventDefault();
+            wbZoomToContent();
+        }
+    });
+    document.addEventListener('keyup', (e) => {
+        if (e.code !== 'Space' || !wbSpacePanState) return;
+        e.preventDefault();
+        endSpacePan();
+    });
+    window.addEventListener('blur', endSpacePan);
+
+    // Two fingers: pinch to zoom and drag to pan, never drawing
+    let gesture = null;
+    const readGesture = (e) => {
+        const [a, b] = [e.touches[0], e.touches[1]].map((t) => wbGetCanvasPointFromClient(t.clientX, t.clientY));
+        return {
+            center: { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 },
+            distance: Math.max(1, Math.hypot(a.x - b.x, a.y - b.y)),
+            vpt: wbCanvas.viewportTransform.slice(),
+        };
+    };
+    const onTouchStart = (e) => {
+        if (e.touches.length < 2) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (!gesture) wbCancelCanvasInteraction();
+        gesture = readGesture(e);
+    };
+    const onTouchMove = (e) => {
+        if (!gesture) return;
+        e.preventDefault();
+        e.stopPropagation();
+        if (e.touches.length < 2) return;
+        const { center, distance } = readGesture(e);
+        const zoom = wbClampZoom((gesture.vpt[0] * distance) / gesture.distance);
+        const vpt = wbGetZoomTransform(gesture.vpt, gesture.center, zoom);
+        vpt[4] += center.x - gesture.center.x;
+        vpt[5] += center.y - gesture.center.y;
+        wbSetViewport(vpt);
+    };
+    const onTouchEnd = (e) => {
+        if (!gesture) return;
+        if (e.touches.length >= 2) {
+            gesture = readGesture(e);
+            e.stopPropagation();
+        } else if (e.touches.length === 1) {
+            // Keep the remaining finger from drawing until every finger is lifted
+            e.stopPropagation();
+        } else {
+            // The last touchend reaches fabric so it resets its own touch state
+            gesture = null;
+        }
+    };
+    area.addEventListener('touchstart', onTouchStart, { capture: true, passive: false });
+    area.addEventListener('touchmove', onTouchMove, { capture: true, passive: false });
+    area.addEventListener('touchend', onTouchEnd, true);
+    area.addEventListener('touchcancel', onTouchEnd, true);
 }
 
 function setupWhiteboardResizeListener() {
@@ -8177,53 +8456,38 @@ function setupWhiteboardResizeListener() {
     });
 }
 
-function drawCanvasGrid() {
-    // Use reference dimensions for grid, zoom will handle scaling
-    const width = wbReferenceWidth;
-    const height = wbReferenceHeight;
+// Grid lines every wbGridSize scene units (coarser when zoomed out), 1px on screen whatever the zoom
+function wbDrawGrid(ctx) {
+    const vpt = wbCanvas.viewportTransform;
+    let step = wbGridSize;
+    while (step * vpt[0] < 10) step *= 5;
+    const size = step * vpt[0];
+    const width = wbCanvas.getWidth();
+    const height = wbCanvas.getHeight();
+    const startX = ((vpt[4] % size) + size) % size;
+    const startY = ((vpt[5] % size) + size) % size;
 
-    removeCanvasGrid();
-
-    // Draw vertical lines
-    for (let i = 0; i <= width; i += wbGridSize) {
-        wbGridLines.push(createGridLine(i, 0, i, height));
+    ctx.save();
+    ctx.strokeStyle = wbStroke;
+    ctx.lineWidth = 1;
+    ctx.beginPath();
+    for (let x = startX; x <= width; x += size) {
+        ctx.moveTo(Math.round(x) + 0.5, 0);
+        ctx.lineTo(Math.round(x) + 0.5, height);
     }
-    // Draw horizontal lines
-    for (let i = 0; i <= height; i += wbGridSize) {
-        wbGridLines.push(createGridLine(0, i, width, i));
+    for (let y = startY; y <= height; y += size) {
+        ctx.moveTo(0, Math.round(y) + 0.5);
+        ctx.lineTo(width, Math.round(y) + 0.5);
     }
-
-    // Create a group for grid lines and send it to the back
-    const gridGroup = new fabric.Group(wbGridLines, { selectable: false, evented: false });
-    wbCanvas.add(gridGroup);
-    gridGroup.sendToBack();
-    wbCanvas.renderAll();
-    setWhiteboardControlState(whiteboardGridBtn, true);
+    ctx.stroke();
+    ctx.restore();
 }
 
-function createGridLine(x1, y1, x2, y2) {
-    return new fabric.Line([x1, y1, x2, y2], {
-        stroke: wbStroke,
-        selectable: false,
-        evented: false,
-    });
-}
-
-function removeCanvasGrid() {
-    const gridGroup = wbGridLines[0]?.group;
-    wbGridLines.forEach((line) => {
-        line.set({ stroke: wbGridVisible ? wbStroke : 'rgba(255, 255, 255, 0)' });
-        wbCanvas.remove(line);
-    });
-    if (gridGroup) wbEmitObjectUpsert(gridGroup);
-    wbGridLines = [];
-    wbCanvas.renderAll();
-    setWhiteboardControlState(whiteboardGridBtn, false);
-}
-
+// Local view preference, like zoom: not synced and not part of the board
 function toggleCanvasGrid() {
     wbGridVisible = !wbGridVisible;
-    wbGridVisible ? drawCanvasGrid() : removeCanvasGrid();
+    setWhiteboardControlState(whiteboardGridBtn, wbGridVisible);
+    wbCanvas.requestRenderAll();
 }
 
 function setWhiteboardBgColor(color) {
@@ -8603,13 +8867,7 @@ function createStickyNote() {
             stickyNoteGroup.on('mousedblclick', function () {
                 noteText.enterEditing();
                 noteText.hiddenTextarea && noteText.hiddenTextarea.focus();
-            });
-
-            // Exit editing when clicking outside the noteText
-            wbCanvas.on('mouse:down', function (e) {
-                if (noteText.isEditing && e.target !== noteText) {
-                    noteText.exitEditing();
-                }
+                wbEditingNoteText = noteText;
             });
 
             addWbCanvasObj(stickyNoteGroup);
@@ -8785,6 +9043,12 @@ function setupWhiteboardLocalListeners() {
     wbCanvas.on('mouse:down', function (e) {
         mouseDown(e);
 
+        // Exit sticky note editing when clicking outside its text
+        if (wbEditingNoteText?.isEditing && e.target !== wbEditingNoteText) {
+            wbEditingNoteText.exitEditing();
+            wbEditingNoteText = null;
+        }
+
         if (isMobileDevice) {
             const tappedAt = Date.now();
             const isDoubleTap = e.target && e.target === lastTapTarget && tappedAt - lastTapAt < 500;
@@ -8930,9 +9194,11 @@ function wbCanSyncObjects() {
 function wbGetEventPointer(event) {
     const pointer = event?.absolutePointer || event?.pointer;
     if (!pointer || !Number.isFinite(pointer.x) || !Number.isFinite(pointer.y)) return null;
+    // The board is unbounded; stay within what the server relays
+    const limit = 100_000;
     return {
-        x: Math.max(0, Math.min(wbReferenceWidth, pointer.x)),
-        y: Math.max(0, Math.min(wbReferenceHeight, pointer.y)),
+        x: Math.max(-limit, Math.min(limit, pointer.x)),
+        y: Math.max(-limit, Math.min(limit, pointer.y)),
     };
 }
 
@@ -8999,8 +9265,9 @@ function wbPositionParticipantLabel(entry) {
     const labelsContainer = getId('whiteboardParticipantLabels');
     const canvasRect = wbCanvas.upperCanvasEl.getBoundingClientRect();
     const containerRect = labelsContainer.getBoundingClientRect();
-    const left = canvasRect.left - containerRect.left + (entry.x / wbReferenceWidth) * canvasRect.width;
-    const top = canvasRect.top - containerRect.top + (entry.y / wbReferenceHeight) * canvasRect.height;
+    const point = fabric.util.transformPoint(new fabric.Point(entry.x, entry.y), wbCanvas.viewportTransform);
+    const left = canvasRect.left - containerRect.left + point.x;
+    const top = canvasRect.top - containerRect.top + point.y;
 
     entry.element.style.left = `${Math.max(12, Math.min(labelsContainer.clientWidth - 12, left))}px`;
     entry.element.style.top = `${Math.max(24, Math.min(labelsContainer.clientHeight, top))}px`;
@@ -9193,11 +9460,31 @@ function wbCanvasClear() {
 }
 
 function wbCanvasSaveImg() {
-    // Export the whole board at its reference size, whatever the current device zoom
-    const dataURL = wbCanvas.toDataURL({
-        format: 'png',
-        multiplier: wbReferenceWidth / wbCanvas.getWidth(),
-    });
+    // Export the board area plus any content outside it, at scene scale, whatever the current view
+    const board = wbGetBoardRect();
+    const content = wbGetContentRect() || board;
+    const left = Math.min(board.left, content.left);
+    const top = Math.min(board.top, content.top);
+    const width = Math.max(board.left + board.width, content.left + content.width) - left;
+    const height = Math.max(board.top + board.height, content.top + content.height) - top;
+    const scale = Math.min(1, 8192 / Math.max(width, height));
+    const zoom = wbCanvas.getZoom();
+    const vpt = wbCanvas.viewportTransform;
+
+    wbIsExporting = true;
+    let dataURL;
+    try {
+        dataURL = wbCanvas.toDataURL({
+            format: 'png',
+            left: left * zoom + vpt[4],
+            top: top * zoom + vpt[5],
+            width: width * zoom,
+            height: height * zoom,
+            multiplier: scale / zoom,
+        });
+    } finally {
+        wbIsExporting = false;
+    }
     const dataNow = getDataTimeString();
     const fileName = `whiteboard-${dataNow}.png`;
     saveDataToFile(dataURL, fileName);
@@ -9353,7 +9640,6 @@ function whiteboardAction(data, emit = true) {
             break;
         case 'clear':
             wbCanvasClear();
-            removeCanvasGrid();
             break;
         case 'participantNames':
             setWhiteboardParticipantNames(data.status);
