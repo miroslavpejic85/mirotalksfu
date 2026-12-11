@@ -8,7 +8,7 @@ const sanitizeFilename = require('sanitize-filename');
 const helmet = require('helmet');
 const crypto = require('crypto');
 const jwt = require('jsonwebtoken');
-const rateLimit = require('express-rate-limit');
+const { rateLimit } = require('express-rate-limit');
 const app = express();
 const port = process.env.PORT || 8080;
 
