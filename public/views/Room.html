@@ -430,9 +430,16 @@
                     ></div>
                 </div>
             </div>
-            <button id="swapCameraButton" class="hidden"><i class="fas fa-camera-rotate"></i></button>
-            <button id="startScreenButton" class="hidden"><i class="fas fa-desktop"></i></button>
-            <button id="stopScreenButton" class="orange hidden"><i class="fas fa-stop-circle"></i></button>
+            <!-- On compact screens these move into the settings extra menu (see setupToolbarOverflow) -->
+            <button id="swapCameraButton" class="hidden">
+                <i class="fas fa-camera-rotate"></i><span class="toolbar-overflow-label">Switch camera</span>
+            </button>
+            <button id="startScreenButton" class="hidden">
+                <i class="fas fa-desktop"></i><span class="toolbar-overflow-label">Share screen</span>
+            </button>
+            <button id="stopScreenButton" class="orange hidden">
+                <i class="fas fa-stop-circle"></i><span class="toolbar-overflow-label">Stop sharing</span>
+            </button>
             <div id="raiseHandSplit" class="split-btn no-toggle hidden">
                 <button id="raiseHandButton" class="hidden"><i class="fas fa-hand-paper"></i></button>
                 <button id="lowerHandButton" class="hidden">
@@ -578,6 +585,17 @@
                         <button id="noExtraButtons" class="hidden">
                             <i class="fas fa-ban red"></i> No extra buttons
                         </button>
+
+                        <!-- CONTROLS (toolbar buttons moved here on compact screens) -->
+                        <div
+                            id="toolbarOverflowGroup"
+                            class="device-menu-header extra-menu-group"
+                            data-buttons="swapCameraButton,startScreenButton,stopScreenButton"
+                        >
+                            CONTROLS
+                        </div>
+
+                        <div class="device-menu-divider extra-menu-divider" data-group="controls"></div>
 
                         <!-- SHARING -->
                         <div

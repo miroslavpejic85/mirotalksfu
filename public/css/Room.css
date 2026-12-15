@@ -1906,6 +1906,15 @@ img.vb-video-thumb {
     display: inline-block;
 }
 
+/* Toolbar buttons show their label only once moved into the settings extra menu (compact screens). */
+.toolbar-overflow-label {
+    display: none;
+}
+
+#settingsExtraMenu .toolbar-overflow-label {
+    display: inline;
+}
+
 /* Action buttons in device menu */
 #bottomButtons #startAudioDeviceMenu .device-menu-action-btn,
 #bottomButtons #startVideoDeviceMenu .device-menu-action-btn,
@@ -2189,6 +2198,8 @@ img.vb-video-thumb {
     background: color-mix(in srgb, var(--color-danger-strong) 40%, var(--btns-bg-color)) !important;
 }
 
+/* Compact bar: secondary buttons live in the settings extra menu (moved by setupToolbarOverflow in Room.js,
+   keep in sync with COMPACT_TOOLBAR_QUERY) so the controls stay on one row, like Google Meet on phones. */
 @media screen and (max-width: 500px) {
     #bottomButtons {
         max-width: calc(100vw - 16px);
@@ -2196,7 +2207,7 @@ img.vb-video-thumb {
         gap: 3px;
         border-radius: 14px;
     }
-    /* Wrap onto a second row instead of squeezing buttons or pushing Leave off-screen. */
+    /* Fallback only: wrap onto a second row instead of squeezing buttons or pushing Leave off-screen. */
     #bottomButtons:not([data-position='vertical']) {
         flex-wrap: wrap;
         width: max-content;
@@ -2215,12 +2226,19 @@ img.vb-video-thumb {
         border-radius: 10px;
     }
     #bottomButtons:not([data-position='vertical']) #exitButton {
-        width: 52px;
+        width: 48px;
     }
     #bottomButtons .split-btn > button:not(.device-dropdown-toggle) {
         border-radius: 10px 0 0 10px;
     }
     #bottomButtons .split-btn.no-toggle > button:not(.device-dropdown-toggle) {
+        border-radius: 10px;
+    }
+    /* Invite actions stay reachable via Share Room in the settings extra menu. */
+    #bottomButtons #participantsActionsDropdown {
+        display: none;
+    }
+    #bottomButtons #participantsSplit > #participantsButton {
         border-radius: 10px;
     }
     #bottomButtons .split-btn .device-dropdown-toggle {

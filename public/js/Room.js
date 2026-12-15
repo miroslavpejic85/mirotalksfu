@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.33
+ * @version 2.9.34
  *
  */
 
@@ -7100,11 +7100,37 @@ function setupSettingsExtraDropdown() {
     });
 
     // Auto-hide group headers/dividers when all their buttons are hidden
+    setupToolbarOverflow();
     updateSettingsExtraGroups();
     const observer = new MutationObserver(updateSettingsExtraGroups);
-    settingsExtraMenu.querySelectorAll('button').forEach((btn) => {
+    [...settingsExtraMenu.querySelectorAll('button'), ...TOOLBAR_OVERFLOW_BUTTONS()].forEach((btn) => {
         observer.observe(btn, { attributes: true, attributeFilter: ['class', 'style'] });
     });
+}
+
+// Keep in sync with the compact toolbar media query in Room.css.
+const COMPACT_TOOLBAR_QUERY = '(max-width: 500px)';
+
+// On compact screens these leave the toolbar for the top of the settings extra menu, so the bar fits one row.
+const TOOLBAR_OVERFLOW_BUTTONS = () => [swapCameraButton, startScreenButton, stopScreenButton].filter(Boolean);
+
+function setupToolbarOverflow() {
+    const anchor = getId('toolbarOverflowGroup');
+    if (!anchor || !BUTTONS.main.extraButton) return;
+    const buttons = TOOLBAR_OVERFLOW_BUTTONS();
+    const homes = buttons.map((btn) => {
+        const home = document.createComment(btn.id);
+        btn.before(home);
+        return home;
+    });
+    const query = window.matchMedia(COMPACT_TOOLBAR_QUERY);
+    const place = () => {
+        if (query.matches) anchor.after(...buttons);
+        else buttons.forEach((btn, i) => homes[i].after(btn));
+        updateSettingsExtraGroups();
+    };
+    query.addEventListener('change', place);
+    place();
 }
 
 function updateSettingsExtraGroups() {
@@ -7112,7 +7138,12 @@ function updateSettingsExtraGroups() {
         const ids = (header.dataset.buttons || '').split(',');
         const anyVisible = ids.some((id) => {
             const btn = document.getElementById(id.trim());
-            return btn && !btn.classList.contains('hidden') && btn.style.display !== 'none';
+            return (
+                btn &&
+                settingsExtraMenu.contains(btn) &&
+                !btn.classList.contains('hidden') &&
+                btn.style.display !== 'none'
+            );
         });
         header.style.display = anyVisible ? '' : 'none';
     });
@@ -12533,7 +12564,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.33',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.34',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
