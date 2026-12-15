@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.34
+ * @version 2.9.40
  *
  */
 
@@ -1070,7 +1070,7 @@ function startServer() {
 
     // UI buttons configuration
     app.get('/config', (req, res) => {
-        res.status(200).json({ message: config?.ui?.buttons || false });
+        res.status(200).json({ message: config?.ui?.buttons || false, conference: config?.media?.conference || null });
     });
 
     // Brand configuration
@@ -3965,6 +3965,33 @@ function startServer() {
                     error: error,
                     peerInfo,
                 });
+                callback({ error: error.message });
+            }
+        });
+
+        socket.on('setConsumerView', async (data, callback) => {
+            if (typeof callback !== 'function') return;
+            const { consumer_id, visible, quality } = data || {};
+            if (
+                typeof consumer_id !== 'string' ||
+                consumer_id.length > 64 ||
+                typeof visible !== 'boolean' ||
+                !['low', 'medium', 'high'].includes(quality)
+            ) {
+                return callback({ error: 'Invalid consumer view' });
+            }
+            if (!roomExists(socket)) return callback({ error: 'Room not found' });
+
+            const peer = getPeer(socket);
+            if (!peer) return callback({ error: 'Peer not found' });
+            if (isPeerInLobby(peer)) return callback({ error: 'In lobby' });
+
+            try {
+                callback(await peer.setConsumerView(consumer_id, { visible, quality }));
+            } catch (error) {
+                error.transient
+                    ? log.debug('Set consumer view', { error: error.message })
+                    : log.warn('Set consumer view', { error: error.message, peerInfo: getPeerInfo(peer) });
                 callback({ error: error.message });
             }
         });

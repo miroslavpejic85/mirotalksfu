@@ -46,6 +46,7 @@ function setup(isMobile) {
     window.eval(`
         var isMobileDevice = ${isMobile};
         var isBroadcastingEnabled = false;
+        var conferenceProfile = window.conferenceProfile || { lockView: false, defaultView: '' };
         var localStorageSettings = {};
         var lS = { setSettings() {} };
         var resizeVideoMedia = () => {};
@@ -141,6 +142,15 @@ describe('Participant view on mobile', () => {
 
         api.setParticipantViewMode('speaker-top', false, false);
         assert.equal(api.sounds().length, 3, 'programmatic changes stay silent');
+    });
+
+    it('keeps every participant on the server locked view', () => {
+        const { api, select, window } = setup(false);
+        window.eval(`conferenceProfile = { lockView: true, defaultView: 'speaker-top' };`);
+        api.setParticipantViewMode('grid', false, false);
+        assert.equal(select.value, 'speaker-top');
+        api.setParticipantViewMode('speaker-left', false);
+        assert.equal(select.value, 'speaker-top');
     });
 
     it('shows the layout icon of the selected participant view in the settings select', () => {
@@ -245,6 +255,35 @@ describe('Participant view on mobile', () => {
         window.eval('rc.isVideoPinned = false;');
         assert.equal(window.layoutPinnedStrip(grid, cameras, 400, 200, 5), false);
         assert.ok(!grid.classList.contains('pinned-strip'));
+    });
+
+    it('switches the dominant speaker without playing the pin/unpin click sounds', () => {
+        const dom = new JSDOM('<button id="a__pin"></button><button id="b__pin"></button>');
+        const { document } = dom.window;
+        global.participantViewMode = { value: 'speaker-top' };
+        const client = new Function(`return { ${extractMethod(clientSource, 'handleDominantSpeakerPin')} };`)();
+        const sounds = [];
+        Object.assign(client, {
+            isVideoPinned: true,
+            pinnedVideoPlayerId: 'a',
+            isPinSoundMuted: false,
+            getId: (id) => document.getElementById(id),
+            getParticipantMediaElementByPeerId: () => ({ id: 'b' }),
+            clearVideoFocusMode() {},
+            toggleVideoPin() {},
+        });
+        ['a', 'b'].forEach((id) =>
+            document.getElementById(`${id}__pin`).addEventListener('click', () => {
+                if (!client.isPinSoundMuted) sounds.push('click');
+                client.pinnedVideoPlayerId = id;
+            })
+        );
+
+        client.handleDominantSpeakerPin('peerB');
+        assert.equal(client.pinnedVideoPlayerId, 'b');
+        assert.deepEqual(sounds, []);
+        assert.equal(client.isPinSoundMuted, false, 'the user setting is restored');
+        delete global.participantViewMode;
     });
 
     it('does not fall back to grid when the pinned camera-off tile is replaced by the camera turning on', () => {

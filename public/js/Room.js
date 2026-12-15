@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.34
+ * @version 2.9.40
  *
  */
 
@@ -506,6 +506,8 @@ let isRoomLocked = false;
 let isJoinLocked = false;
 
 let initStream = null;
+// Server-wide layout/media defaults for this device (config.media.conference), loaded with /config
+let conferenceProfile = resolveConferenceProfile(null, isMobileDevice);
 // Direct join (/join?...&name=): the lobby is skipped, so no preview camera is opened
 let isDirectJoin = false;
 let isInitVideoLoaded = false;
@@ -2104,6 +2106,8 @@ async function whoAreYou() {
                 clientButtons: BUTTONS,
             });
         }
+        conferenceProfile = resolveConferenceProfile(response.data.conference, isMobileDevice);
+        console.log('04 ----> CONFERENCE PROFILE', conferenceProfile);
     } catch (error) {
         console.error('04 ----> AXIOS GET CONFIG ERROR', error.message);
     }
@@ -4744,7 +4748,9 @@ function setupParticipantViewDropdown() {
 }
 
 function updateParticipantViewButtonVisibility() {
-    !isMobileDevice && !isBroadcastingEnabled ? show(participantViewDropdown) : hide(participantViewDropdown);
+    !isMobileDevice && !isBroadcastingEnabled && !conferenceProfile.lockView
+        ? show(participantViewDropdown)
+        : hide(participantViewDropdown);
 }
 
 // Phones only get the stacked layouts: side-by-side and Livestream views don't fit a portrait screen
@@ -4771,6 +4777,8 @@ function setParticipantViewMode(requestedMode, persist = true, notify = true) {
     // User-initiated change: play one click for every view, silencing the incidental pin/unpin clicks
     if (!notify) return applyParticipantViewMode(requestedMode, persist, notify);
     rc.sound('click');
+    // The user picked a view: the server default view no longer applies to them
+    localStorageSettings.participant_view_user_set = true;
     const wasPinSoundMuted = rc.isPinSoundMuted;
     rc.isPinSoundMuted = true;
     try {
@@ -4792,6 +4800,9 @@ function applyParticipantViewMode(requestedMode, persist, notify) {
     ]);
     const migratedMode = requestedMode === 'default' ? 'grid' : requestedMode;
     let mode = supportedModes.has(migratedMode) ? migratedMode : 'grid';
+
+    // Server locked layout: everyone stays on the configured view (Livestream keeps its own)
+    if (conferenceProfile.lockView && mode !== 'livestream') mode = conferenceProfile.defaultView;
 
     if (isMobileDevice && !MOBILE_PARTICIPANT_VIEW_MODES.includes(mode)) mode = 'grid';
 
@@ -4958,6 +4969,7 @@ function handleSelects() {
     };
     switchDominantSpeakerFocus.onchange = async (e) => {
         localStorageSettings.dominant_speaker_focus = e.currentTarget.checked;
+        localStorageSettings.dominant_speaker_focus_user_set = true;
         lS.setSettings(localStorageSettings);
         rc.userLog(
             e.currentTarget.checked ? 'success' : 'info',
@@ -6098,13 +6110,25 @@ function loadSettingsFromLocalStorage() {
     updateThemeCardsDisabled();
     themeCustom.input.value = themeCustom.color;
 
-    switchDominantSpeakerFocus.checked = localStorageSettings.dominant_speaker_focus;
+    switchDominantSpeakerFocus.checked =
+        conferenceProfile.dominantSpeakerFocus && !localStorageSettings.dominant_speaker_focus_user_set
+            ? true
+            : localStorageSettings.dominant_speaker_focus;
+    // A locked view that follows the speaker can't have speaker focus turned off
+    if (conferenceProfile.lockView && conferenceProfile.dominantSpeakerFocus) {
+        switchDominantSpeakerFocus.checked = true;
+        switchDominantSpeakerFocus.disabled = true;
+    }
     switchNoiseSuppression.checked = localStorageSettings.mic_noise_suppression;
 
     setSpeakerVolume(localStorageSettings.speaker_volume !== undefined ? localStorageSettings.speaker_volume : 100);
 
     screenOptimization.selectedIndex = localStorageSettings.screen_optimization;
-    videoFps.selectedIndex = localStorageSettings.video_fps;
+    videoFps.selectedIndex = conferenceProfile.lockVideoQuality ? 0 : localStorageSettings.video_fps;
+    if (conferenceProfile.lockVideoQuality) {
+        videoQuality.selectedIndex = 0;
+        [videoQuality, videoFps].forEach((select) => select.closest('.settings-field')?.classList.add('hidden'));
+    }
     screenFps.selectedIndex = localStorageSettings.screen_fps;
     BtnAspectRatio.selectedIndex = localStorageSettings.aspect_ratio;
     BtnVideoObjectFit.selectedIndex = localStorageSettings.video_obj_fit;
@@ -6112,7 +6136,18 @@ function loadSettingsFromLocalStorage() {
     BtnsBarPosition.selectedIndex = localStorageSettings.buttons_bar;
     pinVideoPosition.selectedIndex = localStorageSettings.pin_grid;
     if (isMobileDevice) removeUnsupportedMobileParticipantViews();
-    participantViewMode.value = localStorageSettings.participant_view || 'grid';
+    const useDefaultView =
+        conferenceProfile.defaultView &&
+        (conferenceProfile.lockView || !localStorageSettings.participant_view_user_set);
+    participantViewMode.value = useDefaultView
+        ? conferenceProfile.defaultView
+        : localStorageSettings.participant_view || 'grid';
+    // Restores after unpins (speaker left, camera toggled...) follow the effective view
+    if (useDefaultView) localStorageSettings.participant_view = conferenceProfile.defaultView;
+    if (conferenceProfile.lockView) {
+        participantViewMode.disabled = true;
+        pinVideoPosition.disabled = true;
+    }
     if (isMobileDevice) screenCamLayoutSelect.querySelector('option[value="split"]')?.remove();
     ScreenCameraLayout.setSnapToCorners(isMobileDevice);
     updateScreenCameraLayoutUI(
@@ -10873,7 +10908,94 @@ function applyParticipantGridVisibility() {
         camera.style.display = hiddenBySelfView || hiddenByPreference || hiddenByFocusMode ? 'none' : 'block';
     });
 
+    applyMaxVisibleTiles(tiles);
     handleAspectRatio();
+}
+
+// Server tile limit (config.media.conference.maxVisibleTiles): remote cameras over it are collapsed into a
+// "+N" badge. Cameras that are on come first, then recent speakers, then join order. Collapsed tiles are
+// hidden, so VideoVisibility pauses their video.
+function applyMaxVisibleTiles(tiles) {
+    const max = conferenceProfile.maxVisibleTiles;
+    if (!max) return;
+    watchGridTilesForLimit();
+
+    const candidates = tiles.filter(
+        (camera) =>
+            camera.parentElement === videoMediaContainer &&
+            camera.dataset.peerId &&
+            camera.dataset.peerId !== rc.peer_id &&
+            camera.dataset.mediaType !== 'screen' &&
+            camera.style.display !== 'none'
+    );
+    const cameraOn = (camera) => (camera.dataset.cameraOff === 'true' ? 0 : 1);
+    const lastSpokeAt = (camera) => rc.lastSpokeAt?.get(camera.dataset.peerId) || 0;
+    const ranked = candidates
+        .map((camera, index) => ({ camera, index }))
+        .sort(
+            (a, b) =>
+                cameraOn(b.camera) - cameraOn(a.camera) ||
+                lastSpokeAt(b.camera) - lastSpokeAt(a.camera) ||
+                a.index - b.index
+        );
+
+    // A pinned remote speaker (speaker views) is on screen too, so it takes one of the slots
+    const pinnedRemote = [...(rc.videoPinMediaContainer?.querySelectorAll(':scope > [data-peer-id]') || [])].filter(
+        (camera) => camera.dataset.peerId !== rc.peer_id && camera.dataset.mediaType !== 'screen'
+    ).length;
+    const slots = Math.max(max - pinnedRemote, 0);
+
+    tiles.forEach((camera) => delete camera.dataset.overLimit);
+    const overLimit = ranked.slice(slots).map(({ camera }) => camera);
+    overLimit.forEach((camera) => {
+        camera.dataset.overLimit = 'true';
+        camera.style.display = 'none';
+    });
+    updateHiddenTilesBadge(new Set(overLimit.map((camera) => camera.dataset.peerId)).size);
+}
+
+function updateHiddenTilesBadge(count) {
+    let badge = getId('hiddenTilesBadge');
+    if (!count) return badge?.remove();
+    if (!badge) {
+        badge = document.createElement('button');
+        badge.id = 'hiddenTilesBadge';
+        badge.type = 'button';
+        badge.className = 'hidden-tiles-badge';
+        badge.title = window.i18n?.t('More participants', 'tooltips') || 'More participants';
+        badge.onclick = () => getId('participantsButton')?.click();
+        document.body.appendChild(badge);
+    }
+    badge.innerHTML = `<i class="fas fa-users"></i> +${count}`;
+}
+
+// Tiles come and go through many paths (join, leave, camera on/off, pin): recompute the limit on any change.
+// A timer, not requestAnimationFrame: rAF doesn't run in background tabs, leaving a stale limit behind.
+let gridTilesLimitObserver = null;
+function watchGridTilesForLimit() {
+    if (gridTilesLimitObserver || typeof MutationObserver === 'undefined') return;
+    let scheduled = false;
+    gridTilesLimitObserver = new MutationObserver(() => {
+        if (scheduled) return;
+        scheduled = true;
+        setTimeout(() => {
+            scheduled = false;
+            applyParticipantGridVisibility();
+        }, 50);
+    });
+    gridTilesLimitObserver.observe(videoMediaContainer, { childList: true });
+}
+
+// A collapsed participant started speaking: bring their tile back (throttled)
+let lastTilesLimitRefresh = 0;
+function refreshTilesLimitForSpeaker(peerId) {
+    if (!conferenceProfile.maxVisibleTiles) return;
+    const collapsed = videoMediaContainer.querySelector(
+        `.Camera[data-over-limit][data-peer-id="${CSS.escape(peerId)}"]`
+    );
+    if (!collapsed || Date.now() - lastTilesLimitRefresh < 1000) return;
+    lastTilesLimitRefresh = Date.now();
+    applyParticipantGridVisibility();
 }
 
 function getParticipantAvatar(peerName, peerAvatar = false) {
@@ -12564,7 +12686,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.34',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.40',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

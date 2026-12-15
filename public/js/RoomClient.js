@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.34
+ * @version 2.9.40
  *
  */
 
@@ -590,8 +590,11 @@ class RoomClient {
 
         // Mobile webcam profile: phones that encode 720p30 x3 simulcast layers while decoding remote
         // videos get CPU/thermal throttled and saturate their uplink, causing remote audio drops and frozen video.
-        this.mobileDefaultVideoQuality = 'vga'; // Used on mobile when Camera Quality is "Default"
-        this.mobileDefaultVideoFps = 20; // Used on mobile when Camera FPS is "Maximum"
+        // Camera defaults when Quality/FPS are "Default"/"Maximum" come from the server (config.media.conference)
+        const profile = typeof conferenceProfile !== 'undefined' ? conferenceProfile : null;
+        this.defaultVideoQuality = profile?.videoResolution || (this.isMobileDevice ? 'vga' : 'hd');
+        this.defaultVideoFps = profile?.videoFps || (this.isMobileDevice ? 20 : 30);
+        this.opusDtx = profile ? profile.opusDtx : !this.isMobileDevice;
         this.numSimulcastStreamsWebcamMobile = 2; // Number of streams for simulcast in webcam on mobile
         this.mobileWebcamMaxBitrate = 700000; // Top layer max bitrate on mobile (SD)
         this.mobileWebcamMaxBitrateHD = 1500000; // Top layer max bitrate on mobile when HD or higher is selected
@@ -624,6 +627,21 @@ class RoomClient {
         this.eventListeners = new Map();
         this.consumerReconcileInterval = null;
         this.consumerReconcileInProgress = false;
+
+        // Pause remote videos that aren't visible and receive only the layer each tile needs
+        this.videoVisibility =
+            profile?.pauseHiddenVideo !== false && typeof VideoVisibility !== 'undefined'
+                ? new VideoVisibility({
+                      send: (consumer_id, { visible, quality }) =>
+                          this.socket.request('setConsumerView', { consumer_id, visible, quality }, 10000),
+                      isForcedVisible: (element) => this.isVideoTileForcedVisible(element),
+                  })
+                : null;
+        if (this.videoVisibility) {
+            ['enterpictureinpicture', 'leavepictureinpicture'].forEach((event) =>
+                document.addEventListener(event, () => this.videoVisibility.refresh(), true)
+            );
+        }
 
         this.debug = false;
         this.debug ? window.localStorage.setItem('debug', 'mediasoup*') : window.localStorage.removeItem('debug');
@@ -3089,7 +3107,7 @@ class RoomClient {
                 console.log('AUDIO ENABLE OPUS (channelCount: 2)');
                 params.codecOptions = {
                     opusStereo: true,
-                    opusDtx: true,
+                    opusDtx: this.opusDtx,
                     opusFec: true,
                     opusNack: true,
                 };
@@ -3984,6 +4002,7 @@ class RoomClient {
     getResolutionMap() {
         return {
             qvga: [320, 240],
+            '360p': [640, 360],
             vga: [640, 480],
             hd: [1280, 720],
             fhd: [1920, 1080],
@@ -4000,9 +4019,9 @@ class RoomClient {
 
         const resolutionMap = this.getResolutionMap();
 
-        // Default to HD on desktop and to a lighter profile on mobile
-        const defaultResolution = this.isMobileDevice ? resolutionMap[this.mobileDefaultVideoQuality] : [1280, 720];
-        const defaultFrameRate = this.isMobileDevice ? this.mobileDefaultVideoFps : 30;
+        // Default to HD on desktop and to a lighter profile on mobile, unless the server sets them
+        const defaultResolution = resolutionMap[this.defaultVideoQuality] || [1280, 720];
+        const defaultFrameRate = this.defaultVideoFps;
 
         const [width, height] = resolutionMap[videoQuality.value] || defaultResolution;
 
@@ -4868,6 +4887,8 @@ class RoomClient {
                     type,
                 });
                 this.removeConsumer(existingConsumerId, this.consumers.get(existingConsumerId).kind);
+            } else if (this.consumers.get(existingConsumerId).kind === 'video') {
+                this.observeVideoVisibility(existingConsumerId);
             }
             return;
         }
@@ -4898,6 +4919,8 @@ class RoomClient {
                 this.removeConsumer(consumer.id, kind);
                 return;
             }
+            // Only after the resume, so it can't undo a pause of a tile that is already hidden
+            if (kind === 'video') this.observeVideoVisibility(consumer.id);
 
             if (kind === 'video' && isParticipantsListOpen) {
                 await getRoomParticipants();
@@ -4944,6 +4967,17 @@ class RoomClient {
             console.error('Error resuming consumer after retries', { consumer_id, type, error });
             return false;
         }
+    }
+
+    observeVideoVisibility(consumer_id) {
+        this.videoVisibility?.observe(consumer_id, this.getId(consumer_id + '__video'));
+    }
+
+    // Picture-in-Picture windows show videos outside the page layout, keep them flowing
+    isVideoTileForcedVisible(element) {
+        if (typeof documentPictureInPicture !== 'undefined' && documentPictureInPicture.window) return true;
+        const pipElement = document.pictureInPictureElement;
+        return !!pipElement && !!element?.contains(pipElement);
     }
 
     // ####################################################
@@ -5587,6 +5621,8 @@ class RoomClient {
         if (!this.consumers.get(consumer_id)) return;
 
         console.log('Remove consumer', { consumer_id: consumer_id, consumer_kind: consumer_kind });
+
+        this.videoVisibility?.unobserve(consumer_id);
 
         const elem = this.getId(consumer_id);
         if (elem) {
@@ -7230,6 +7266,7 @@ class RoomClient {
             }
 
             cloneVideoElements();
+            rc.videoVisibility?.refresh();
 
             const videoObserver = new MutationObserver(() => {
                 cloneVideoElements();
@@ -7252,6 +7289,8 @@ class RoomClient {
                 documentObserver.disconnect();
                 disconnectVideoElementObservers();
                 pipControls.destroy();
+                // documentPictureInPicture.window is cleared once unload completes
+                setTimeout(() => rc.videoVisibility?.refresh(), 0);
             });
         } catch (err) {
             userLog('warning', err.message, 'top-end', 6000);
@@ -12243,8 +12282,84 @@ class RoomClient {
     // ACTIVE ROOMS
     // ####################################################
 
-    showActiveRooms() {
-        openURL('/activeRooms', true);
+    // In-room list of the active rooms: switching happens in this tab, like breakout rooms
+    async showActiveRooms() {
+        let rooms;
+        try {
+            const { data } = await axios.get('/api/v1/activeRooms', { timeout: 5000 });
+            rooms = (data?.activeRooms || []).filter((room) => room?.id && room.id !== this.room_id);
+        } catch (error) {
+            console.warn('Active rooms', error?.response?.data?.error || error.message);
+            return this.userLog('warning', 'Unable to load the active rooms', 'top-end', 6000);
+        }
+
+        const list = document.createElement('div');
+        list.className = 'active-rooms-list';
+        if (!rooms.length) {
+            const empty = document.createElement('p');
+            empty.className = 'active-rooms-empty';
+            empty.textContent = window.i18n?.t('No other active rooms', 'labels') || 'No other active rooms';
+            list.appendChild(empty);
+        }
+        rooms.forEach((room) => {
+            const item = document.createElement('button');
+            item.type = 'button';
+            item.className = 'active-rooms-item';
+            const name = document.createElement('span');
+            name.className = 'active-rooms-name';
+            name.textContent = room.name || room.id;
+            const peers = document.createElement('span');
+            peers.className = 'active-rooms-peers';
+            peers.innerHTML = '<i class="fas fa-users"></i>';
+            peers.append(` ${Number(room.peers) || 0}`);
+            item.append(name, peers);
+            item.onclick = () => this.switchToRoom(room.id);
+            list.appendChild(item);
+        });
+
+        this.sound('open');
+        Swal.fire({
+            background: swalBackground,
+            position: 'center',
+            title: 'Active rooms',
+            html: list,
+            showConfirmButton: false,
+            showCloseButton: true,
+            customClass: { popup: 'active-rooms-swal' },
+            showClass: { popup: 'animate__animated animate__fadeInDown' },
+            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+        });
+    }
+
+    async switchToRoom(roomId) {
+        if (!roomId || roomId === this.room_id) return;
+        const result = await Swal.fire({
+            background: swalBackground,
+            position: 'center',
+            title: 'Leave this room and join the selected one?',
+            showDenyButton: true,
+            confirmButtonText: 'Join',
+            denyButtonText: 'Stay',
+            showClass: { popup: 'animate__animated animate__fadeInDown' },
+            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+        });
+        if (!result.isConfirmed) return;
+
+        const queryParams = new URLSearchParams({
+            room: roomId,
+            name: this.peer_name,
+            audio: this.peer_info.peer_audio ? '1' : '0',
+            video: this.peer_info.peer_video ? '1' : '0',
+            notify: '0',
+        });
+        if (this.peer_info.peer_token) queryParams.set('token', this.peer_info.peer_token);
+
+        return runRoomExit(() => {
+            isExiting = true;
+            endRoomSession();
+            this.exit(true);
+            openURL(`${window.location.origin}/join?${queryParams.toString()}`);
+        });
     }
 
     // ####################################################
@@ -14461,6 +14576,7 @@ class RoomClient {
         const audioVolumeTmp = audioVolume * 10; //10-100
         const audioColorTmp = this.getAudioVolumeColor(audioVolumeTmp);
 
+        this.markSpeaking(peer_id);
         if (isSpeakingHighlightEnabled) this.handleSpeakingTile(peer_id);
         this.handleSpeakingParticipant(peer_id);
 
@@ -14535,6 +14651,14 @@ class RoomClient {
     }
 
     // Participants list: ring around the avatar and mixer bars in place of the mic icon, held like the tile border
+    // Recent speakers keep their tile when the server limits how many tiles are shown
+    markSpeaking(peerId) {
+        if (!peerId) return;
+        if (!this.lastSpokeAt) this.lastSpokeAt = new Map();
+        this.lastSpokeAt.set(peerId, Date.now());
+        if (typeof refreshTilesLimitForSpeaker === 'function') refreshTilesLimitForSpeaker(peerId);
+    }
+
     handleSpeakingParticipant(peerId, holdMs = 600) {
         if (!peerId) return;
         if (!this._speakingParticipantTimers) this._speakingParticipantTimers = new Map();
@@ -14925,6 +15049,9 @@ class RoomClient {
         const pinButton = mediaElement ? this.getId(`${mediaElement.id}__pin`) : null;
         if (!pinButton || this.pinnedVideoPlayerId === mediaElement.id) return;
 
+        // Automatic speaker switches must not play the pin/unpin click sound
+        const wasPinSoundMuted = this.isPinSoundMuted;
+        this.isPinSoundMuted = true;
         this.isApplyingDominantSpeaker = true;
         this.isApplyingParticipantViewMode = true;
         try {
@@ -14939,12 +15066,14 @@ class RoomClient {
         } finally {
             this.isApplyingParticipantViewMode = false;
             this.isApplyingDominantSpeaker = false;
+            this.isPinSoundMuted = wasPinSoundMuted;
         }
     }
 
     handleDominantSpeaker(data) {
         console.log('Dominant Speaker', data);
         const { peer_id } = data;
+        this.markSpeaking(peer_id);
         this.handleDominantSpeakerHighlight(peer_id);
         if (this.dominantSpeaker && switchDominantSpeakerFocus.checked) {
             const viewMode = participantViewMode.value;

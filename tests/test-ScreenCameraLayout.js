@@ -273,6 +273,7 @@ describe('screen share camera layout', () => {
             var locallyHiddenPeerIds = new Set();
             var showCameraOffParticipants = true;
             var handleAspectRatio = () => ScreenCameraLayout.sync(getScreenCameraPairs(), videoMediaContainer);
+            var applyMaxVisibleTiles = () => {};
             ${extractFunction(roomSource, 'applyParticipantGridVisibility')}
             window.applyParticipantGridVisibility = applyParticipantGridVisibility;
         `);

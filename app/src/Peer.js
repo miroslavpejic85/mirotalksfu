@@ -471,6 +471,38 @@ module.exports = class Peer {
         return { producerId, id, kind, rtpParameters, type, producerPaused };
     }
 
+    // Receiver-driven video: pause tiles the user can't see and forward only the layer a tile needs
+    async setConsumerView(consumer_id, { visible, quality }) {
+        const consumer = this.getConsumer(consumer_id);
+        if (!consumer || consumer.closed) {
+            const error = new Error(`Consumer ${consumer_id} not found`);
+            error.transient = true;
+            throw error;
+        }
+        if (consumer.kind !== 'video') throw new Error('Only video consumers support view updates');
+
+        if (!visible) {
+            if (!consumer.paused) await consumer.pause();
+            return { paused: true };
+        }
+
+        let layers = null;
+        if (['simulcast', 'svc'].includes(consumer.type)) {
+            const { scalabilityMode } = consumer.rtpParameters?.encodings?.[0] || {};
+            const { spatialLayers, temporalLayers } = parseScalabilityMode(scalabilityMode);
+            const maxSpatial = Math.max(spatialLayers - 1, 0);
+            const maxTemporal = Math.max(temporalLayers - 1, 0);
+            layers = {
+                spatialLayer: quality === 'low' ? 0 : quality === 'medium' ? Math.min(1, maxSpatial) : maxSpatial,
+                // Small thumbnails don't need the full frame rate
+                temporalLayer: quality === 'low' ? Math.max(maxTemporal - 1, 0) : maxTemporal,
+            };
+            await consumer.setPreferredLayers(layers);
+        }
+        if (consumer.paused) await consumer.resume();
+        return { paused: false, layers };
+    }
+
     removeConsumer(consumer_id) {
         if (!this.consumers.has(consumer_id)) return;
 

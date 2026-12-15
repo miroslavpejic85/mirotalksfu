@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v2.9.34 - Configuration File
+ * MiroTalk SFU v2.9.40 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -179,6 +179,53 @@ module.exports = {
     // ==============================================
 
     media: {
+        /**
+         * Conference Layout & Media Defaults
+         * ==================================
+         * Server-wide defaults sent to every participant, useful on servers with little upload
+         * bandwidth and for participants on phones.
+         *
+         * Receiving video:
+         * - pauseHiddenVideo     : Pause remote videos that aren't visible (scrolled away, over the tile limit,
+         *                          hidden) and receive small tiles in a lower quality layer (default true)
+         *
+         * Layout:
+         * - defaultView          : Participant view for users who never picked one: grid, speaker-top,
+         *                          speaker-bottom, speaker-left, speaker-right, speaker-1:1 ('' = grid)
+         * - lockView             : Force defaultView for everyone and hide the view selector
+         * - dominantSpeakerFocus : Turn "Dominant speaker focus" on by default, the speaker views then follow
+         *                          whoever talks (needs MEDIASOUP_ROUTER_ACTIVE_SPEAKER_OBSERVER_ENABLED=true)
+         *
+         * Per device (desktop / mobile):
+         * - maxVisibleTiles      : Max other participants' cameras on screen, the pinned speaker included (your own
+         *                          tile and screen shares don't count). The rest is collapsed and paused (0 = unlimited)
+         * - videoResolution      : Camera resolution when Camera Quality is "Default": qvga (240p), 360p, vga (480p),
+         *                          hd (720p), fhd (1080p)
+         * - videoFps             : Camera frame rate when Camera FPS is "Maximum"
+         * - opusDtx              : Opus DTX, stop sending audio during silence. Phones lying on a desk far from
+         *                          the speaker can have quiet speech cut, so it's off on mobile by default
+         * - lockVideoQuality     : Hide the Camera Quality/FPS selectors so the defaults above can't be changed
+         */
+        conference: {
+            pauseHiddenVideo: process.env.VIDEO_PAUSE_HIDDEN !== 'false',
+            defaultView: process.env.LAYOUT_DEFAULT_VIEW || '',
+            lockView: process.env.LAYOUT_LOCK_VIEW === 'true',
+            dominantSpeakerFocus: process.env.LAYOUT_DOMINANT_SPEAKER_FOCUS === 'true',
+            lockVideoQuality: process.env.LOCK_VIDEO_QUALITY === 'true',
+            desktop: {
+                maxVisibleTiles: parseInt(process.env.DESKTOP_MAX_VISIBLE_TILES) || 0,
+                videoResolution: process.env.DESKTOP_VIDEO_RESOLUTION || 'hd',
+                videoFps: parseInt(process.env.DESKTOP_VIDEO_FPS) || 30,
+                opusDtx: process.env.DESKTOP_OPUS_DTX !== 'false',
+            },
+            mobile: {
+                maxVisibleTiles: parseInt(process.env.MOBILE_MAX_VISIBLE_TILES) || 0,
+                videoResolution: process.env.MOBILE_VIDEO_RESOLUTION || 'vga',
+                videoFps: parseInt(process.env.MOBILE_VIDEO_FPS) || 20,
+                opusDtx: process.env.MOBILE_OPUS_DTX === 'true',
+            },
+        },
+
         /**
          * Recording Configuration
          * =======================
