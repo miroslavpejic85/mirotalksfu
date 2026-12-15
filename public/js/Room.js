@@ -10945,6 +10945,12 @@ function applyMaxVisibleTiles(tiles) {
     ).length;
     const slots = Math.max(max - pinnedRemote, 0);
 
+    // A collapsed tile moved out of the grid (pinned as speaker) must show again
+    document.querySelectorAll('[data-over-limit="true"]').forEach((camera) => {
+        if (camera.parentElement === videoMediaContainer) return;
+        delete camera.dataset.overLimit;
+        camera.style.display = 'block';
+    });
     tiles.forEach((camera) => delete camera.dataset.overLimit);
     const overLimit = ranked.slice(slots).map(({ camera }) => camera);
     overLimit.forEach((camera) => {

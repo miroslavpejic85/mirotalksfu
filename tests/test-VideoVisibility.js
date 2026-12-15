@@ -267,4 +267,36 @@ describe('Max visible tiles', () => {
             .map((c) => c.dataset.peerId);
         assert.deepEqual(shown, ['a', 'c', 'e'], 'camera on first, then the recent speaker, then join order');
     });
+
+    it('shows a collapsed tile again once it is pinned as the speaker', () => {
+        const dom = new JSDOM(
+            `<div id="pin"></div><div id="videoMediaContainer">${['a', 'b']
+                .map((id) => `<div class="Camera" data-peer-id="${id}" data-camera-off="false"></div>`)
+                .join('')}</div>`,
+            { runScripts: 'outside-only' }
+        );
+        const { window } = dom;
+        window.eval(`
+            var conferenceProfile = { maxVisibleTiles: 1 };
+            var videoMediaContainer = document.getElementById('videoMediaContainer');
+            var getId = (id) => document.getElementById(id);
+            var rc = { peer_id: 'me', videoPinMediaContainer: document.getElementById('pin') };
+            var watchGridTilesForLimit = () => {};
+            ${extractFunction(roomSource, 'applyMaxVisibleTiles')}
+            ${extractFunction(roomSource, 'updateHiddenTilesBadge')}
+            window.apply = () => applyMaxVisibleTiles([...videoMediaContainer.querySelectorAll('.Camera')]);
+        `);
+        window.apply();
+        const b = window.document.querySelector('[data-peer-id="b"]');
+        assert.equal(b.style.display, 'none');
+        // The dominant speaker focus pins b while it is collapsed
+        window.document.getElementById('pin').appendChild(b);
+        window.apply();
+        assert.equal(b.style.display, 'block');
+        assert.equal(
+            window.document.querySelector('[data-peer-id="a"]').style.display,
+            'none',
+            'still 1 other on screen'
+        );
+    });
 });
