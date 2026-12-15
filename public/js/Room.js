@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.32
+ * @version 2.9.33
  *
  */
 
@@ -2974,6 +2974,10 @@ function roomIsReady() {
     if (isDesktopDevice) {
         show(whiteboardGridBtn);
     }
+    // Same rule as the pre-join button: available wherever the browser supports screen capture
+    if (BUTTONS.main.startScreenButton && (navigator.getDisplayMedia || navigator.mediaDevices.getDisplayMedia)) {
+        show(screen ? stopScreenButton : startScreenButton);
+    }
     if (isMobileDevice) {
         hide(initVideoAudioRefreshButton);
         BUTTONS.main.swapCameraButton && show(swapCameraButton);
@@ -3007,9 +3011,6 @@ function roomIsReady() {
         rc.makeDraggable(breakoutToolbar, breakoutToolbarHandle);
         rc.makeDraggable(breakoutPanel, breakoutPanelHeader);
         if (navigator.getDisplayMedia || navigator.mediaDevices.getDisplayMedia) {
-            if (BUTTONS.main.startScreenButton) {
-                show(startScreenButton);
-            }
             BUTTONS.main.snapshotRoomButton && show(snapshotRoomButton);
         }
         BUTTONS.chat.chatPinButton && !isMobileDevice && show(chatTogglePin);
@@ -4478,6 +4479,8 @@ function refreshLsDevices() {
 }
 
 async function changeCamera(deviceId) {
+    // An active pre-join screen share owns initStream: never stop or replace it with the camera
+    if (joinRoomWithScreen) return;
     initVideoOffShow(false);
     if (initStream) {
         await stopTracks(initStream);
@@ -4497,6 +4500,8 @@ async function changeCamera(deviceId) {
     await navigator.mediaDevices
         .getUserMedia(videoConstraints)
         .then(async (camStream) => {
+            // Screen sharing started while the camera was still opening (slow on mobile)
+            if (joinRoomWithScreen) return stopTracks(camStream);
             initStream = camStream;
             setInitVideoStream(camStream);
             console.log(
@@ -4662,6 +4667,15 @@ async function toggleScreenSharing() {
                 }
                 initVideo.srcObject = screenStream;
                 initStream = screenStream;
+                isInitVideoLoaded = true;
+                // Ended from the browser/OS (e.g. mobile system UI) before joining: go back to the camera
+                screenStream.getVideoTracks()[0]?.addEventListener(
+                    'ended',
+                    () => {
+                        if (!rc && joinRoomWithScreen && initStream === screenStream) toggleScreenSharing();
+                    },
+                    { once: true }
+                );
                 console.log('04.6 ----> Success attached init screen video stream', initStream);
                 elemDisplay('initVideoLoader', false);
                 show(initStopScreenButton);
@@ -12519,7 +12533,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.32',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.33',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

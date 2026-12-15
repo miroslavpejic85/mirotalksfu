@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.32
+ * @version 2.9.33
  *
  */
 
@@ -2896,8 +2896,13 @@ class RoomClient {
         updateMediaUnavailableUI();
 
         if (this.joinRoomWithScreen && !this._moderator.screen_cant_share) {
-            await this.produce(mediaType.screen, null, false, true);
-            console.log('11 ----> START SCREEN MEDIA');
+            // The pre-join capture may have been ended by the browser/OS meanwhile (mobile)
+            if (initStream?.getVideoTracks()[0]?.readyState === 'live') {
+                await this.produce(mediaType.screen, null, false, true);
+                console.log('11 ----> START SCREEN MEDIA');
+            } else {
+                console.warn('11 ----> Pre-join screen stream is no longer live, skip sharing');
+            }
         }
 
         console.log('[startLocalMedia] - PRODUCER LABEL', this.producerLabel);
