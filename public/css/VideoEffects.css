@@ -960,6 +960,8 @@
     position: relative;
 }
 
+/* Turn off all effects: the effects wand, green like the "Effects on" tile badge, red on hover (= remove).
+   !important beats the toolbar's generic `.split-btn > button:hover` grey background. */
 #bottomButtons #startVideoSplit .vfx-toolbar-off-btn {
     position: absolute;
     top: -14px;
@@ -971,15 +973,16 @@
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid rgba(239, 68, 68, 0.55) !important;
+    border: 1px solid rgba(76, 175, 80, 0.7) !important;
     border-radius: 999px;
-    background: rgba(239, 68, 68, 0.88);
+    background: rgba(16, 18, 24, 0.9) !important;
     color: #fff;
     font-size: 0.78rem;
 }
 
 #bottomButtons #startVideoSplit .vfx-toolbar-off-btn:hover {
-    background: rgba(239, 68, 68, 1);
+    border-color: rgba(239, 68, 68, 0.9) !important;
+    background: rgba(239, 68, 68, 0.25) !important;
 }
 
 #bottomButtons #startVideoSplit .vfx-toolbar-off-btn:focus-visible {
@@ -991,8 +994,12 @@
     position: static;
     display: inline-block;
     margin: 0;
-    color: #fff !important;
+    color: #4caf50 !important;
     font-size: 0.82rem;
+}
+
+#bottomButtons #startVideoSplit .vfx-toolbar-off-btn:hover i {
+    color: rgb(239, 68, 68) !important;
 }
 
 @media screen and (max-width: 600px) {
