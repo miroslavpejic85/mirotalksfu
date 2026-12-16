@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.44
+ * @version 2.9.45
  *
  */
 
@@ -316,6 +316,9 @@ class RoomClient {
         this.isDesktopDevice = peer_info.is_desktop_device;
         this.isMobileDevice = peer_info.is_mobile_device;
         this.isMobileSafari = this.isMobileDevice && peer_info.browser_name.toLowerCase().includes('safari');
+        // UAParser: every iOS/iPadOS browser is WebKit, and an iPad in desktop mode is still detected as iPad
+        this.isIOSDevice = peer_info.os_name === 'iOS' || !!peer_info.is_ipad_pro_device;
+        this.isMicReleasedOnMute = false;
 
         this.pendingSinkId = null; // store desired sink id until next user gesture
 
@@ -2870,7 +2873,8 @@ class RoomClient {
                 await this.pauseAudioProducer();
             }
         } else {
-            if (isEnumerateAudioDevices && !audioProducerExist) {
+            // A muted mic is released on iOS: don't capture it only to release it again
+            if (isEnumerateAudioDevices && !audioProducerExist && !this.shouldReleaseMicOnMute()) {
                 const audioStarted = !!(await this.produce(mediaType.audio, microphoneSelect.value));
                 if (audioStarted) {
                     console.log('09 ----> START AUDIO MEDIA');
@@ -2938,9 +2942,26 @@ class RoomClient {
         setColor(startAudioButton, 'red');
         this.setIsAudio(this.peer_id, false);
         if (BUTTONS.main.startAudioButton) this.event(_EVENTS.stopAudio);
-        await this.pauseProducer(mediaType.audio);
+        await this.muteMicrophone();
         console.log('09 ----> PAUSE AUDIO MEDIA');
         this.updatePeerInfo(this.peer_name, this.peer_id, 'audio', false);
+    }
+
+    // iOS keeps the voice-processing audio session while the mic is captured, even when its producer is paused:
+    // all other playback (e.g. shared media by URL) gets attenuated, and ducked further whenever the user speaks.
+    // So on iOS a mute releases the mic, and unmute captures it again. Push-to-talk keeps it for an instant resume.
+    shouldReleaseMicOnMute() {
+        return this.isIOSDevice && !isPushToTalkActive;
+    }
+
+    async muteMicrophone() {
+        if (this.producerExist(mediaType.audio) && !this.shouldReleaseMicOnMute()) {
+            return this.pauseProducer(mediaType.audio);
+        }
+        // Also cancels a microphone capture still in progress
+        if (this.producerExist(mediaType.audio)) this.isMicReleasedOnMute = true;
+        this.closeProducer(mediaType.audio, 'microphoneMuted');
+        this.resumeInterruptedAudio();
     }
 
     // ####################################################
@@ -3233,7 +3254,10 @@ class RoomClient {
                     break;
             }
 
-            this.sound('joined');
+            // Unmuting a mic released on mute (iOS) stays as silent as resuming a paused one
+            const isMicUnmute = audio && this.isMicReleasedOnMute;
+            if (audio) this.isMicReleasedOnMute = false;
+            if (!isMicUnmute) this.sound('joined');
             return producer;
         } catch (err) {
             if (audio) {
@@ -4780,7 +4804,7 @@ class RoomClient {
             default:
                 break;
         }
-        this.sound('left');
+        if (event !== 'microphoneMuted') this.sound('left');
     }
 
     async produceScreenAudio(stream) {
@@ -5703,7 +5727,8 @@ class RoomClient {
             if (cId === consumer_id) this.consumersProducer.delete(pId);
         });
         this.resumedConsumers.delete(consumer_id);
-        this.sound('left');
+        // Audio consumers come and go silently (an iOS peer releases its mic on mute)
+        if (consumer_kind !== 'audio') this.sound('left');
     }
 
     // ####################################################
@@ -16002,7 +16027,7 @@ class RoomClient {
                 case 'mute':
                     if (peerActionAllowed) {
                         if (this.producerExist(mediaType.audio)) {
-                            await this.pauseProducer(mediaType.audio);
+                            await this.muteMicrophone();
                             this.updatePeerInfo(this.peer_name, this.peer_id, 'audio', false);
                             this.userLog(
                                 'warning',
