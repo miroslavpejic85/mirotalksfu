@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "Ажурирање МироТалк-а",
         "Username already in use": "Korisničko ime je već u upotrebi",
         "Visual effects": "Визуелни ефекти",
-        "WebRTC SFU v2.9.43": "ВебРТЦ СФУ в2.9.43",
+        "WebRTC SFU v2.9.44": "ВебРТЦ СФУ в2.9.44",
         "Whiteboard Shortcuts": "Prečice table",
         "Would you like to continue the room broadcast?": "Želite li da nastavite emitovanje sobe?",
         "Yes": "Da",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} је започео квиз",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "Aktivne sobe su onemogućene. Za više informacija obratite se administratoru.",
         "Add at least one room first": "Prvo dodajte bar jednu sobu",
         "All breakout rooms cleared": "Sve podsobe su obrisane",
         "All participants are already assigned": "Svi učesnici su već dodeljeni",

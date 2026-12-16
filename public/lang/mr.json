@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "MiroTalk अपडेट करत आहे",
         "Username already in use": "वापरकर्तानाव आधीपासूनच वापरात आहे",
         "Visual effects": "व्हिज्युअल प्रभाव",
-        "WebRTC SFU v2.9.43": "WebRTC SFU v2.9.43",
+        "WebRTC SFU v2.9.44": "WebRTC SFU v2.9.44",
         "Whiteboard Shortcuts": "व्हाइटबोर्ड शॉर्टकट",
         "Would you like to continue the room broadcast?": "तुम्हाला रूमचे प्रसारण सुरू ठेवायचे आहे का?",
         "Yes": "होय",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} प्रश्नमंजुषा सुरू केली",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "सक्रिय रूम अक्षम केल्या आहेत. अधिक माहितीसाठी कृपया प्रशासकाशी संपर्क साधा.",
         "Add at least one room first": "आधी किमान एक रूम जोडा",
         "All breakout rooms cleared": "सर्व ब्रेकआउट रूम साफ केल्या",
         "All participants are already assigned": "सर्व सहभागींना आधीच नियुक्त केले आहे",

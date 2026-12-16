@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "미로톡 업데이트 중",
         "Username already in use": "사용자 이름이 이미 사용 중입니다",
         "Visual effects": "시각 효과",
-        "WebRTC SFU v2.9.43": "WebRTC SFU v2.9.43",
+        "WebRTC SFU v2.9.44": "WebRTC SFU v2.9.44",
         "Whiteboard Shortcuts": "화이트보드 단축키",
         "Would you like to continue the room broadcast?": "방 방송을 계속하시겠습니까?",
         "Yes": "예",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} 퀴즈를 시작했습니다",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "활성 방이 비활성화되었습니다. 자세한 내용은 관리자에게 문의하세요.",
         "Add at least one room first": "먼저 방을 하나 이상 추가하세요",
         "All breakout rooms cleared": "모든 소그룹 방이 삭제되었습니다",
         "All participants are already assigned": "모든 참가자가 이미 배정되었습니다",

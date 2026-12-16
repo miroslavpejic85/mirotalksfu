@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.43
+ * @version 2.9.44
  *
  */
 
@@ -12290,6 +12290,14 @@ class RoomClient {
             rooms = (data?.activeRooms || []).filter((room) => room?.id && room.id !== this.room_id);
         } catch (error) {
             console.warn('Active rooms', error?.response?.data?.error || error.message);
+            if (error?.response?.status === 403) {
+                return this.userLog(
+                    'warning',
+                    'Active rooms have been disabled. Please contact the administrator for further information.',
+                    'top-end',
+                    6000
+                );
+            }
             return this.userLog('warning', 'Unable to load the active rooms', 'top-end', 6000);
         }
 

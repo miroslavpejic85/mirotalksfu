@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "Atualizando o MiroTalk",
         "Username already in use": "Nome de utilizador já em utilização",
         "Visual effects": "Efeitos visuais",
-        "WebRTC SFU v2.9.43": "WebRTC SFU v2.9.43",
+        "WebRTC SFU v2.9.44": "WebRTC SFU v2.9.44",
         "Whiteboard Shortcuts": "Atalhos do quadro branco",
         "Would you like to continue the room broadcast?": "Pretende continuar a transmissão da sala?",
         "Yes": "Sim",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} iniciou um teste",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "As salas ativas foram desativadas. Contacte o administrador para mais informações.",
         "Add at least one room first": "Adicione pelo menos uma sala primeiro",
         "All breakout rooms cleared": "Todas as salas de grupo foram removidas",
         "All participants are already assigned": "Todos os participantes já estão atribuídos",

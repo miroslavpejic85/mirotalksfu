@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "MiroTalk ஐப் புதுப்பிக்கிறது",
         "Username already in use": "பயனர் பெயர் ஏற்கனவே பயன்பாட்டில் உள்ளது",
         "Visual effects": "காட்சி விளைவுகள்",
-        "WebRTC SFU v2.9.43": "WebRTC SFU v2.9.43",
+        "WebRTC SFU v2.9.44": "WebRTC SFU v2.9.44",
         "Whiteboard Shortcuts": "வெள்ளைப்பலகை குறுக்குவழிகள்",
         "Would you like to continue the room broadcast?": "அறை ஒளிபரப்பைத் தொடர விரும்புகிறீர்களா?",
         "Yes": "ஆம்",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} ஒரு வினாடி வினாவைத் தொடங்கினார்",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "செயலில் உள்ள அறைகள் முடக்கப்பட்டுள்ளன. மேலும் தகவலுக்கு நிர்வாகியைத் தொடர்பு கொள்ளவும்.",
         "Add at least one room first": "முதலில் குறைந்தபட்சம் ஒரு அறையைச் சேர்க்கவும்",
         "All breakout rooms cleared": "அனைத்து துணை அறைகளும் அழிக்கப்பட்டன",
         "All participants are already assigned": "அனைத்து பங்கேற்பாளர்களும் ஏற்கனவே நியமிக்கப்பட்டுள்ளனர்",

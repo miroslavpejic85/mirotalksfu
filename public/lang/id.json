@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "Memperbarui MiroTalk",
         "Username already in use": "Nama pengguna sudah digunakan",
         "Visual effects": "Efek visual",
-        "WebRTC SFU v2.9.43": "WebRTC SFU v2.9.43",
+        "WebRTC SFU v2.9.44": "WebRTC SFU v2.9.44",
         "Whiteboard Shortcuts": "Pintasan papan tulis",
         "Would you like to continue the room broadcast?": "Apakah Anda ingin melanjutkan siaran di ruang ini?",
         "Yes": "Ya",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} memulai kuis",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "Ruang aktif telah dinonaktifkan. Silakan hubungi administrator untuk informasi lebih lanjut.",
         "Add at least one room first": "Tambahkan setidaknya satu ruang terlebih dahulu",
         "All breakout rooms cleared": "Semua ruang breakout dihapus",
         "All participants are already assigned": "Semua peserta sudah ditetapkan",

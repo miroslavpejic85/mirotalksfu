@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "MiroTalkని నవీకరిస్తోంది",
         "Username already in use": "వినియోగదారు పేరు ఇప్పటికే వాడుకలో ఉంది",
         "Visual effects": "విజువల్ ఎఫెక్ట్స్",
-        "WebRTC SFU v2.9.43": "WebRTC SFU v2.9.43",
+        "WebRTC SFU v2.9.44": "WebRTC SFU v2.9.44",
         "Whiteboard Shortcuts": "వైట్‌బోర్డ్ సత్వరమార్గాలు",
         "Would you like to continue the room broadcast?": "మీరు గది ప్రసారాన్ని కొనసాగించాలనుకుంటున్నారా?",
         "Yes": "అవును",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} క్విజ్‌ని ప్రారంభించారు",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "యాక్టివ్ రూమ్‌లు నిలిపివేయబడ్డాయి. మరింత సమాచారం కోసం దయచేసి నిర్వాహకుడిని సంప్రదించండి.",
         "Add at least one room first": "ముందుగా కనీసం ఒక గదిని జోడించండి",
         "All breakout rooms cleared": "అన్ని బ్రేక్అవుట్ గదులు క్లియర్ చేయబడ్డాయి",
         "All participants are already assigned": "అందరూ ఇప్పటికే కేటాయించబడ్డారు",

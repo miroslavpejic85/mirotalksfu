@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "MiroTalk'un güncellenmesi",
         "Username already in use": "Kullanıcı adı zaten kullanımda",
         "Visual effects": "Görsel efektler",
-        "WebRTC SFU v2.9.43": "WebRTC SFU v2.9.43",
+        "WebRTC SFU v2.9.44": "WebRTC SFU v2.9.44",
         "Whiteboard Shortcuts": "Beyaz tahta kısayolları",
         "Would you like to continue the room broadcast?": "Oda yayınını sürdürmek ister misiniz?",
         "Yes": "Evet",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} bir test başlattı",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "Aktif odalar devre dışı bırakıldı. Daha fazla bilgi için lütfen yöneticiyle iletişime geçin.",
         "Add at least one room first": "Önce en az bir oda ekleyin",
         "All breakout rooms cleared": "Tüm alt odalar temizlendi",
         "All participants are already assigned": "Tüm katılımcılar zaten atandı",

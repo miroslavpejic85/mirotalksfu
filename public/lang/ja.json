@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "MiroTalk の更新",
         "Username already in use": "ユーザー名は既に使用されています",
         "Visual effects": "視覚効果",
-        "WebRTC SFU v2.9.43": "WebRTC SFU v2.9.43",
+        "WebRTC SFU v2.9.44": "WebRTC SFU v2.9.44",
         "Whiteboard Shortcuts": "ホワイトボードのショートカット",
         "Would you like to continue the room broadcast?": "ルーム配信を続けますか?",
         "Yes": "はい",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} がクイズを開始しました",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "アクティブなルームは無効になっています。詳細については管理者にお問い合わせください。",
         "Add at least one room first": "先に少なくとも 1 つのルームを追加してください",
         "All breakout rooms cleared": "すべてのブレイクアウトルームをクリアしました",
         "All participants are already assigned": "すべての参加者は既に割り当てられています",

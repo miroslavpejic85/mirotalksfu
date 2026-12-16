@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v2.9.43 - Configuration File
+ * MiroTalk SFU v2.9.44 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -1456,7 +1456,12 @@ module.exports = {
              * Room Display Settings
              * ---------------------
              * - showActive: Show active rooms in the UI (default: false)
-             *   https://sfu.mirotalk.com/activeRooms
+             *   The /activeRooms page lists every active room on this instance
+             *   (room name/id, participants, join link) and the in-room
+             *   "Active rooms" list lets users switch rooms. It is visible to
+             *   anyone, guests included, via the public /api/v1/activeRooms
+             *   endpoint: keep it disabled if room names/links must stay private.
+             *   e.g. https://your-domain/activeRooms
              * - activeRoomsRateLimit: Throttle the public /api/v1/activeRooms
              *   endpoint per IP to prevent enumeration/scraping abuse without
              *   breaking the public "event zone" UX.

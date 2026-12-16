@@ -1859,7 +1859,7 @@
         "Updating MiroTalk": "Оновлення MiroTalk",
         "Username already in use": "Ім'я користувача вже використовується",
         "Visual effects": "Візуальні ефекти",
-        "WebRTC SFU v2.9.43": "WebRTC SFU v2.9.43",
+        "WebRTC SFU v2.9.44": "WebRTC SFU v2.9.44",
         "Whiteboard Shortcuts": "Ярлики дошки",
         "Would you like to continue the room broadcast?": "Бажаєте продовжити трансляцію кімнати?",
         "Yes": "Так",
@@ -1872,6 +1872,7 @@
     },
     "toasts": {
         "{name} started a quiz": "{name} розпочинає вікторину",
+        "Active rooms have been disabled. Please contact the administrator for further information.": "Активні кімнати вимкнено. Будь ласка, зверніться до адміністратора для отримання додаткової інформації.",
         "Add at least one room first": "Спершу додайте хоча б одну кімнату",
         "All breakout rooms cleared": "Усі сесійні кімнати очищено",
         "All participants are already assigned": "Усі учасники вже призначені",
