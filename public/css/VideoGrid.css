@@ -306,6 +306,40 @@
     pointer-events: auto;
 }
 
+/* Shared media maximized without the Fullscreen API (e.g. iPhone): cover the whole viewport */
+.share-media-maximized-host {
+    z-index: 1050 !important;
+}
+
+/* By id: pinning swaps the tile class from .Camera to .pinned-video-container */
+#__shareVideo.share-media-maximized {
+    position: fixed !important;
+    inset: 0 !important;
+    width: 100vw !important;
+    height: 100vh !important;
+    height: 100dvh !important;
+    margin: 0 !important;
+    box-sizing: border-box;
+    border-radius: 0 !important;
+    background: #000;
+    animation: none;
+}
+
+.share-media-maximized video,
+.share-media-maximized iframe {
+    border-radius: 0;
+    object-fit: contain;
+}
+
+.share-media-maximized .videoMenuBarShare {
+    padding-top: max(6px, env(safe-area-inset-top));
+}
+
+/* Pinning would move the tile to another container while maximized */
+.share-media-maximized #__pinUnpin {
+    display: none;
+}
+
 /* Mobile: ensure avatar container and menu are above video menu */
 #videoAIContainer {
     z-index: 100;

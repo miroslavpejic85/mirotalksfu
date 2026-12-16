@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.41
+ * @version 2.9.42
  *
  */
 
@@ -7484,10 +7484,10 @@ class RoomClient {
     }
 
     goInFullscreen(element) {
-        if (element.requestFullscreen) element.requestFullscreen();
-        else if (element.mozRequestFullScreen) element.mozRequestFullScreen();
-        else if (element.webkitRequestFullscreen) element.webkitRequestFullscreen();
-        else if (element.msRequestFullscreen) element.msRequestFullscreen();
+        if (element.requestFullscreen) return element.requestFullscreen();
+        else if (element.mozRequestFullScreen) return element.mozRequestFullScreen();
+        else if (element.webkitRequestFullscreen) return element.webkitRequestFullscreen();
+        else if (element.msRequestFullscreen) return element.msRequestFullscreen();
         else this.userLog('warning', 'Full screen mode not supported by this browser on this device', 'top-end');
     }
 
@@ -13286,67 +13286,19 @@ class RoomClient {
         }
 
         fsBtn.addEventListener('click', () => {
-            // Try to use the Fullscreen API
-            if (
-                video.requestFullscreen ||
-                video.webkitRequestFullscreen ||
-                video.mozRequestFullScreen ||
-                video.msRequestFullscreen
-            ) {
-                this.isFullScreen() ? this.goOutFullscreen(video) : this.goInFullscreen(video);
-            } else {
-                elemDisplay('__videoFS', false);
-
-                // Maximize video with CSS
-                video.style.position = 'fixed';
-                video.style.top = 0;
-                video.style.left = 0;
-                video.style.width = '100vw';
-                video.style.height = '100vh';
-                video.style.zIndex = 9999;
-
-                let isMaximized = true;
-                const closeBtn = document.createElement('button');
-                closeBtn.innerText = isMaximized ? 'Minimize' : 'Maximize';
-                closeBtn.style.position = 'absolute';
-                closeBtn.style.top = '1px';
-                closeBtn.style.left = '1px';
-                closeBtn.style.zIndex = 10000;
-                closeBtn.style.background = 'rgba(0,0,0,0.5)';
-                closeBtn.style.color = '#fff';
-                closeBtn.style.border = 'none';
-                closeBtn.style.padding = '8px 12px';
-                closeBtn.style.borderRadius = '4px';
-                closeBtn.style.cursor = 'pointer';
-
-                closeBtn.onclick = () => {
-                    if (isMaximized) {
-                        video.style.position = '';
-                        video.style.top = '';
-                        video.style.left = '';
-                        video.style.width = '';
-                        video.style.height = '';
-                        video.style.zIndex = '';
-                        closeBtn.innerText = 'Maximize';
-                        isMaximized = false;
-                    } else {
-                        video.style.position = 'fixed';
-                        video.style.top = 0;
-                        video.style.left = 0;
-                        video.style.width = '100vw';
-                        video.style.height = '100vh';
-                        video.style.zIndex = 9999;
-                        closeBtn.innerText = 'Minimize';
-                        isMaximized = true;
-                    }
-                };
-
-                // Ensure only one button is added
-                if (!video.parentNode.querySelector('.mobile-video-close-btn')) {
-                    closeBtn.classList.add('mobile-video-close-btn');
-                    video.parentNode.appendChild(closeBtn);
-                }
+            // iPhone Safari exposes webkitRequestFullscreen on elements but it does nothing there,
+            // so maximize the tile over the page when fullscreen is unavailable or doesn't kick in.
+            const maximize = () => this.toggleShareMediaMaximize(d, fsBtn, true);
+            if (d.classList.contains('share-media-maximized')) return this.toggleShareMediaMaximize(d, fsBtn, false);
+            if (!this.isVideoFullScreenSupported) return maximize();
+            if (this.isFullScreen()) return this.goOutFullscreen(video);
+            try {
+                const request = this.goInFullscreen(video);
+                if (request && typeof request.catch === 'function') request.catch(maximize);
+            } catch (err) {
+                return maximize();
             }
+            setTimeout(() => !this.isFullScreen() && maximize(), 500);
         });
 
         const exitVideoBtn = this.getId(e.id);
@@ -13383,6 +13335,18 @@ class RoomClient {
         handleAspectRatio();
         console.log('[openVideo] Video-element-count', this.videoMediaContainer.childElementCount);
         this.sound('joined');
+    }
+
+    // The tile is a size container (the containing block for fixed children), so the tile itself goes fixed,
+    // and its parent is raised above the toolbars since it is the stacking context.
+    toggleShareMediaMaximize(tile, fsBtn, maximize = !tile.classList.contains('share-media-maximized')) {
+        document
+            .querySelectorAll('.share-media-maximized-host')
+            .forEach((el) => el.classList.remove('share-media-maximized-host'));
+        tile.classList.toggle('share-media-maximized', maximize);
+        if (maximize && tile.parentElement) tile.parentElement.classList.add('share-media-maximized-host');
+        const icon = fsBtn?.querySelector('i') || fsBtn;
+        if (icon) icon.className = maximize ? html.fullScreenOn : html.fullScreen;
     }
 
     // Chromium ignores clicks on an audio-only <video> and a GIF can't be paused, so shared audio gets
@@ -13521,6 +13485,7 @@ class RoomClient {
         }
         let shareVideoDiv = this.getId('__shareVideo');
         if (shareVideoDiv) {
+            this.toggleShareMediaMaximize(shareVideoDiv, null, false);
             hide(videoCloseBtn);
             shareVideoDiv.parentNode.removeChild(shareVideoDiv);
             //alert(this.isVideoPinned + ' - ' + this.pinnedVideoPlayerId);
