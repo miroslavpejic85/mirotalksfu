@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.40
+ * @version 2.9.41
  *
  */
 
@@ -13358,7 +13358,22 @@ class RoomClient {
             this.closeVideo(true);
         });
 
+        // Desktop: show the bar only while hovering, like the other tiles. Touch devices keep it visible,
+        // since taps inside a YouTube iframe never reach this tile to toggle it.
+        if (this.isDesktopDevice) {
+            // Drop the open fade-in: it would replay after fadeInDown ends, animating the bar twice
+            vb.classList.remove('fadein');
+            hide(vb);
+            d.addEventListener('mouseenter', () => {
+                show(vb);
+                animateCSS(vb, 'fadeInDown');
+            });
+            d.addEventListener('mouseleave', () => hide(vb));
+        }
+
         this.handlePN(video.id, pn.id, d.id);
+        // Shared media takes the main stage, like a screen share
+        if (BUTTONS.videoShare.pinVideoButton && !isHideALLVideosActive) pn.click();
         if (!this.isMobileDevice) {
             this.setTippy(pn.id, 'Toggle Pin video player', 'bottom');
             this.setTippy(e.id, 'Close video player', 'bottom');

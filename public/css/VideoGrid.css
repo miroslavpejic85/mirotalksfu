@@ -289,6 +289,23 @@
     overflow: hidden;
 }
 
+/* Shared media: compact centered bar so the YouTube player's own top controls stay visible and clickable.
+   Centered with margins (not transform) so it doesn't fight the fadeInDown animation. */
+.videoMenuBarShare {
+    right: 0;
+    width: fit-content;
+    max-width: 100%;
+    margin: 0 auto;
+    padding: 6px;
+    gap: 4px;
+    background: transparent;
+    pointer-events: none;
+}
+
+.videoMenuBarShare button {
+    pointer-events: auto;
+}
+
 /* Mobile: ensure avatar container and menu are above video menu */
 #videoAIContainer {
     z-index: 100;
