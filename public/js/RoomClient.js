@@ -7132,8 +7132,10 @@ class RoomClient {
         let btnPIP = this.getId(pipId);
         if (btnPIP) {
             btnPIP.addEventListener('click', () => {
-                if (videoPlayer.pictureInPictureElement) {
-                    videoPlayer.exitPictureInPicture();
+                if (document.pictureInPictureElement === videoPlayer) {
+                    document.exitPictureInPicture().catch((error) => {
+                        console.error('Failed to exit Picture-in-Picture mode:', error);
+                    });
                 } else if (document.pictureInPictureEnabled) {
                     videoPlayer.requestPictureInPicture().catch((error) => {
                         console.error('Failed to enter Picture-in-Picture mode:', error);
@@ -7144,8 +7146,12 @@ class RoomClient {
             });
         }
         if (videoPlayer) {
+            videoPlayer.addEventListener('enterpictureinpicture', () => {
+                if (btnPIP) setColor(btnPIP, 'lime');
+            });
             videoPlayer.addEventListener('leavepictureinpicture', (event) => {
                 console.log('Exited PiP mode');
+                if (btnPIP) setColor(btnPIP, 'white');
                 if (videoPlayer.paused) {
                     videoPlayer.play().catch((error) => {
                         console.error('Error playing video after exit PIP mode:', error);
@@ -8222,6 +8228,10 @@ class RoomClient {
     }
 
     setVideoPrivacyStatus(elemName, privacy) {
+        if (elemName === this.peer_id) {
+            const btnVp = this.getId(this.peer_id + '__vp');
+            if (btnVp) setColor(btnVp, privacy ? 'lime' : 'white');
+        }
         let videoPlayer = this.getName(elemName);
         if (!videoPlayer) return;
         if (privacy) {
