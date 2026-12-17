@@ -118,6 +118,10 @@
     background: var(--poll-control-surface);
 }
 
+.poll-tool-group:not(:has(> button:not(.hidden))) {
+    display: none;
+}
+
 .poll-header-btns button {
     display: inline-flex;
     align-items: center;
