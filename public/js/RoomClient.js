@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.45
+ * @version 2.9.50
  *
  */
 
@@ -10289,7 +10289,7 @@ class RoomClient {
         Swal.fire({
             background: swalBackground,
             position: 'center',
-            title: 'Clean up all chat Messages?',
+            title: 'Clear all chat messages?',
             imageUrl: image.delete,
             ...swalDestructiveOptions(),
             confirmButtonText: 'Clear chat',

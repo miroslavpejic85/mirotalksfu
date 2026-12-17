@@ -474,7 +474,7 @@ class Transcription {
             Swal.fire({
                 background: swalBackground,
                 position: 'center',
-                title: 'Clean up all transcripts?',
+                title: 'Clear all transcripts?',
                 imageUrl: image.delete,
                 ...swalDestructiveOptions(),
                 confirmButtonText: 'Clear transcripts',

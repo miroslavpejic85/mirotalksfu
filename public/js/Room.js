@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.45
+ * @version 2.9.50
  *
  */
 
@@ -767,7 +767,7 @@ async function initClient() {
         setTippy('whiteboardZoomResetBtn', 'Reset zoom', 'top');
         setTippy('whiteboardZoomInBtn', 'Zoom in', 'top');
         setTippy('whiteboardZoomFitBtn', 'Zoom to fit content', 'top');
-        setTippy('chatCleanTextButton', 'Clean', 'top');
+        setTippy('chatCleanTextButton', 'Clear', 'top');
         setTippy('chatPasteButton', 'Paste', 'top');
         setTippy('chatSendButton', 'Send', 'top');
         setTippy('showChatOnMsg', 'Show chat on new message comes', 'bottom');
@@ -807,7 +807,7 @@ async function initClient() {
         setTippy('editorCopyBtn', 'Copy', 'bottom');
         setTippy('editorSaveBtn', 'Save', 'bottom');
         setTippy('editorCloseBtn', 'Close', 'bottom');
-        setTippy('editorCleanBtn', 'Clean', 'bottom');
+        setTippy('editorCleanBtn', 'Clear', 'bottom');
         setTippy('pollAddOptionBtn', 'Add option', 'top');
         setTippy('pollDelOptionBtn', 'Delete option', 'top');
         setTippy('participantsSaveBtn', 'Save participants info', 'bottom');
@@ -9711,8 +9711,8 @@ function confirmClearBoard() {
         background: swalBackground,
         imageUrl: image.delete,
         position: 'center',
-        title: 'Clean the board',
-        text: 'Are you sure you want to clean the board?',
+        title: 'Clear the board',
+        text: 'Are you sure you want to clear the board?',
         ...swalDestructiveOptions(),
         confirmButtonText: 'Clear board',
         cancelButtonText: 'Cancel',
@@ -12693,7 +12693,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.45',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.50',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
