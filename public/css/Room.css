@@ -1628,13 +1628,19 @@ img.vb-video-thumb {
     text-align: center;
 }
 
-#bottomButtons #participantViewMenu button.active,
-#bottomButtons #participantViewMenu button.active i {
-    color: lime !important;
+#bottomButtons #participantViewMenu button.active {
+    color: #fff !important;
+    background: var(--room-control-hover) !important;
 }
 
-#bottomButtons #participantViewMenu button.active {
-    background: var(--room-control-hover) !important;
+/* Hover uses the same gray, so the checkmark is what marks the selected layout */
+#bottomButtons #participantViewMenu button.active::after {
+    content: '\2713';
+    content: '\2713' / '';
+    flex-shrink: 0;
+    margin-left: auto;
+    padding-left: 8px;
+    font-weight: 600;
 }
 
 #bottomButtons #participantViewMenu .participant-view-divider {

@@ -541,7 +541,7 @@
     background: var(--body-bg);
     border-radius: 10px;
     border: var(--border);
-    padding: 6px 0;
+    padding: 6px;
     box-shadow: var(--box-shadow);
     max-height: 70vh;
     overflow-y: auto;
@@ -555,7 +555,8 @@
     display: flex !important;
     align-items: center;
     gap: 10px;
-    padding: 8px 14px;
+    padding: 8px 10px;
+    border-radius: 8px;
     color: #fff;
     font-size: 0.85rem;
     cursor: pointer;
@@ -566,14 +567,17 @@
     background: rgba(255, 255, 255, 0.1);
 }
 
+/* On/off toggles (pin, focus, PiP, privacy): gray highlight plus a checkmark, so "on" doesn't read as hover */
 .navbar-dropdown-item.active {
     background: rgba(255, 255, 255, 0.12);
-    color: lime;
 }
 
-.navbar-dropdown-item.active button,
-.videoMenuBar .navbar-dropdown-content .navbar-dropdown-item.active button {
-    color: lime !important;
+.navbar-dropdown-item.active::after {
+    content: '\2713';
+    content: '\2713' / '';
+    flex-shrink: 0;
+    margin-left: 6px;
+    font-weight: 600;
 }
 
 .navbar-dropdown-item.hidden {
