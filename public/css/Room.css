@@ -1628,8 +1628,12 @@ img.vb-video-thumb {
     text-align: center;
 }
 
+#bottomButtons #participantViewMenu button.active,
+#bottomButtons #participantViewMenu button.active i {
+    color: lime !important;
+}
+
 #bottomButtons #participantViewMenu button.active {
-    color: #fff;
     background: var(--room-control-hover) !important;
 }
 
