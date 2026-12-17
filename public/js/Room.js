@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.50
+ * @version 2.9.51
  *
  */
 
@@ -10784,6 +10784,7 @@ function setParticipantsTippy(peers) {
 
 function refreshParticipantsCount(count, adapt = true) {
     if (adapt) adaptAspectRatio(count);
+    refreshParticipantsCountBadge();
     refreshExitButtonTooltip();
 }
 
@@ -11438,19 +11439,23 @@ function handleAspectRatio() {
     }
 }
 
+// The badge always reflects the real room size, not the tile count passed to adaptAspectRatio
+// (tiles can be capped by MAX_VISIBLE_TILES, hidden locally, or include screen shares)
+function refreshParticipantsCountBadge() {
+    if (!participantsCountBadge) return;
+    participantsCountBadge.textContent = participantsCount;
+    participantsCount > 1
+        ? elemDisplay('participantsCountBadge', true, 'flex')
+        : elemDisplay('participantsCountBadge', false);
+}
+
 function adaptAspectRatio(participantsCount) {
+    refreshParticipantsCountBadge();
+
     if (BtnAspectRatio.selectedIndex !== 0) {
         // User preferred aspect ratio
         setAspectRatio(BtnAspectRatio.selectedIndex);
         return;
-    }
-
-    // Update the participants count badge
-    if (participantsCountBadge) {
-        participantsCountBadge.textContent = participantsCount;
-        participantsCount > 1
-            ? elemDisplay('participantsCountBadge', true, 'flex')
-            : elemDisplay('participantsCountBadge', false);
     }
 
     /* 
@@ -12693,7 +12698,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.50',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.51',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
