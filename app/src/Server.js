@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.52
+ * @version 2.9.53
  *
  */
 
@@ -4998,13 +4998,16 @@ function startServer() {
             delete data.peer_uuid;
             data.peer_name = peer.peer_name;
 
-            // Enforce the moderator "everyone can't share media" rule server-side.
-            // The presenter is exempt because they own/toggle the rule.
-            if (room._moderator && room._moderator.media_cant_sharing) {
+            // Enforce the moderator "everyone can't share media" rule server-side, and in broadcast mode
+            // viewers can only watch: they can't open, control or close shared media for others.
+            // The presenter is exempt because they own/toggle these settings.
+            const isBroadcasting = room.isBroadcasting();
+            if ((room._moderator && room._moderator.media_cant_sharing) || isBroadcasting) {
                 const isPresenter = isPeerPresenter(socket.room_id, socket.id, peer.peer_name, peer.peer_uuid);
                 if (!isPresenter) {
-                    log.debug('shareVideoAction blocked by moderator rule (media_cant_sharing)', {
+                    log.debug('shareVideoAction blocked for non presenter', {
                         peer_name: data.peer_name,
+                        reason: isBroadcasting ? 'broadcasting' : 'media_cant_sharing',
                     });
                     return;
                 }

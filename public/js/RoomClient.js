@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.52
+ * @version 2.9.53
  *
  */
 
@@ -2101,6 +2101,7 @@ class RoomClient {
         if (action === 'broadcasting' && typeof data.room_broadcasting === 'boolean') {
             isBroadcastingEnabled = data.room_broadcasting;
             updateParticipantViewButtonVisibility();
+            this.updateShareMediaControls();
         }
         this.roomAction(action, false);
     };
@@ -13152,6 +13153,10 @@ class RoomClient {
     }
 
     shareVideoUrl(url, peer_id = 'all', peer_name = 'all') {
+        if (this.isShareMediaViewer()) {
+            userLog('warning', 'Only the presenter can share media in broadcast mode', 'top-end', 6000);
+            return false;
+        }
         const mediaUrl = filterXSS(url.trim());
         if (!mediaUrl) return false;
         // if (!this.thereAreParticipants()) {
@@ -13364,6 +13369,7 @@ class RoomClient {
         const exitVideoBtn = this.getId(e.id);
         exitVideoBtn.addEventListener('click', (e) => {
             e.preventDefault();
+            if (this.isShareMediaViewer()) return;
             if (this._moderator.media_cant_sharing) {
                 return userLog('warning', 'The moderator does not allow you close this media', 'top-end', 6000);
             }
@@ -13393,8 +13399,22 @@ class RoomClient {
         }
 
         handleAspectRatio();
+        this.updateShareMediaControls();
         console.log('[openVideo] Video-element-count', this.videoMediaContainer.childElementCount);
         this.sound('joined');
+    }
+
+    // Broadcast viewers only watch: playback changes stay local and they can't close the media for everyone
+    isShareMediaViewer() {
+        return isBroadcastingEnabled && !isPresenter;
+    }
+
+    updateShareMediaControls() {
+        if (!this.getId('__shareVideo')) return;
+        const canClose = !this.isShareMediaViewer();
+        const exitBtn = this.getId('__videoExit');
+        if (exitBtn) exitBtn.style.display = canClose ? '' : 'none';
+        canClose ? show(videoCloseBtn) : hide(videoCloseBtn);
     }
 
     // The tile is a size container (the containing block for fixed children), so the tile itself goes fixed,
@@ -13498,7 +13518,7 @@ class RoomClient {
 
     emitShareMediaSync(video) {
         const sync = this.shareMediaSync;
-        if (!sync || !video.isConnected) return;
+        if (!sync || !video.isConnected || this.isShareMediaViewer()) return;
         const paused = video.paused;
         const time = video.currentTime;
         if (!Number.isFinite(time)) return;
@@ -15258,6 +15278,7 @@ class RoomClient {
             // room state (broadcasting, lobby, recording, moderator) set by the original presenter
             // is preserved instead of being reset to this peer's local defaults.
             handleRules(is_presenter, false);
+            this.updateShareMediaControls();
             // Existing remote tiles were built with the previous role's flags; add/remove the
             // presenter-only moderation items so their menus reflect the new role.
             this.refreshRemoteVideoMenus();

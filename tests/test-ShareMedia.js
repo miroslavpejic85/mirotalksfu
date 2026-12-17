@@ -123,6 +123,25 @@ describe('Shared media playback sync', () => {
         assert.equal('peer_uuid' in room.getShareMediaData(), false);
     });
 
+    it('in broadcast mode only the presenter can open, sync or close shared media', () => {
+        const room = createRoom();
+        room._isBroadcasting = true;
+        const viewer = setup(room, () => false);
+        viewer.handlers.shareVideoAction({ ...openMp3 });
+        viewer.handlers.shareVideoAction({ action: 'sync', peer_id: 'all', paused: true, time: 5 });
+        viewer.handlers.shareVideoAction({ action: 'close', peer_id: 'all' });
+        assert.equal(room.broadCast.callCount, 0);
+        assert.equal(room.getShareMediaData().video_url, undefined);
+
+        const presenter = setup(room, () => true);
+        presenter.handlers.shareVideoAction({ ...openMp3 });
+        presenter.handlers.shareVideoAction({ action: 'sync', peer_id: 'all', paused: true, time: 5 });
+        assert.deepEqual(
+            room.broadCast.getCalls().map((call) => call.args[2].action),
+            ['open', 'sync']
+        );
+    });
+
     it('gives late joiners the current playback position', () => {
         const clock = sinon.useFakeTimers({ now: 1000 });
         const room = createRoom();
