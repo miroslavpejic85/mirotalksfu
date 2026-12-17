@@ -4522,7 +4522,11 @@ class RoomClient {
                     myDropdownContent.appendChild(this.createResponsiveDropdownItem(dw, 'Draw'));
                 isScreen && myDropdownContent.appendChild(this.createResponsiveDropdownItem(cl, 'Camera Layout'));
                 BUTTONS.producerVideo.videoMirrorButton &&
-                    myDropdownContent.appendChild(this.createDropdownItem(mv, 'Mirror', myDropdownContent));
+                    myDropdownContent.appendChild(
+                        this.createDropdownItem(mv, 'Mirror', myDropdownContent, null, () =>
+                            elem.classList.contains('mirror')
+                        )
+                    );
                 BUTTONS.producerVideo.fullScreenButton &&
                     this.isVideoFullScreenSupported &&
                     myDropdownContent.appendChild(this.createDropdownItem(fs, 'Full Screen', myDropdownContent));
@@ -5443,7 +5447,10 @@ class RoomClient {
                     );
                 BUTTONS.consumerVideo.hideFromGridButton &&
                     eVc.appendChild(this.createDropdownItem(hg, 'Hide from grid', eVc));
-                BUTTONS.consumerVideo.videoMirrorButton && eVc.appendChild(this.createDropdownItem(mv, 'Mirror', eVc));
+                BUTTONS.consumerVideo.videoMirrorButton &&
+                    eVc.appendChild(
+                        this.createDropdownItem(mv, 'Mirror', eVc, null, () => elem.classList.contains('mirror'))
+                    );
                 BUTTONS.consumerVideo.fullScreenButton &&
                     this.isVideoFullScreenSupported &&
                     eVc.appendChild(this.createDropdownItem(fs, 'Full Screen', eVc));
@@ -7836,9 +7843,10 @@ class RoomClient {
     // DROPDOWN MENU HELPERS
     // ####################################################
 
-    createDropdownItem(btnEl, label, dropdownContent, color) {
+    createDropdownItem(btnEl, label, dropdownContent, color, isActive) {
         const item = document.createElement('div');
         item.className = 'navbar-dropdown-item';
+        if (typeof isActive === 'function') item._isActive = isActive;
         item.appendChild(btnEl);
         const span = document.createElement('span');
         const caption = document.createTextNode(window.i18n?.t(label, 'buttons') || label);
@@ -7867,7 +7875,15 @@ class RoomClient {
         proxyButton.removeAttribute('id');
         proxyButton.removeAttribute('style');
         proxyButton.addEventListener('click', () => sourceButton.click());
-        return this.createDropdownItem(proxyButton, label);
+        // Toggle buttons (pin, focus, PiP, privacy) mark their on state by coloring the source button lime
+        return this.createDropdownItem(proxyButton, label, null, null, () => sourceButton.style.color === 'lime');
+    }
+
+    refreshDropdownActiveItems(dropdownContent) {
+        if (!dropdownContent) return;
+        dropdownContent.querySelectorAll('.navbar-dropdown-item').forEach((item) => {
+            if (typeof item._isActive === 'function') item.classList.toggle('active', !!item._isActive());
+        });
     }
 
     createResponsiveDropdownRangeItem(sourceRange, label, iconClass) {
@@ -7929,6 +7945,7 @@ class RoomClient {
             document.querySelectorAll('.navbar-dropdown-content.show').forEach((el) => {
                 if (el !== dropdownContent) el.classList.remove('show');
             });
+            this.refreshDropdownActiveItems(dropdownContent);
             dropdownContent.classList.add('show');
             positionDropdown();
         };
