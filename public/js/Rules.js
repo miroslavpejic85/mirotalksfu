@@ -340,6 +340,7 @@ function loadModeratorData() {
     switchEveryoneCantChatChatGPT.checked = localStorageSettings.moderator_chat_cant_chatgpt;
     switchEveryoneCantChatDeepSeek.checked = localStorageSettings.moderator_chat_cant_deep_seek;
     switchEveryoneCantMediaSharing.checked = localStorageSettings.moderator_media_cant_sharing;
+    switchEveryoneCantMediaControl.checked = !!localStorageSettings.moderator_media_cant_control;
     switchEveryoneCantPolls.checked = localStorageSettings.moderator_polls_cant_create;
     switchDisconnectAllOnLeave.checked = localStorageSettings.moderator_disconnect_all_on_leave;
 }
@@ -365,6 +366,7 @@ function loadModeratorDataFromRoom() {
     switchEveryoneCantChatChatGPT.checked = !!moderator.chat_cant_chatgpt;
     switchEveryoneCantChatDeepSeek.checked = !!moderator.chat_cant_deep_seek;
     switchEveryoneCantMediaSharing.checked = !!moderator.media_cant_sharing;
+    switchEveryoneCantMediaControl.checked = !!moderator.media_cant_control;
     switchEveryoneCantPolls.checked = !!moderator.polls_cant_create;
 }
 
@@ -386,6 +388,7 @@ function updateModeratorSwitchUI(type, status) {
         chat_cant_chatgpt: switchEveryoneCantChatChatGPT,
         chat_cant_deep_seek: switchEveryoneCantChatDeepSeek,
         media_cant_sharing: switchEveryoneCantMediaSharing,
+        media_cant_control: switchEveryoneCantMediaControl,
         polls_cant_create: switchEveryoneCantPolls,
     };
     const switchEl = switchByType[type];
@@ -407,6 +410,7 @@ function getModeratorData() {
         chat_cant_chatgpt: switchEveryoneCantChatChatGPT.checked,
         chat_cant_deep_seek: switchEveryoneCantChatDeepSeek.checked,
         media_cant_sharing: switchEveryoneCantMediaSharing.checked,
+        media_cant_control: switchEveryoneCantMediaControl.checked,
         polls_cant_create: switchEveryoneCantPolls.checked,
     };
 }

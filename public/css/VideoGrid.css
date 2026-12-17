@@ -424,6 +424,12 @@
     display: block;
 }
 
+/* Moderator locked shared media controls: no native controls bar, so the waveform fills the tile */
+.share-media-locked .shareAudioVisual {
+    inset: 0;
+    cursor: default;
+}
+
 /* Sharer's player controls for a file streamed from the device (sits above the name label) */
 .fileShareControls {
     z-index: 2;

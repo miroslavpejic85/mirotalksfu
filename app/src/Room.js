@@ -84,6 +84,7 @@ module.exports = class Room {
             chat_cant_chatgpt: false,
             chat_cant_deep_seek: false,
             media_cant_sharing: false,
+            media_cant_control: false,
             polls_cant_create: false,
         };
         this._followMe = null;
@@ -783,6 +784,9 @@ module.exports = class Room {
                 break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
+                break;
+            case 'media_cant_control':
+                this._moderator.media_cant_control = data.status;
                 break;
             case 'polls_cant_create':
                 this._moderator.polls_cant_create = data.status;

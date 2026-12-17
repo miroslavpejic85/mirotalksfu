@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.53
+ * @version 2.9.54
  *
  */
 
@@ -4746,6 +4746,7 @@ function startServer() {
                 case 'chat_cant_chatgpt':
                 case 'chat_cant_deep_seek':
                 case 'media_cant_sharing':
+                case 'media_cant_control':
                 case 'polls_cant_create':
                     room.broadCast(socket.id, 'updateRoomModerator', moderator);
                     break;
@@ -5000,14 +5001,24 @@ function startServer() {
 
             // Enforce the moderator "everyone can't share media" rule server-side, and in broadcast mode
             // viewers can only watch: they can't open, control or close shared media for others.
-            // The presenter is exempt because they own/toggle these settings.
+            // With "media_cant_control", guests can't play/pause/seek, close or replace media shared by
+            // someone else. The presenter is exempt because they own/toggle these settings.
+            const moderator = room._moderator || {};
             const isBroadcasting = room.isBroadcasting();
-            if ((room._moderator && room._moderator.media_cant_sharing) || isBroadcasting) {
+            const share = room.shareMediaData || {};
+            const ownsShare = share.from_peer_id === socket.id;
+            const controlsOthersShare =
+                moderator.media_cant_control && !ownsShare && (data.action !== 'open' || share.action === 'open');
+            if (moderator.media_cant_sharing || isBroadcasting || controlsOthersShare) {
                 const isPresenter = isPeerPresenter(socket.room_id, socket.id, peer.peer_name, peer.peer_uuid);
                 if (!isPresenter) {
                     log.debug('shareVideoAction blocked for non presenter', {
                         peer_name: data.peer_name,
-                        reason: isBroadcasting ? 'broadcasting' : 'media_cant_sharing',
+                        reason: isBroadcasting
+                            ? 'broadcasting'
+                            : moderator.media_cant_sharing
+                              ? 'media_cant_sharing'
+                              : 'media_cant_control',
                     });
                     return;
                 }

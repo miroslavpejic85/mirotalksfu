@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.53
+ * @version 2.9.54
  *
  */
 
@@ -4212,6 +4212,7 @@ function handleButtons() {
         if (rc._moderator.media_cant_sharing) {
             return userLog('warning', 'The moderator does not allow you close this media', 'top-end', 6000);
         }
+        if (!rc.canControlShareMedia()) return rc.warnShareMediaLocked();
         rc.closeVideo(true);
     };
     sendAbortBtn.onclick = () => {
@@ -5362,6 +5363,14 @@ function handleSelects() {
         rc.updateRoomModerator({ type: 'media_cant_sharing', status: mediaCantSharing });
         rc.roomMessage('media_cant_sharing', mediaCantSharing);
         localStorageSettings.moderator_media_cant_sharing = mediaCantSharing;
+        lS.setSettings(localStorageSettings);
+        e.target.blur();
+    };
+    switchEveryoneCantMediaControl.onchange = (e) => {
+        const mediaCantControl = e.currentTarget.checked;
+        rc.updateRoomModerator({ type: 'media_cant_control', status: mediaCantControl });
+        rc.roomMessage('media_cant_control', mediaCantControl);
+        localStorageSettings.moderator_media_cant_control = mediaCantControl;
         lS.setSettings(localStorageSettings);
         e.target.blur();
     };
@@ -12699,7 +12708,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.53',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.54',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.53
+ * @version 2.9.54
  *
  */
 
@@ -378,6 +378,7 @@ class RoomClient {
             chat_cant_chatgpt: false,
             chat_cant_deep_seek: false,
             media_cant_sharing: false,
+            media_cant_control: false,
             polls_cant_create: false,
         };
 
@@ -13157,6 +13158,10 @@ class RoomClient {
             userLog('warning', 'Only the presenter can share media in broadcast mode', 'top-end', 6000);
             return false;
         }
+        if (this.getId('__shareVideo') && !this.canControlShareMedia()) {
+            this.warnShareMediaLocked();
+            return false;
+        }
         const mediaUrl = filterXSS(url.trim());
         if (!mediaUrl) return false;
         // if (!this.thereAreParticipants()) {
@@ -13246,6 +13251,8 @@ class RoomClient {
         const is_audio_share = video_type === 'audio/mpeg';
         const playback = !is_youtube && data.playback ? data.playback : null;
         this.closeVideo();
+        // Received shares carry the sharer's socket id; a missing one means this peer opened it
+        this.shareMediaOwnerId = data.from_peer_id || this.peer_id;
         show(videoCloseBtn);
         d = document.createElement('div');
         d.className = 'Camera';
@@ -13373,6 +13380,7 @@ class RoomClient {
             if (this._moderator.media_cant_sharing) {
                 return userLog('warning', 'The moderator does not allow you close this media', 'top-end', 6000);
             }
+            if (!this.canControlShareMedia()) return this.warnShareMediaLocked();
             this.closeVideo(true);
         });
 
@@ -13409,12 +13417,35 @@ class RoomClient {
         return isBroadcastingEnabled && !isPresenter;
     }
 
+    isShareMediaOwner() {
+        return !!this.shareMediaOwnerId && this.shareMediaOwnerId === this.peer_id;
+    }
+
+    // Moderator "media_cant_control": only presenters and the sharer drive the shared media for everyone
+    isShareMediaPlaybackLocked() {
+        return !!this._moderator.media_cant_control && !isPresenter && !this.isShareMediaOwner();
+    }
+
+    canControlShareMedia() {
+        return !this.isShareMediaViewer() && !this.isShareMediaPlaybackLocked();
+    }
+
+    warnShareMediaLocked() {
+        userLog('warning', 'The moderator does not allow you to control the shared media', 'top-end', 6000);
+    }
+
     updateShareMediaControls() {
-        if (!this.getId('__shareVideo')) return;
-        const canClose = !this.isShareMediaViewer();
+        const tile = this.getId('__shareVideo');
+        if (!tile) return;
+        const canClose = this.canControlShareMedia();
         const exitBtn = this.getId('__videoExit');
         if (exitBtn) exitBtn.style.display = canClose ? '' : 'none';
         canClose ? show(videoCloseBtn) : hide(videoCloseBtn);
+        // Locked guests can still pin and go full screen, but get no play/pause/seek controls
+        const locked = this.isShareMediaPlaybackLocked();
+        tile.classList.toggle('share-media-locked', locked);
+        const video = this.getId('__videoShare');
+        if (video && video.tagName === 'VIDEO') video.controls = !locked;
     }
 
     // The tile is a size container (the containing block for fixed children), so the tile itself goes fixed,
@@ -13461,6 +13492,7 @@ class RoomClient {
 
         visual.addEventListener('click', (e) => {
             e.preventDefault();
+            if (this.isShareMediaPlaybackLocked()) return;
             if (video.paused || video.ended) {
                 video.play().catch((err) => console.warn('[shareAudioVisual] Play failed', err));
             } else {
@@ -13518,7 +13550,7 @@ class RoomClient {
 
     emitShareMediaSync(video) {
         const sync = this.shareMediaSync;
-        if (!sync || !video.isConnected || this.isShareMediaViewer()) return;
+        if (!sync || !video.isConnected || !this.canControlShareMedia()) return;
         const paused = video.paused;
         const time = video.currentTime;
         if (!Number.isFinite(time)) return;
@@ -14104,6 +14136,11 @@ class RoomClient {
                 break;
             case 'media_cant_sharing':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't share media ${status}`);
+                break;
+            case 'media_cant_control':
+                notifySwitch(
+                    `${icons.moderator} Moderator: only presenters and the sharer control shared media ${status}`
+                );
                 break;
             case 'polls_cant_create':
                 notifySwitch(`${icons.moderator} Moderator: only presenter can create/edit/delete polls ${status}`);
@@ -16821,6 +16858,11 @@ class RoomClient {
                 this._moderator.media_cant_sharing = data.status;
                 rc.roomMessage('media_cant_sharing', data.status);
                 break;
+            case 'media_cant_control':
+                this._moderator.media_cant_control = data.status;
+                this.updateShareMediaControls();
+                rc.roomMessage('media_cant_control', data.status);
+                break;
             case 'polls_cant_create':
                 this._moderator.polls_cant_create = data.status;
                 rc.roomMessage('polls_cant_create', data.status);
@@ -16835,6 +16877,7 @@ class RoomClient {
     handleUpdateRoomModeratorALL(data) {
         this._moderator = data;
         if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
+        this.updateShareMediaControls();
         console.log('Update Room Moderator data all', this._moderator);
         // Reflect the full moderator state on the switches so every presenter stays aligned
         if (typeof loadModeratorDataFromRoom === 'function') loadModeratorDataFromRoom();
