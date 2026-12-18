@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.55
+ * @version 2.9.56
  *
  */
 
@@ -8179,6 +8179,8 @@ function toggleWhiteboard() {
     wbIsOpen = !wbIsOpen;
     // Window resizes are ignored while the board is closed: fit it to the current viewport on open
     if (wbIsOpen) setupWhiteboardCanvasSize();
+    // Desktop opens the board pinned (videos stay visible beside it); phones keep the floating popup
+    if (wbIsOpen && !isMobileDevice && !wbIsPinned) pinWhiteboard(true);
 }
 
 function whiteboardCenter() {
@@ -8294,8 +8296,8 @@ function setupWhiteboardPin() {
     }).observe(getId('videoPinMediaContainer'));
 }
 
-function pinWhiteboard() {
-    if (!rc.isPinSoundMuted) rc.sound('click');
+function pinWhiteboard(silent = false) {
+    if (!silent && !rc.isPinSoundMuted) rc.sound('click');
     if (!wbIsOpen) toggleWhiteboard();
     // Switch pin: the currently pinned tile goes back to the grid
     if (rc.isVideoPinned && rc.pinnedVideoPlayerId) {
@@ -12708,7 +12710,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.55',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.56',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
