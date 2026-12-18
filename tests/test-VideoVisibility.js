@@ -189,6 +189,9 @@ describe('Conference profile', () => {
         assert.equal(invalid.lockView, false, 'nothing to lock to');
         assert.equal(invalid.videoFps, 20);
 
+        assert.equal(resolveConferenceProfile({ desktop: { videoResolution: 'VGA' } }, false).videoResolution, 'vga');
+        assert.equal(resolveConferenceProfile({ desktop: { videoResolution: 'bogus' } }, false).videoResolution, 'hd');
+
         const older = resolveConferenceProfile(null, false);
         assert.equal(older.pauseHiddenVideo, true, 'older config.js files without the section get the defaults');
         assert.equal(older.videoResolution, 'hd');
