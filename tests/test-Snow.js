@@ -58,27 +58,14 @@ describe('Snow', () => {
     }
 
     for (const month of [11, 0]) {
-        it(`snows in month ${month} and stops on the first click`, async () => {
+        it(`snows in month ${month} and keeps snowing after a click`, async () => {
             dom = setup({ month });
             dom.window.eval(snowScript);
             await loaded(dom);
             assert.equal(flakes(dom), 30);
 
-            const container = dom.window.document.getElementById('snow-container');
             dom.window.document.querySelector('button').click();
-            assert.equal(container.style.opacity, '0');
-
-            await new Promise((resolve) => setTimeout(resolve, 550));
-            assert.equal(dom.window.document.getElementById('snow-container'), null);
+            assert.equal(flakes(dom), 30);
         });
     }
-
-    it('does not start if clicked before the page finished loading', async () => {
-        dom = setup();
-        dom.window.eval(snowScript);
-        assert.notEqual(dom.window.document.readyState, 'complete');
-        dom.window.document.querySelector('button').click();
-        await loaded(dom);
-        assert.equal(flakes(dom), 0);
-    });
 });
