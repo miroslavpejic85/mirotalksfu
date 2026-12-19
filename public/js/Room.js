@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.64
+ * @version 2.9.65
  *
  */
 
@@ -7646,7 +7646,6 @@ function setupQuickDeviceSwitchDropdowns() {
 
     // Background picker in the video dropdown: Off / Blur / Image, plus a thumbnail grid while Image is active
     let videoMenuBackgroundBusy = false;
-    let videoMenuBackgroundScrollTop = 0;
     let videoMenuBackgroundFileInput = null;
     // "Image" was chosen: show the image grid without applying any image until one is picked
     let videoMenuBackgroundImagePicker = false;
@@ -7824,30 +7823,12 @@ function setupQuickDeviceSwitchDropdowns() {
         if (mode === 'image') appendVideoMenuBackgroundGrid(section);
 
         menuEl.appendChild(section);
-        restoreVideoMenuBackgroundScroll(section);
-    }
-
-    // Rebuilding the menu after each pick would otherwise jump the grid back to the top
-    function restoreVideoMenuBackgroundScroll(section) {
-        const grid = section.querySelector('.device-menu-bg-grid');
-        if (!grid) return;
-        grid.addEventListener('scroll', () => (videoMenuBackgroundScrollTop = grid.scrollTop), { passive: true });
-        // Menu built while closed: nothing to measure, keep the saved position for the next open
-        if (!grid.clientHeight) return;
-        grid.scrollTop = videoMenuBackgroundScrollTop;
-        const active = grid.querySelector('.device-menu-bg-card.active');
-        if (active) {
-            const gridRect = grid.getBoundingClientRect();
-            const activeRect = active.getBoundingClientRect();
-            if (activeRect.top < gridRect.top || activeRect.bottom > gridRect.bottom) {
-                grid.scrollTop += activeRect.top - gridRect.top - (gridRect.height - activeRect.height) / 2;
-            }
-        }
-        videoMenuBackgroundScrollTop = grid.scrollTop;
     }
 
     function buildVideoMenu() {
         if (!videoMenu || !videoSelect) return;
+        // Rebuilding (e.g. after each background pick) would otherwise jump the open menu back to the top
+        const menuScrollTop = videoMenu.scrollTop;
         videoMenu.innerHTML = '';
 
         appendMenuHeader(videoMenu, 'fas fa-video', 'Cameras');
@@ -7971,6 +7952,7 @@ function setupQuickDeviceSwitchDropdowns() {
         }
 
         appendMenuModerationAction(videoMenu, videoToggle, 'hide', 'fas fa-video-slash', 'Hide all participants');
+        videoMenu.scrollTop = menuScrollTop;
     }
 
     function buildAudioMenu() {
@@ -12741,7 +12723,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.64',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.65',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
