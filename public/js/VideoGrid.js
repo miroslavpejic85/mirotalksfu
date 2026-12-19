@@ -43,10 +43,21 @@ function Area(Increment, Count, Width, Height, Margin = 10) {
 }
 
 function resizeVideoMedia() {
-    if (isHideALLVideosActive) return;
+    let videoMediaContainer = document.getElementById('videoMediaContainer');
+
+    // Focus mode: the focused tile fills the grid (speaker views are left while focused)
+    if (isHideALLVideosActive) {
+        videoMediaContainer.classList.remove('pinned-strip', 'pinned-strip-vertical', 'pinned-strip-overflow');
+        const focused = videoMediaContainer.querySelector('[focus-mode]');
+        if (focused) {
+            focused.style.width = '100%';
+            focused.style.height = '100%';
+        }
+        if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.resizeAll();
+        return;
+    }
 
     let Margin = 5;
-    let videoMediaContainer = document.getElementById('videoMediaContainer');
     let Cameras = getVisibleCameraElements();
     let Width = videoMediaContainer.offsetWidth - Margin * 2;
     // The bottom padding is the space reserved for the buttons bar (see syncButtonsBarReserve)

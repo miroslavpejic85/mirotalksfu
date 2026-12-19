@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.59
+ * @version 2.9.60
  *
  */
 
@@ -4822,8 +4822,10 @@ function applyParticipantViewMode(requestedMode, persist, notify) {
     const pinPosition = mode === 'livestream' ? 'speaker-1:1' : mode;
     const isSpeakerView = pinPosition.startsWith('speaker-');
 
+    // A newly selected view replaces focus mode (and the speaker view focus mode would bring back)
+    rc.clearVideoFocusMode(false);
+
     if (isSpeakerView) {
-        rc.clearVideoFocusMode();
         pinVideoPosition.value = pinPosition;
         localStorageSettings.pin_grid = pinVideoPosition.selectedIndex;
         rc.autoPinVideoForLayout();
@@ -8316,6 +8318,8 @@ function setupWhiteboardPin() {
 function pinWhiteboard(silent = false) {
     if (!silent && !rc.isPinSoundMuted) rc.sound('click');
     if (!wbIsOpen) toggleWhiteboard();
+    // Pinning ends focus mode: the pinned board and the strip must be visible
+    if (!rc.isApplyingFocusMode) rc.clearVideoFocusMode(false);
     // Switch pin: the currently pinned tile goes back to the grid
     if (rc.isVideoPinned && rc.pinnedVideoPlayerId) {
         if (typeof rc.restorePinnedVideoToGrid === 'function') rc.restorePinnedVideoToGrid();
@@ -10821,6 +10825,9 @@ function toggleParticipantGridVisibility(peerId) {
     const shouldHide = !locallyHiddenPeerIds.has(peerId);
 
     if (shouldHide) {
+        // Hidden first, so leaving focus mode doesn't bring this peer back as the speaker
+        locallyHiddenPeerIds.add(peerId);
+
         const focusedTile = Array.from(videoMediaContainer.querySelectorAll('.Camera[focus-mode]')).find(
             (camera) => camera.dataset.peerId === peerId
         );
@@ -10830,8 +10837,6 @@ function toggleParticipantGridVisibility(peerId) {
         if (pinnedVideo?.getAttribute('name') === peerId) {
             rc.getId(`${pinnedVideo.id}__pin`)?.click();
         }
-
-        locallyHiddenPeerIds.add(peerId);
     } else {
         locallyHiddenPeerIds.delete(peerId);
     }
@@ -12727,7 +12732,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.59',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.60',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

@@ -257,6 +257,137 @@ describe('Participant view on mobile', () => {
         assert.ok(!grid.classList.contains('pinned-strip'));
     });
 
+    describe('focus mode in speaker views', () => {
+        function setupFocus() {
+            const tile = (id) =>
+                `<div class="Camera" id="${id}__video" data-peer-id="${id}"><video id="${id}" name="${id}"></video>` +
+                `<button id="${id}__pin"></button><button id="${id}__hideALL" class="focusMode"></button></div>`;
+            const dom = new JSDOM(
+                `<div id="videoPinMediaContainer"></div><div id="videoMediaContainer">${tile('a')}${tile('b')}</div>`,
+                { runScripts: 'outside-only' }
+            );
+            const { window } = dom;
+            window.eval(`
+                var isHideMeActive = false;
+                var isHideALLVideosActive = false;
+                var isBroadcastingEnabled = false;
+                var isPresenter = false;
+                var customRatio = false;
+                var ratio = 0.5625;
+                var participantViewMode = { value: 'speaker-top' };
+                var pinVideoPosition = { value: 'speaker-top' };
+                var views = [];
+                var setColor = (el, color) => (el.style.color = color);
+                var handleAspectRatio = () => resizeVideoMedia();
+                var setParticipantViewMode = (mode) => views.push(mode);
+                var applyParticipantGridVisibility = () => {
+                    const focused = isHideALLVideosActive ? document.querySelector('#videoMediaContainer > [focus-mode]') : null;
+                    for (const tile of videoMediaContainer.children) {
+                        tile.style.display = focused && tile !== focused ? 'none' : 'block';
+                    }
+                };
+                ${extractFunction(gridSource, 'resizeVideoMedia')}
+                ${extractFunction(gridSource, 'layoutPinnedStrip')}
+                ${extractFunction(gridSource, 'layoutScreenStage')}
+                ${extractFunction(gridSource, 'getVisibleCameraElements')}
+                ${extractFunction(gridSource, 'resetZoom')}
+                ${extractFunction(gridSource, 'Area')}
+                ${extractFunction(gridSource, 'setWidth')}
+                var rc = {
+                    isVideoPinned: false,
+                    videoMediaContainer: document.getElementById('videoMediaContainer'),
+                    videoPinMediaContainer: document.getElementById('videoPinMediaContainer'),
+                    getId: (id) => document.getElementById(id),
+                    sound() {},
+                    userLog() {},
+                    toggleVideoPin() {},
+                    scheduleParticipantViewRestore() {},
+                    removeVideoPinMediaContainer() {
+                        this.isVideoPinned = false;
+                        this.pinnedVideoPlayerId = null;
+                        this.restorePinnedVideoToGrid = null;
+                    },
+                    ${extractMethod(clientSource, 'handlePN')},
+                    ${extractMethod(clientSource, 'toggleFocusMode')},
+                    ${extractMethod(clientSource, 'clearVideoFocusMode')},
+                    ${extractMethod(clientSource, 'runFocusPinChange')},
+                    ${extractMethod(clientSource, 'leavePinnedViewForFocus')},
+                    ${extractMethod(clientSource, 'restorePinnedViewAfterFocus')},
+                };
+                rc.handlePN('a', 'a__pin', 'a__video');
+                rc.handlePN('b', 'b__pin', 'b__video');
+                window.api = { rc, views, isFocused: () => isHideALLVideosActive };
+            `);
+            const $ = (id) => window.document.getElementById(id);
+            $('a__pin').click();
+            assert.equal($('a__video').parentElement.id, 'videoPinMediaContainer');
+            return { api: window.api, $ };
+        }
+
+        it('shows only the focused thumbnail, full size, and brings the same speaker view back', () => {
+            const { api, $ } = setupFocus();
+
+            api.rc.toggleFocusMode('b__video');
+            assert.ok(api.isFocused());
+            assert.equal(api.rc.isVideoPinned, false, 'the speaker layout is left while focused');
+            assert.equal($('a__video').parentElement.id, 'videoMediaContainer');
+            assert.equal($('a__video').style.display, 'none');
+            assert.equal($('b__video').style.width, '100%');
+            assert.equal($('b__video').style.height, '100%');
+            assert.ok(!$('videoMediaContainer').classList.contains('pinned-strip'));
+            assert.equal($('b__hideALL').style.color, 'lime');
+            assert.deepEqual([...api.views], [], 'the grid view is not saved');
+
+            api.rc.toggleFocusMode('b__video');
+            assert.ok(!api.isFocused());
+            assert.equal(api.rc.pinnedVideoPlayerId, 'a', 'the same speaker is pinned again');
+            assert.equal($('a__video').parentElement.id, 'videoPinMediaContainer');
+            assert.equal($('b__video').style.display, 'block');
+            assert.ok(!$('b__video').hasAttribute('focus-mode'));
+            assert.equal($('b__hideALL').style.color, 'white');
+        });
+
+        it('focuses the pinned speaker too, without leaving an empty strip or a stuck focus', () => {
+            const { api, $ } = setupFocus();
+
+            api.rc.toggleFocusMode('a__video');
+            assert.equal($('a__video').parentElement.id, 'videoMediaContainer');
+            assert.ok($('a__video').hasAttribute('focus-mode'));
+            assert.equal($('b__video').style.display, 'none');
+
+            api.rc.clearVideoFocusMode();
+            assert.ok(!api.isFocused());
+            assert.equal(api.rc.pinnedVideoPlayerId, 'a');
+        });
+
+        it('ends focus mode without restoring the old speaker when a new layout or pin is chosen', () => {
+            const { api, $ } = setupFocus();
+
+            api.rc.toggleFocusMode('b__video');
+            $('b__pin').click();
+            assert.ok(!api.isFocused());
+            assert.equal(api.rc.pinnedVideoPlayerId, 'b');
+            assert.equal($('a__video').parentElement.id, 'videoMediaContainer');
+            assert.equal($('a__video').style.display, 'block');
+
+            api.rc.toggleFocusMode('a__video');
+            api.rc.clearVideoFocusMode(false);
+            assert.ok(!api.isFocused());
+            assert.equal(api.rc.isVideoPinned, false, 'the caller applies its own view');
+        });
+
+        it('resets a focus whose tile is gone instead of keeping every tile hidden', () => {
+            const { api, $ } = setupFocus();
+
+            api.rc.toggleFocusMode('b__video');
+            $('b__video').remove();
+            api.rc.clearVideoFocusMode();
+            assert.ok(!api.isFocused());
+            assert.equal($('a__video').style.display, 'block');
+            assert.equal(api.rc.pinnedVideoPlayerId, 'a');
+        });
+    });
+
     it('switches the dominant speaker without playing the pin/unpin click sounds', () => {
         const dom = new JSDOM('<button id="a__pin"></button><button id="b__pin"></button>');
         const { document } = dom.window;
