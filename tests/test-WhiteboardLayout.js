@@ -185,10 +185,17 @@ describe('whiteboard layout', () => {
             const context = {
                 sizes: 0,
                 pins: [],
+                restores: 0,
                 wbIsOpen: false,
                 wbIsPinned: false,
                 isMobileDevice,
-                rc: { sound() {} },
+                rc: {
+                    isApplyingParticipantViewMode: false,
+                    sound() {},
+                    scheduleParticipantViewRestore() {
+                        context.restores++;
+                    },
+                },
                 whiteboard: { classList: { toggle() {} } },
                 whiteboardCenter() {},
                 setupWhiteboardCanvasSize() {
@@ -199,7 +206,8 @@ describe('whiteboard layout', () => {
                     context.wbIsPinned = true;
                 },
                 unpinWhiteboard() {
-                    context.pins.push('unpin');
+                    // A manual unpin falls back to grid; closing the board must not
+                    context.pins.push(context.rc.isApplyingParticipantViewMode ? 'unpin' : 'unpin-to-grid');
                     context.wbIsPinned = false;
                 },
             };
@@ -215,6 +223,13 @@ describe('whiteboard layout', () => {
         it('opens pinned on desktop and unpins on close, floating on mobile', () => {
             assert.deepEqual(toggle(false).pins, ['pin-silent', 'unpin']);
             assert.deepEqual(toggle(true).pins, []);
+        });
+
+        it('brings the selected participant view back on close instead of switching to grid', () => {
+            const context = toggle(false);
+            assert.equal(context.restores, 1);
+            assert.equal(context.rc.isApplyingParticipantViewMode, false, 'the guard flag is released');
+            assert.equal(toggle(true).restores, 0);
         });
 
         function resize(isViewportCustom, pinnedHost = null) {

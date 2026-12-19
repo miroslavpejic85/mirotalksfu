@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.60
+ * @version 2.9.61
  *
  */
 
@@ -8191,8 +8191,17 @@ function setupQuickDeviceSwitchDropdowns() {
 
 function toggleWhiteboard() {
     if (!wbIsOpen) rc.sound('open');
-    // A pinned board leaves the video layout before closing
-    if (wbIsOpen && wbIsPinned) unpinWhiteboard();
+    // A pinned board leaves the video layout before closing. Closing is not a layout choice:
+    // don't fall back to grid, bring the selected participant view back instead
+    if (wbIsOpen && wbIsPinned) {
+        rc.isApplyingParticipantViewMode = true;
+        try {
+            unpinWhiteboard();
+        } finally {
+            rc.isApplyingParticipantViewMode = false;
+        }
+        rc.scheduleParticipantViewRestore();
+    }
     whiteboardCenter();
     whiteboard.classList.toggle('show');
     wbIsOpen = !wbIsOpen;
@@ -12732,7 +12741,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.60',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.61',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

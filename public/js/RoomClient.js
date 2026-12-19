@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.60
+ * @version 2.9.61
  *
  */
 
@@ -4766,6 +4766,7 @@ class RoomClient {
         if (type === mediaType.video || type === mediaType.screen) {
             if (this.isVideoPinned && this.pinnedVideoPlayerId == producer_id) {
                 this.removeVideoPinMediaContainer();
+                this.scheduleParticipantViewRestore();
                 console.log('Remove pin container due the Producer close', {
                     producer_id: producer_id,
                     producer_type: type,
@@ -7678,7 +7679,13 @@ class RoomClient {
         if (this.isVideoPinned && this.pinnedVideoPlayerId) {
             const pinnedButton = this.getId(`${this.pinnedVideoPlayerId}__pin`);
             if (!pinnedButton) return false;
-            pinnedButton.click();
+            // Programmatic unpin: the screen takes the stage, the selected participant view must not become grid
+            this.isApplyingParticipantViewMode = true;
+            try {
+                pinnedButton.click();
+            } finally {
+                this.isApplyingParticipantViewMode = false;
+            }
             if (this.isVideoPinned) return false;
         }
 
@@ -13605,6 +13612,7 @@ class RoomClient {
             //alert(this.isVideoPinned + ' - ' + this.pinnedVideoPlayerId);
             if (this.isVideoPinned && this.pinnedVideoPlayerId == '__videoShare') {
                 this.removeVideoPinMediaContainer();
+                this.scheduleParticipantViewRestore();
                 console.log('Remove pin container due the Video player close');
             }
             handleAspectRatio();
