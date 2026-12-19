@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.68
+ * @version 2.9.69
  *
  */
 
@@ -7916,13 +7916,22 @@ class RoomClient {
         const positionDropdown = () => {
             const gap = 2;
             const viewportMargin = 8;
+            // Use the whole viewport height; the menu only scrolls when it is taller than the window.
+            dropdownContent.style.maxHeight = Math.max(0, window.innerHeight - viewportMargin * 2) + 'px';
             const buttonRect = dropdownBtn.getBoundingClientRect();
             const menuRect = dropdownContent.getBoundingClientRect();
-            const spaceBelow = window.innerHeight - buttonRect.bottom - viewportMargin;
-            const top =
-                spaceBelow >= menuRect.height
-                    ? buttonRect.bottom + gap
-                    : Math.max(viewportMargin, buttonRect.top - menuRect.height - gap);
+            const spaceBelow = window.innerHeight - buttonRect.bottom - gap - viewportMargin;
+            const spaceAbove = buttonRect.top - gap - viewportMargin;
+            let top;
+            if (menuRect.height <= spaceBelow) {
+                top = buttonRect.bottom + gap;
+            } else if (menuRect.height <= spaceAbove) {
+                top = buttonRect.top - menuRect.height - gap;
+            } else {
+                // Fits neither side: shift it up just enough to keep the whole menu on screen.
+                top = window.innerHeight - viewportMargin - menuRect.height;
+            }
+            top = Math.max(viewportMargin, top);
             const left = Math.min(
                 Math.max(viewportMargin, buttonRect.right - menuRect.width),
                 window.innerWidth - menuRect.width - viewportMargin
