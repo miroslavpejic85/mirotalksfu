@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.61
+ * @version 2.9.62
  *
  */
 
@@ -7501,7 +7501,7 @@ class RoomClient {
         if (this.isDocumentOnFullScreen) return;
         const element = elem ? elem : document.documentElement;
         const fullScreen = this.isFullScreen();
-        fullScreen ? this.goOutFullscreen(element) : this.goInFullscreen(element);
+        fullScreen ? this.goOutFullscreen() : this.goInFullscreen(element);
         if (elem) this.isVideoOnFullScreen = !fullScreen;
     }
 
@@ -7524,11 +7524,12 @@ class RoomClient {
         else this.userLog('warning', 'Full screen mode not supported by this browser on this device', 'top-end');
     }
 
-    goOutFullscreen(element) {
-        if (element.exitFullscreen) element.exitFullscreen();
-        else if (element.mozCancelFullScreen) element.mozCancelFullScreen();
-        else if (element.webkitExitFullscreen) element.webkitExitFullscreen();
-        else if (element.msExitFullscreen) element.msExitFullscreen();
+    goOutFullscreen() {
+        // exitFullscreen lives on document, not on the fullscreen element
+        if (document.exitFullscreen) document.exitFullscreen();
+        else if (document.mozCancelFullScreen) document.mozCancelFullScreen();
+        else if (document.webkitExitFullscreen) document.webkitExitFullscreen();
+        else if (document.msExitFullscreen) document.msExitFullscreen();
     }
 
     handleFS(elemId, fsId) {
@@ -7956,6 +7957,10 @@ class RoomClient {
             document.querySelectorAll('.navbar-dropdown-content.show').forEach((el) => {
                 if (el !== dropdownContent) el.classList.remove('show');
             });
+            // Only the fullscreen element's subtree is rendered, so host the menu there while a tile is fullscreen.
+            const fsEl = document.fullscreenElement || document.webkitFullscreenElement;
+            const host = fsEl && !(fsEl instanceof HTMLMediaElement) ? fsEl : document.body;
+            if (dropdownContent.parentElement !== host) host.appendChild(dropdownContent);
             this.refreshDropdownActiveItems(dropdownContent);
             dropdownContent.classList.add('show');
             positionDropdown();
@@ -13372,7 +13377,7 @@ class RoomClient {
             const maximize = () => this.toggleShareMediaMaximize(d, fsBtn, true);
             if (d.classList.contains('share-media-maximized')) return this.toggleShareMediaMaximize(d, fsBtn, false);
             if (!this.isVideoFullScreenSupported) return maximize();
-            if (this.isFullScreen()) return this.goOutFullscreen(video);
+            if (this.isFullScreen()) return this.goOutFullscreen();
             try {
                 const request = this.goInFullscreen(video);
                 if (request && typeof request.catch === 'function') request.catch(maximize);
