@@ -53,6 +53,7 @@ class LocalStorage {
             sounds: true, // room notify sounds
             show_camera_off_participants: true, // show participants with the camera off in the grid
             keep_buttons_visible: true, // Keep buttons always visible
+            keep_video_buttons_visible: false, // Keep the video header buttons always visible (default: only on tile hover)
             chat_pin: true, // Auto pin chat on open
             keyboard_shortcuts: false, // keyboard shortcuts
             host_only_recording: false, // presenter

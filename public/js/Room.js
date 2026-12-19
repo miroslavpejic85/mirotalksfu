@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.58
+ * @version 2.9.59
  *
  */
 
@@ -737,6 +737,7 @@ async function initClient() {
         setTippy('switchShowCameraOffParticipants', 'Show participants with the camera off in the grid', 'right');
         setTippy('switchShare', "Show 'Share Room' popup on join", 'right');
         setTippy('switchKeepButtonsVisible', 'Keep buttons always visible', 'right');
+        setTippy('switchKeepVideoButtonsVisible', 'Keep video buttons always visible', 'right');
         setTippy('switchKeepAwake', 'Prevent sleep while the meeting is visible, even with the camera on', 'right');
         setTippy('switchChatPin', 'Auto pin chat when opened', 'right');
         setTippy('copyRoomUrlBtn', 'Share room link', 'left');
@@ -5103,6 +5104,20 @@ function handleSelects() {
         switchKeepButtonsVisible.dispatchEvent(new Event('change'));
     };
 
+    switchKeepVideoButtonsVisible.onchange = (e) => {
+        const keep = e.currentTarget.checked;
+        localStorageSettings.keep_video_buttons_visible = keep;
+        lS.setSettings(localStorageSettings);
+        document.body.classList.toggle('keep-video-buttons-visible', keep);
+        userLog(
+            keep ? 'success' : 'info',
+            `Video buttons always visible ${keep ? 'enabled' : 'disabled'}`,
+            'top-end',
+            1800
+        );
+        e.target.blur();
+    };
+
     // Wake Lock for mobile/tablet
     if (!isDesktopDevice && isWakeLockSupported()) {
         switchKeepAwake.onchange = async (e) => {
@@ -6106,6 +6121,8 @@ function loadSettingsFromLocalStorage() {
     switchShowCameraOffParticipants.checked = showCameraOffParticipants;
     switchShare.checked = notify;
     switchKeepButtonsVisible.checked = isKeepButtonsVisible;
+    switchKeepVideoButtonsVisible.checked = localStorageSettings.keep_video_buttons_visible === true;
+    document.body.classList.toggle('keep-video-buttons-visible', switchKeepVideoButtonsVisible.checked);
     syncKeepControlsVisibleButton();
     switchChatPin.checked = isChatPinEnabled;
     switchShortcuts.checked = isShortcutsEnabled;
@@ -12710,7 +12727,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.58',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.59',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
