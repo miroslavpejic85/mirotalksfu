@@ -194,9 +194,24 @@
     margin: 10px;
     width: auto;
     height: 25px;
+    /* Long names: one line, truncated with an ellipsis so they never cover the video (like Meet/Zoom) */
+    max-width: calc(100% - 40px);
+    overflow: hidden;
+    white-space: nowrap;
     border-radius: 10px;
     background: var(--body-bg);
     transition: bottom 0.2s ease;
+}
+
+.username > * {
+    flex-shrink: 0;
+}
+
+.username > .username-text {
+    flex-shrink: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
 /* Native video controls (Settings > Video Controls) show on hover: lift the name above them */

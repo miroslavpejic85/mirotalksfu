@@ -15393,7 +15393,10 @@ class RoomClient {
     setPeerNameWithPresenter(nameEl, is_presenter, displayName, is_whip = false) {
         nameEl.textContent = '';
         if (is_presenter) nameEl.appendChild(this.createPresenterNameBadge());
-        nameEl.appendChild(document.createTextNode(displayName));
+        const nameText = document.createElement('span');
+        nameText.className = 'username-text';
+        nameText.textContent = displayName;
+        nameEl.appendChild(nameText);
         if (is_whip) nameEl.appendChild(this.createWhipNameBadge());
     }
 
