@@ -196,6 +196,12 @@
     height: 25px;
     border-radius: 10px;
     background: var(--body-bg);
+    transition: bottom 0.2s ease;
+}
+
+/* Native video controls (Settings > Video Controls) show on hover: lift the name above them */
+.Camera:hover > video[controls] ~ .username {
+    bottom: 40px;
 }
 
 .rec-indicator {
@@ -702,6 +708,11 @@ video:fullscreen {
     -webkit-transform: translate(-50%, -50%) rotateY(180deg) !important;
     -moz-transform: translate(-50%, -50%) rotateY(180deg) !important;
     transform: translate(-50%, -50%) rotateY(180deg) !important;
+}
+
+/* Keep the native video controls readable when the video is mirrored (Chromium/Safari) */
+video.mirror::-webkit-media-controls {
+    transform: scaleX(-1);
 }
 
 .blur {
