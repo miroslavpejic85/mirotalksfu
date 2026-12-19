@@ -202,10 +202,13 @@ describe('Participant view on mobile', () => {
         assert.equal(desktop.videoPinMediaContainer.style.top, stripSize);
         assert.equal(desktop.videoPinMediaContainer.style.height, `calc(100% - ${stripSize})`);
 
-        // Desktop side views keep the packed column
+        // Desktop side views use a bounded column, the pinned speaker takes the rest
+        const column = 'clamp(var(--pinned-column-min, 200px), 20%, var(--pinned-column-max, 320px))';
         desktop.toggleVideoPin('speaker-left');
-        assert.equal(desktop.videoPinMediaContainer.style.width, '75%');
-        assert.equal(desktop.videoMediaContainer.style.width, '25%');
+        assert.equal(desktop.videoPinMediaContainer.style.width, `calc(100% - ${column})`);
+        assert.equal(desktop.videoMediaContainer.style.width, column);
+        desktop.toggleVideoPin('speaker-right');
+        assert.equal(desktop.videoPinMediaContainer.style.left, column);
     });
 
     it('lays out the tiles next to the pinned speaker as one scrollable row', () => {

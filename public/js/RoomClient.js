@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.67
+ * @version 2.9.68
  *
  */
 
@@ -7707,8 +7707,9 @@ class RoomClient {
         }
         const pinnedPanelWidth = this.getPinnedSidePanelWidth();
         const contentWidth = 100 - pinnedPanelWidth;
-        const speakerWidth = contentWidth * 0.75;
-        const thumbnailWidth = contentWidth * 0.25;
+        // Speaker left/right: bounded column, so wide screens give the extra width to the pinned video
+        const thumbnailWidth = `clamp(var(--pinned-column-min, 200px), ${contentWidth * 0.2}%, var(--pinned-column-max, 320px))`;
+        const speakerWidth = `calc(${contentWidth}% - ${thumbnailWidth})`;
         // Fixed-size thumbnail strip: consistent tiles for any participant count on all devices,
         // growing by the buttons bar reserve when the strip touches the bottom of the screen
         const stripSize = 'var(--pinned-strip-size, 20vh)';
@@ -7737,8 +7738,8 @@ class RoomClient {
                 break;
             case 'speaker-left':
             case 'vertical':
-                this.videoPinMediaContainer.style.width = speakerWidth + '%';
-                this.videoMediaContainer.style.width = thumbnailWidth + '%';
+                this.videoPinMediaContainer.style.width = speakerWidth;
+                this.videoMediaContainer.style.width = thumbnailWidth;
                 this.videoMediaContainer.style.right = pinnedPanelWidth + '%';
                 break;
             case 'speaker-top':
@@ -7749,9 +7750,9 @@ class RoomClient {
                 this.videoPinMediaContainer.classList.add('no-bar-reserve');
                 break;
             case 'speaker-right':
-                this.videoPinMediaContainer.style.left = thumbnailWidth + '%';
-                this.videoPinMediaContainer.style.width = speakerWidth + '%';
-                this.videoMediaContainer.style.width = thumbnailWidth + '%';
+                this.videoPinMediaContainer.style.left = thumbnailWidth;
+                this.videoPinMediaContainer.style.width = speakerWidth;
+                this.videoMediaContainer.style.width = thumbnailWidth;
                 break;
             case 'speaker-1:1':
             case 'livestream':
