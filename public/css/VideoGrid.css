@@ -1031,6 +1031,19 @@ input[type='range'] {
     cursor: crosshair;
 }
 
+/* Frame around the annotatable video area while a drawing tool is active (UI only, never in the stream) */
+.video-drawing-active::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    z-index: 10;
+    box-sizing: border-box;
+    border: 2px solid #38bdf8;
+    border-radius: inherit;
+    box-shadow: inset 0 0 0 1px rgba(0, 0, 0, 0.35);
+    pointer-events: none;
+}
+
 /* Ensure the upper-canvas (Fabric.js event layer) inherits pointer-events */
 .video-drawing-active .upper-canvas {
     pointer-events: auto !important;
@@ -1062,7 +1075,7 @@ input[type='range'] {
 }
 
 .videoMenuBar button.video-drawing-tool-active {
-    color: #4caf50 !important;
+    color: lime !important;
 }
 
 .video-drawing-toolbar {
