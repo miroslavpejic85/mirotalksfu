@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.62
+ * @version 2.9.63
  *
  */
 
@@ -4559,15 +4559,7 @@ class RoomClient {
                 d.appendChild(i);
                 d.appendChild(p);
 
-                const hideVideoMenu = () => {
-                    if (vb && !vb.classList.contains('hidden')) {
-                        hide(vb);
-                        setCamerasBorderNone();
-                    }
-                };
-
                 d.appendChild(vb);
-                if (!this.isMobileDevice) d.addEventListener('mouseleave', hideVideoMenu);
                 vb.addEventListener('click', (e) => e.stopPropagation());
 
                 this.videoMediaContainer.appendChild(d);
@@ -5880,15 +5872,7 @@ class RoomClient {
         d.appendChild(h);
         d.appendChild(pm);
 
-        const hideVideoMenu = () => {
-            if (vb && !vb.classList.contains('hidden')) {
-                hide(vb);
-                setCamerasBorderNone();
-            }
-        };
-
         d.appendChild(vb);
-        if (!this.isMobileDevice) d.addEventListener('mouseleave', hideVideoMenu);
         vb.addEventListener('click', (e) => e.stopPropagation());
 
         this.videoMediaContainer.appendChild(d);
@@ -8014,30 +7998,66 @@ class RoomClient {
     handleVB(videoId, videoBarId) {
         const videoPlayer = this.getId(videoId);
         const videoBar = this.getId(videoBarId);
+        if (!videoPlayer || !videoBar) return;
 
-        if (videoPlayer && videoBar) {
-            const eventType = this.isDesktopDevice ? 'mouseenter' : 'click';
-            videoPlayer.addEventListener(eventType, async () => {
-                hideVideoMenuBar(videoBarId);
-                setCamerasBorderNone();
-                if (videoBar.classList.contains('hidden')) {
-                    show(videoBar);
-                    animateCSS(videoBar, 'fadeInDown');
-                    if (participantsCount > 1) {
-                        videoPlayer.style.setProperty('border', 'var(--videoBar-active)', 'important');
-                    }
-                } else {
-                    setCamerasBorderNone();
-                    hide(videoBar);
-                }
-            });
+        // The ⋮ menu is portaled to <body>, so entering it leaves the tile: keep the bar up while the pointer is in it
+        const menus = [...videoBar.querySelectorAll('.navbar-dropdown > button')]
+            .map((btn) => btn._dropdownContent)
+            .filter(Boolean);
+        const isKeptVisible = () => document.body.classList.contains('keep-video-buttons-visible');
+        const isInside = (node) => !!node && (videoPlayer.contains(node) || menus.some((menu) => menu.contains(node)));
 
-            if (this.isDesktopDevice) {
-                videoPlayer.addEventListener('mouseleave', () => {
-                    setCamerasBorderNone();
-                    hideVideoMenuBar('ALL');
-                });
+        let hideTimer = null;
+        const cancelHide = () => {
+            clearTimeout(hideTimer);
+            hideTimer = null;
+        };
+
+        const showBar = () => {
+            cancelHide();
+            hideVideoMenuBar(videoBarId);
+            setCamerasBorderNone();
+            if (participantsCount > 1) {
+                videoPlayer.style.setProperty('border', 'var(--videoBar-active)', 'important');
             }
+            if (!videoBar.classList.contains('hidden')) return;
+            show(videoBar);
+            // A kept-visible bar is already on screen, replaying the entrance would only flicker
+            if (!isKeptVisible()) animateCSS(videoBar, 'fadeInDown');
+        };
+
+        const hideBar = () => {
+            cancelHide();
+            menus.forEach((menu) => menu.classList.remove('show'));
+            setCamerasBorderNone();
+            hideVideoMenuBar('ALL');
+        };
+
+        const onLeave = (e) => {
+            if (isInside(e.relatedTarget)) return;
+            cancelHide();
+            // Short grace period to cross the gap between the ⋮ button and its open menu
+            if (menus.some((menu) => menu.classList.contains('show'))) {
+                hideTimer = setTimeout(hideBar, 200);
+            } else {
+                hideBar();
+            }
+        };
+
+        if (this.isDesktopDevice) {
+            videoPlayer.addEventListener('mouseenter', showBar);
+        } else {
+            videoPlayer.addEventListener('click', () => {
+                videoBar.classList.contains('hidden') || isKeptVisible() ? showBar() : hideBar();
+            });
+        }
+
+        if (!this.isMobileDevice) {
+            videoPlayer.addEventListener('mouseleave', onLeave);
+            menus.forEach((menu) => {
+                menu.addEventListener('mouseenter', cancelHide);
+                menu.addEventListener('mouseleave', onLeave);
+            });
         }
     }
 

@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.62
+ * @version 2.9.63
  *
  */
 
@@ -5094,6 +5094,8 @@ function handleSelects() {
         isButtonsBarOver = isKeepButtonsVisible = e.currentTarget.checked;
         localStorageSettings.keep_buttons_visible = isButtonsBarOver;
         lS.setSettings(localStorageSettings);
+        // Don't wait for the next auto-hide check: a hidden bar would otherwise stay hidden for up to 10s
+        if (isButtonsBarOver) setButtonsBarVisible(true);
         syncKeepControlsVisibleButton();
         syncButtonsBarReserve();
         const status = isButtonsBarOver ? 'enabled' : 'disabled';
@@ -6852,25 +6854,21 @@ function showButtons() {
         (isMobileDevice && rc.isMySettingsOpen)
     )
         return;
-    bottomButtons.style.display = 'flex';
-    toggleClassElements('username', 'flex');
-    toggleVideoEffectsBadges(true);
-    isButtonsVisible = true;
+    setButtonsBarVisible(true);
+}
+
+function setButtonsBarVisible(visible) {
+    bottomButtons.style.display = visible ? 'flex' : 'none';
+    toggleClassElements('username', visible ? 'flex' : 'none');
+    toggleVideoEffectsBadges(visible);
+    isButtonsVisible = visible;
 }
 
 function checkButtonsBar() {
     if (localStorageSettings.keep_buttons_visible) {
-        bottomButtons.style.display = 'flex';
-        toggleClassElements('username', 'flex');
-        toggleVideoEffectsBadges(true);
-        isButtonsVisible = true;
-    } else {
-        if (!isButtonsBarOver) {
-            bottomButtons.style.display = 'none';
-            toggleClassElements('username', 'none');
-            toggleVideoEffectsBadges(false);
-            isButtonsVisible = false;
-        }
+        setButtonsBarVisible(true);
+    } else if (!isButtonsBarOver) {
+        setButtonsBarVisible(false);
     }
     setTimeout(() => {
         checkButtonsBar();
@@ -6911,6 +6909,8 @@ function hideVideoMenuBar(videoBarId) {
     for (let i = 0; i < videoMenuBar.length; i++) {
         const menuBar = videoMenuBar[i];
         if (menuBar.id != videoBarId) {
+            // Drop an unfinished entrance so it doesn't replay when the bar is shown again (or kept visible)
+            menuBar.classList.remove('animate__animated', 'animate__fadeInDown');
             hide(menuBar);
         }
     }
@@ -12741,7 +12741,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.62',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.63',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
