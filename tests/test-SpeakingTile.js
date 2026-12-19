@@ -144,3 +144,32 @@ describe('Speaking participant in the participants list', () => {
         assert.ok(audioIcon().classList.contains('speaking'));
     });
 });
+
+describe('Speaking avatar ring', () => {
+    let dom;
+    let rc;
+
+    beforeEach(() => {
+        dom = new JSDOM(`<img id="bob__img" />`, { runScripts: 'outside-only' });
+        dom.window.eval(`
+            window.Client = class {
+                ${extractMethod('applyBoxShadowEffect(element, boxShadow, holdMs = 600)')}
+            };
+        `);
+        rc = new dom.window.Client();
+    });
+
+    afterEach(() => dom.window.close());
+
+    it('keeps the ring steady while volume updates keep arriving, then clears it once', async () => {
+        const img = dom.window.document.getElementById('bob__img');
+        rc.applyBoxShadowEffect(img, '0 0 0 3px red', 60);
+        const ring = img.style.boxShadow;
+        await sleep(40);
+        rc.applyBoxShadowEffect(img, '0 0 0 3px red', 60);
+        await sleep(40);
+        assert.equal(img.style.boxShadow, ring, 'an earlier update does not drop the ring mid-speech');
+        await sleep(40);
+        assert.equal(img.style.boxShadow, 'none');
+    });
+});

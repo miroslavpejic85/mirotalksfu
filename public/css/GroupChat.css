@@ -285,7 +285,7 @@
     border-radius: 50%;
 }
 
-/* Active speaker: same palette as the speaking tile ring (VideoGrid.css) */
+/* Active speaker: same color as the speaking tile ring (VideoGrid.css) */
 .people-list .chat-list > li > img {
     transition: box-shadow 0.18s ease;
 }
@@ -316,7 +316,7 @@
     width: 0.14em;
     height: 100%;
     border-radius: 1px;
-    background: linear-gradient(to top, var(--speaking-accent), #5b8cff);
+    background: var(--speaking-accent);
     transform-origin: bottom;
     animation: participant-speaking-bar 0.9s ease-in-out infinite;
 }

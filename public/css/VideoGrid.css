@@ -105,11 +105,11 @@
     font-size: 1.5rem !important;
 }
 
-/* Speaking indicator (handleSpeakingTile in RoomClient.js): a thin gradient ring drawn inside the tile edge, so it is
-   never clipped. Calm by design: no glow, fades in fast and out slowly so it does not flicker between words. */
+/* Speaking indicator (handleSpeakingTile in RoomClient.js): a thin ring drawn inside the tile edge, so it is never
+   clipped. Calm by design: one color used by every speaking cue (ring, avatar, mic level, participants list), no glow,
+   fades in fast and out slowly so it does not flicker between words. */
 :root {
     --speaking-accent: #3fd8a4;
-    --speaking-gradient: linear-gradient(135deg, #5b8cff 0%, var(--speaking-accent) 50%, #a77bff 100%);
 }
 
 .Camera[data-peer-id]::after,
@@ -121,7 +121,7 @@
     z-index: 2; /* Above video and name, below the menu dropdowns */
     padding: 2px; /* ring width */
     border-radius: inherit;
-    background: var(--speaking-gradient);
+    background: var(--speaking-accent);
     /* Keep only the padding area of the gradient: a ring with rounded corners */
     -webkit-mask:
         linear-gradient(#000 0 0) content-box,
@@ -136,7 +136,7 @@
 }
 
 [data-peer-id].speaking::after {
-    opacity: 0.9;
+    opacity: 0.8;
     transition-duration: 0.2s;
 }
 

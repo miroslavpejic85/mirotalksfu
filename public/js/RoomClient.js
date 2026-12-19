@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.65
+ * @version 2.9.66
  *
  */
 
@@ -14695,18 +14695,13 @@ class RoomClient {
     // HANDLE AUDIO VOLUME
     // ####################################################
 
-    getAudioVolumeColor(volume) {
-        if (volume >= 80) return 'red';
-        if (volume >= 50) return 'orange';
-        return 'lime';
-    }
-
     handleAudioVolume(data) {
         //console.log('Active speaker', data);
 
         const { peer_id, peer_name, audioVolume } = data;
         const audioVolumeTmp = audioVolume * 10; //10-100
-        const audioColorTmp = this.getAudioVolumeColor(audioVolumeTmp);
+        // One calm color for every speaking cue: loudness only changes the bar height, never the color
+        const speakingColor = 'var(--speaking-accent)';
 
         this.markSpeaking(peer_id);
         if (isSpeakingHighlightEnabled) this.handleSpeakingTile(peer_id);
@@ -14715,11 +14710,12 @@ class RoomClient {
         if (!isPitchBarEnabled) {
             const peerVideo = this.getName(peer_id);
             const peerAvatarImg = this.getId(peer_id + '__img');
+            const ring = `0 0 0 3px ${speakingColor}`;
             if (peerAvatarImg) {
-                this.applyBoxShadowEffect(peerAvatarImg, audioColorTmp, 200);
+                this.applyBoxShadowEffect(peerAvatarImg, ring);
             }
             if (peerVideo && peerVideo.classList.contains('videoCircle')) {
-                this.applyBoxShadowEffect(peerVideo, audioColorTmp, 200);
+                this.applyBoxShadowEffect(peerVideo, ring);
             }
             return;
         }
@@ -14727,10 +14723,10 @@ class RoomClient {
         const consumerAudioBtn = this.getId(peer_id + '__audio');
         const pbProducer = this.getId(peer_id + '_pitchBar');
         const pbConsumer = this.getId(peer_id + '__pitchBar');
-        if (producerAudioBtn) producerAudioBtn.style.color = audioColorTmp;
-        if (consumerAudioBtn) consumerAudioBtn.style.color = audioColorTmp;
-        if (pbProducer) pbProducer.style.backgroundColor = audioColorTmp;
-        if (pbConsumer) pbConsumer.style.backgroundColor = audioColorTmp;
+        if (producerAudioBtn) producerAudioBtn.style.color = speakingColor;
+        if (consumerAudioBtn) consumerAudioBtn.style.color = speakingColor;
+        if (pbProducer) pbProducer.style.backgroundColor = speakingColor;
+        if (pbConsumer) pbConsumer.style.backgroundColor = speakingColor;
         if (pbProducer) pbProducer.style.height = audioVolumeTmp + '%';
         if (pbConsumer) pbConsumer.style.height = audioVolumeTmp + '%';
 
@@ -14827,13 +14823,19 @@ class RoomClient {
         this._speakingParticipantTimers?.forEach((_, peerId) => this.setParticipantSpeaking(peerId, true));
     }
 
-    applyBoxShadowEffect(element, color, delay = 200) {
-        if (element) {
-            element.style.boxShadow = `0 0 20px ${color}`;
+    // Held like the tile ring: volume updates keep it on, so it fades out once instead of flashing every update
+    applyBoxShadowEffect(element, boxShadow, holdMs = 600) {
+        if (!element) return;
+        if (!this._boxShadowTimers) this._boxShadowTimers = new WeakMap();
+        element.style.boxShadow = boxShadow;
+        clearTimeout(this._boxShadowTimers.get(element));
+        this._boxShadowTimers.set(
+            element,
             setTimeout(() => {
                 element.style.boxShadow = 'none';
-            }, delay);
-        }
+                this._boxShadowTimers.delete(element);
+            }, holdMs)
+        );
     }
 
     // ####################################################

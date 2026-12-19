@@ -48,7 +48,7 @@ class LocalStorage {
             screen_fps: 3, // default 1920x1080 15fps
             broadcasting: false, // default false (one to many a/v streaming)
             lobby: false, // default false
-            pitch_bar: true, // volume indicator
+            pitch_bar: false, // volume indicator (off: the speaking ring is enough and calmer)
             speaking_highlight: true, // border around the active speaker's tile
             sounds: true, // room notify sounds
             show_camera_off_participants: true, // show participants with the camera off in the grid
