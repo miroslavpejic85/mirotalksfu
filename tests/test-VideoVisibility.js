@@ -195,6 +195,21 @@ describe('Conference profile', () => {
         const older = resolveConferenceProfile(null, false);
         assert.equal(older.pauseHiddenVideo, true, 'older config.js files without the section get the defaults');
         assert.equal(older.videoResolution, 'hd');
+        assert.equal(older.opusStereo, true);
+        assert.equal(older.opusFec, true);
+        assert.equal(older.opusMaxAverageBitrate, 0);
+    });
+
+    it('resolves mic Opus options and drops out-of-range bitrates', () => {
+        const voice = resolveConferenceProfile(
+            { opusStereo: false, opusFec: false, opusMaxAverageBitrate: 64000 },
+            true
+        );
+        assert.equal(voice.opusStereo, false);
+        assert.equal(voice.opusFec, false);
+        assert.equal(voice.opusMaxAverageBitrate, 64000);
+        assert.equal(resolveConferenceProfile({ opusMaxAverageBitrate: 1000 }, false).opusMaxAverageBitrate, 0);
+        assert.equal(resolveConferenceProfile({ opusMaxAverageBitrate: 999999 }, false).opusMaxAverageBitrate, 0);
     });
 });
 

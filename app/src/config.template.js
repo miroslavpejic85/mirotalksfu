@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v2.9.92 - Configuration File
+ * MiroTalk SFU v2.9.93 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -196,6 +196,13 @@ module.exports = {
          * - dominantSpeakerFocus : Turn "Dominant speaker focus" on by default, the speaker views then follow
          *                          whoever talks (needs MEDIASOUP_ROUTER_ACTIVE_SPEAKER_OBSERVER_ENABLED=true)
          *
+         * Microphone audio (Opus):
+         * - opusStereo           : Send the mic in stereo. Mono suits voice best: it keeps Opus in its speech
+         *                          modes, where in-band FEC works (default true)
+         * - opusFec              : Opus in-band FEC, recovers lost audio packets on lossy networks (default true)
+         * - opusMaxAverageBitrate: Mic max bitrate in bps, 6000-510000 (0 = browser default, ~32k mono / ~64k stereo).
+         *                          FEC only works in speech modes, below ~64k mono or ~40k stereo
+         *
          * Per device (desktop / mobile):
          * - maxVisibleTiles      : Max other participants' cameras on screen, the pinned speaker included (your own
          *                          tile and screen shares don't count). The rest is collapsed and paused (0 = unlimited)
@@ -212,6 +219,9 @@ module.exports = {
             lockView: process.env.LAYOUT_LOCK_VIEW === 'true',
             dominantSpeakerFocus: process.env.LAYOUT_DOMINANT_SPEAKER_FOCUS === 'true',
             lockVideoQuality: process.env.LOCK_VIDEO_QUALITY === 'true',
+            opusStereo: process.env.OPUS_STEREO !== 'false',
+            opusFec: process.env.OPUS_FEC !== 'false',
+            opusMaxAverageBitrate: parseInt(process.env.OPUS_MAX_AVERAGE_BITRATE) || 0,
             desktop: {
                 maxVisibleTiles: parseInt(process.env.DESKTOP_MAX_VISIBLE_TILES) || 0,
                 videoResolution: process.env.DESKTOP_VIDEO_RESOLUTION || 'hd',

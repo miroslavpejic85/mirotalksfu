@@ -11,6 +11,9 @@ const CONFERENCE_DEFAULTS = {
     lockView: false,
     dominantSpeakerFocus: false,
     lockVideoQuality: false,
+    opusStereo: true,
+    opusFec: true,
+    opusMaxAverageBitrate: 0,
     desktop: { maxVisibleTiles: 0, videoResolution: 'hd', videoFps: 30, opusDtx: true },
     mobile: { maxVisibleTiles: 0, videoResolution: 'vga', videoFps: 20, opusDtx: false },
 };
@@ -31,6 +34,8 @@ function resolveConferenceProfile(serverConfig, isMobile) {
         .trim()
         .toLowerCase();
 
+    const maxBitrate = positiveInt(cfg.opusMaxAverageBitrate, 0);
+
     const defaultView = CONFERENCE_VIEWS.includes(cfg.defaultView) ? cfg.defaultView : '';
     return {
         pauseHiddenVideo: flag(cfg.pauseHiddenVideo, CONFERENCE_DEFAULTS.pauseHiddenVideo),
@@ -43,6 +48,10 @@ function resolveConferenceProfile(serverConfig, isMobile) {
         videoResolution: CONFERENCE_RESOLUTIONS.includes(resolution) ? resolution : fallback.videoResolution,
         videoFps: Math.min(positiveInt(device.videoFps, fallback.videoFps) || fallback.videoFps, 60),
         opusDtx: flag(device.opusDtx, fallback.opusDtx),
+        opusStereo: flag(cfg.opusStereo, CONFERENCE_DEFAULTS.opusStereo),
+        opusFec: flag(cfg.opusFec, CONFERENCE_DEFAULTS.opusFec),
+        // Opus range is 6-510 kbps, anything else means browser default
+        opusMaxAverageBitrate: maxBitrate >= 6000 && maxBitrate <= 510000 ? maxBitrate : 0,
     };
 }
 

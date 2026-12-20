@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.92
+ * @version 2.9.93
  *
  */
 
@@ -600,6 +600,9 @@ class RoomClient {
         this.defaultVideoQuality = profile?.videoResolution || (this.isMobileDevice ? 'vga' : 'hd');
         this.defaultVideoFps = profile?.videoFps || (this.isMobileDevice ? 20 : 30);
         this.opusDtx = profile ? profile.opusDtx : !this.isMobileDevice;
+        this.opusStereo = profile?.opusStereo ?? true;
+        this.opusFec = profile?.opusFec ?? true;
+        this.opusMaxAverageBitrate = profile?.opusMaxAverageBitrate || 0;
         this.numSimulcastStreamsWebcamMobile = 2; // Number of streams for simulcast in webcam on mobile
         this.mobileWebcamMaxBitrate = 700000; // Top layer max bitrate on mobile (SD)
         this.mobileWebcamMaxBitrateHD = 1500000; // Top layer max bitrate on mobile when HD or higher is selected
@@ -3142,13 +3145,16 @@ class RoomClient {
             };
 
             if (audio) {
-                console.log('AUDIO ENABLE OPUS (channelCount: 2)');
                 params.codecOptions = {
-                    opusStereo: true,
+                    opusStereo: this.opusStereo,
                     opusDtx: this.opusDtx,
-                    opusFec: true,
+                    opusFec: this.opusFec,
                     opusNack: true,
                 };
+                if (this.opusMaxAverageBitrate) {
+                    params.codecOptions.opusMaxAverageBitrate = this.opusMaxAverageBitrate;
+                }
+                console.log('AUDIO OPUS CODEC OPTIONS', params.codecOptions);
             }
 
             if (video) {

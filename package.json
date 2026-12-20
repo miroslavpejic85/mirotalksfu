@@ -1,6 +1,6 @@
 {
     "name": "mirotalksfu",
-    "version": "2.9.92",
+    "version": "2.9.93",
     "description": "WebRTC SFU browser-based video calls",
     "main": "Server.js",
     "scripts": {
@@ -82,7 +82,7 @@
         "compression": "1.8.2",
         "cors": "2.8.6",
         "discord.js": "^14.28.1",
-        "dompurify": "^3.5.1",
+        "dompurify": "^3.5.2",
         "dotenv": "^18.0.10",
         "express": "5.3.0",
         "express-openid-connect": "^3.4.1",
