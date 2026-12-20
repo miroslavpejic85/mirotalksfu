@@ -106,10 +106,12 @@
 }
 
 /* Speaking indicator (handleSpeakingTile in RoomClient.js): a thin ring drawn inside the tile edge, so it is never
-   clipped. Calm by design: one color used by every speaking cue (ring, avatar, mic level, participants list), no glow,
-   fades in fast and out slowly so it does not flicker between words. */
+   clipped. Calm by design: 2px, no glow, fades in fast and out slowly so it does not flicker between words or on a
+   cough. Two tokens only: who is speaking (tile/avatar rings, MiroTalk logo blue, muted) and how loud (every audio
+   meter, muted jade). Loudness only sets bar height, never the color. */
 :root {
-    --speaking-accent: #3fd8a4;
+    --speaking-outline: #5899d6;
+    --audio-meter: #2bac76;
 }
 
 .Camera[data-peer-id]::after,
@@ -121,7 +123,7 @@
     z-index: 2; /* Above video and name, below the menu dropdowns */
     padding: 2px; /* ring width */
     border-radius: inherit;
-    background: var(--speaking-accent);
+    background: var(--speaking-outline);
     /* Keep only the padding area of the gradient: a ring with rounded corners */
     -webkit-mask:
         linear-gradient(#000 0 0) content-box,
@@ -136,8 +138,8 @@
 }
 
 [data-peer-id].speaking::after {
-    opacity: 0.8;
-    transition-duration: 0.2s;
+    opacity: 1;
+    transition-duration: 0.15s;
 }
 
 /* Pinned tiles lose the .Camera radius: follow the #videoPinMediaContainer corners */
@@ -181,10 +183,11 @@
     background: rgba(0, 0, 0, 0.1);
 }
 
+/* Name bottom-left (where the eye starts reading), leaving the right edge to the level meter (.speechbar) */
 .username {
     z-index: 1;
     position: absolute;
-    right: 0;
+    left: 0;
     bottom: 0;
     color: #fff;
     font-size: 10px;
@@ -212,6 +215,13 @@
     min-width: 0;
     overflow: hidden;
     text-overflow: ellipsis;
+}
+
+/* Screen share with the presenter camera overlaid bottom-left (ScreenCameraLayout.js): keep its name on the right,
+   always clear of the level meter lane (right 10px + 6px) so it never jumps when the meter appears */
+:has(> .screen-cam-overlay) > .username {
+    left: auto;
+    right: 14px;
 }
 
 /* Native video controls (Settings > Video Controls) show on hover: lift the name above them */

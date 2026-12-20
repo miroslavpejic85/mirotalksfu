@@ -291,7 +291,7 @@
 }
 
 .people-list .chat-list > li.speaking > img {
-    box-shadow: 0 0 0 2px var(--speaking-accent);
+    box-shadow: 0 0 0 2px var(--speaking-outline);
 }
 
 .participant-action-icon.speaking > i {
@@ -316,7 +316,7 @@
     width: 0.14em;
     height: 100%;
     border-radius: 1px;
-    background: var(--speaking-accent);
+    background: var(--audio-meter);
     transform-origin: bottom;
     animation: participant-speaking-bar 0.9s ease-in-out infinite;
 }

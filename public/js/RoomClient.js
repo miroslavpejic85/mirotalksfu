@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.90
+ * @version 2.9.91
  *
  */
 
@@ -14781,8 +14781,7 @@ class RoomClient {
 
         const { peer_id, peer_name, audioVolume } = data;
         const audioVolumeTmp = audioVolume * 10; //10-100
-        // One calm color for every speaking cue: loudness only changes the bar height, never the color
-        const speakingColor = 'var(--speaking-accent)';
+        // Rings say who is speaking, the meter says how loud (height only); the header mic icon stays neutral
 
         this.markSpeaking(peer_id);
         if (isSpeakingHighlightEnabled) this.handleSpeakingTile(peer_id);
@@ -14791,7 +14790,7 @@ class RoomClient {
         if (!isPitchBarEnabled) {
             const peerVideo = this.getName(peer_id);
             const peerAvatarImg = this.getId(peer_id + '__img');
-            const ring = `0 0 0 3px ${speakingColor}`;
+            const ring = '0 0 0 2px var(--speaking-outline)';
             if (peerAvatarImg) {
                 this.applyBoxShadowEffect(peerAvatarImg, ring);
             }
@@ -14800,16 +14799,14 @@ class RoomClient {
             }
             return;
         }
-        const producerAudioBtn = this.getId(peer_id + '_audio');
-        const consumerAudioBtn = this.getId(peer_id + '__audio');
-        const pbProducer = this.getId(peer_id + '_pitchBar');
-        const pbConsumer = this.getId(peer_id + '__pitchBar');
-        if (producerAudioBtn) producerAudioBtn.style.color = speakingColor;
-        if (consumerAudioBtn) consumerAudioBtn.style.color = speakingColor;
-        if (pbProducer) pbProducer.style.backgroundColor = speakingColor;
-        if (pbConsumer) pbConsumer.style.backgroundColor = speakingColor;
-        if (pbProducer) pbProducer.style.height = audioVolumeTmp + '%';
-        if (pbConsumer) pbConsumer.style.height = audioVolumeTmp + '%';
+        // Camera and screen tiles of the same peer share the bar id, so update every match (getId returns only the first)
+        const bars = [...document.querySelectorAll('.speechbar > .bar')].filter(
+            (pb) => pb.id === peer_id + '_pitchBar' || pb.id === peer_id + '__pitchBar'
+        );
+        bars.forEach((pb) => {
+            pb.style.height = audioVolumeTmp + '%';
+            pb.parentElement.classList.add('metering');
+        });
 
         if (!this._audioVolumeTimers) this._audioVolumeTimers = new Map();
         if (this._audioVolumeTimers.has(peer_id)) {
@@ -14818,10 +14815,10 @@ class RoomClient {
         this._audioVolumeTimers.set(
             peer_id,
             setTimeout(() => {
-                if (producerAudioBtn) producerAudioBtn.style.color = 'white';
-                if (consumerAudioBtn) consumerAudioBtn.style.color = 'white';
-                if (pbProducer) pbProducer.style.height = '0%';
-                if (pbConsumer) pbConsumer.style.height = '0%';
+                bars.forEach((pb) => {
+                    pb.style.height = '0%';
+                    pb.parentElement.classList.remove('metering');
+                });
                 this._audioVolumeTimers.delete(peer_id);
             }, 200)
         );
@@ -15191,17 +15188,6 @@ class RoomClient {
     // HANDLE DOMINANT SPEAKER
     // ###################################################
 
-    handleDominantSpeakerHighlight(peer_id) {
-        // Highlight the peer name
-        const peerNameElement = this.getId(peer_id + '__name');
-        if (peerNameElement) {
-            peerNameElement.style.color = 'lime';
-            setTimeout(function () {
-                peerNameElement.style.color = '#FFFFFF';
-            }, 5000);
-        }
-    }
-
     handleDominantSpeakerFocus(peerId, timeout = 10000) {
         const mediaElement = this.getParticipantMediaElementByPeerId(peerId);
         const videoContainer = mediaElement?.closest('.Camera');
@@ -15289,7 +15275,6 @@ class RoomClient {
         console.log('Dominant Speaker', data);
         const { peer_id } = data;
         this.markSpeaking(peer_id);
-        this.handleDominantSpeakerHighlight(peer_id);
         if (this.dominantSpeaker && switchDominantSpeakerFocus.checked) {
             const viewMode = participantViewMode.value;
             viewMode.startsWith('speaker-') || viewMode === 'livestream'
