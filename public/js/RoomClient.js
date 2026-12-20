@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.72
+ * @version 2.9.90
  *
  */
 
@@ -525,6 +525,7 @@ class RoomClient {
         this.localScreenStream = null;
         this.localFileShare = null;
         this.whipIngestEnabled = false;
+        this.ipCameraEnabled = false;
 
         // Room Password
         this.RoomIsLocked = false;
@@ -999,6 +1000,8 @@ class RoomClient {
             this.videoAIEnabled = room.videoAIEnabled || false;
             this.videoAIProviders = room.videoAIProviders || null;
             VideoAI.providers = room.videoAIProviders || VideoAI.providers;
+            // RTSP IP cameras on this server: handleRules shows the IP cameras tab to presenters
+            this.ipCameraEnabled = room.ipCamera?.enabled === true;
 
             handleRules(isPresenter);
 
@@ -1859,6 +1862,8 @@ class RoomClient {
         this.socket.on('setVideoOff', this.handleSetVideoOff);
         this.socket.on('removeMe', this.handleRemoveMe);
         this.socket.on('refreshParticipantsCount', this.handleRefreshParticipantsCount);
+        this.socket.on('ipCameraStatus', this.handleIpCameraStatus);
+        this.socket.on('ipCameraList', this.handleIpCameraList);
         this.socket.on('newProducers', this.handleNewProducers);
         this.socket.on('newDataProducer', this.handleNewDataProducer);
         this.socket.on('dataConsumerClosed', this.handleDataConsumerClosed);
@@ -1974,6 +1979,16 @@ class RoomClient {
         if (isBroadcastingEnabled && data.isPresenter) {
             this.userLog('info', `${icons.broadcaster} ${data.peer_name} disconnected`, 'top-end', 6000);
         }
+    };
+
+    handleIpCameraStatus = (data) => {
+        if (!data || typeof data.peer_id !== 'string') return;
+        this.setIpCameraTileStatus(data.peer_id, data.status);
+    };
+
+    // Presenters only: the server pushes the camera list on every change
+    handleIpCameraList = (data) => {
+        if (typeof ipCameraPanel !== 'undefined' && ipCameraPanel) ipCameraPanel.setCameras(data?.cameras);
     };
 
     handleRefreshParticipantsCount = (data) => {
@@ -5302,8 +5317,8 @@ class RoomClient {
         const remotePeerAudioVolume = peer_info.peer_audio_volume;
         const remotePrivacyOn = peer_info.peer_video_privacy;
         const remotePeerPresenter = peer_info.peer_presenter;
-        // WHIP ingest (OBS, FFmpeg...) has no socket: it can't chat, receive files or obey peer actions
-        const remoteIsWhip = this.isWhipPeer(peer_info);
+        // WHIP ingest (OBS, FFmpeg...) and IP cameras have no socket: they can't chat, receive files or obey peer actions
+        const remoteIsWhip = this.isMediaOnlyPeer(peer_info);
         const canInteract = !remoteIsWhip;
 
         switch (type) {
@@ -5318,6 +5333,7 @@ class RoomClient {
                 d.dataset.mediaType = type;
                 d.dataset.cameraOff = 'false';
                 if (remoteIsWhip) d.dataset.whip = 'true';
+                if (this.isIpCameraPeer(peer_info)) d.dataset.ipcam = 'true';
 
                 elem = document.createElement('video');
                 elem.setAttribute('id', id);
@@ -5380,7 +5396,12 @@ class RoomClient {
                 p = document.createElement('p');
                 p.id = remotePeerId + '__name';
                 p.className = html.userName;
-                this.setPeerNameWithPresenter(p, remotePeerPresenter, peer_name, remoteIsWhip);
+                this.setPeerNameWithPresenter(
+                    p,
+                    remotePeerPresenter,
+                    peer_name,
+                    remoteIsWhip && this.getMediaOnlyBadgeLabel(peer_info)
+                );
 
                 pm = document.createElement('div');
                 pb = document.createElement('div');
@@ -5508,6 +5529,8 @@ class RoomClient {
                 vb.addEventListener('click', (e) => e.stopPropagation());
 
                 this.videoMediaContainer.appendChild(d);
+
+                if (this.isIpCameraPeer(peer_info)) this.setIpCameraTileStatus(remotePeerId, peer_info.ipcam_status);
 
                 await this.attachMediaStream(elem, stream, type, 'Consumer');
 
@@ -5733,13 +5756,56 @@ class RoomClient {
         return !!peer_info?.peer_whip;
     }
 
+    isIpCameraPeer(peer_info) {
+        return !!peer_info?.peer_ipcam;
+    }
+
+    // Server-side virtual peers (WHIP ingest, RTSP IP cameras): media only, no chat, files or peer actions
+    isMediaOnlyPeer(peer_info) {
+        return this.isWhipPeer(peer_info) || this.isIpCameraPeer(peer_info);
+    }
+
+    getMediaOnlyBadgeLabel(peer_info) {
+        return this.isIpCameraPeer(peer_info) ? 'CAM' : 'WHIP';
+    }
+
+    // Connection state of an IP camera tile, the pill is only shown while the camera is not live
+    setIpCameraTileStatus(peer_id, status) {
+        const tile = this.videoMediaContainer?.querySelector(
+            `.Camera[data-peer-id="${CSS.escape(peer_id)}"][data-ipcam="true"]`
+        );
+        if (!tile) return;
+        const t = (text) => (window.i18n?.t ? window.i18n.t(text, 'labels') : text);
+        const labels = {
+            connecting: t('Connecting'),
+            reconnecting: t('Reconnecting'),
+            error: t('Camera offline'),
+            stopped: t('Camera offline'),
+        };
+        let pill = tile.querySelector('.ipcam-status');
+        if (!labels[status]) {
+            pill?.remove();
+            tile.dataset.ipcamStatus = 'live';
+            return;
+        }
+        if (!pill) {
+            pill = document.createElement('span');
+            pill.className = 'ipcam-status';
+            pill.setAttribute('role', 'status');
+            tile.appendChild(pill);
+        }
+        tile.dataset.ipcamStatus = status;
+        pill.dataset.status = status;
+        pill.textContent = labels[status];
+    }
+
     setVideoOff(peer_info, remotePeer = false) {
         //console.log('setVideoOff', peer_info);
         let d, vb, i, h, au, sf, sm, sv, gl, rcb, ban, ko, hg, p, pm, pb, pv, pn, st, ri, role;
         let eDiv, eBtn, eVc;
 
         const { peer_id, peer_name, peer_avatar, peer_audio, peer_presenter } = peer_info;
-        const canInteract = !(remotePeer && this.isWhipPeer(peer_info));
+        const canInteract = !(remotePeer && this.isMediaOnlyPeer(peer_info));
 
         this.removeVideoOff(peer_id);
 
@@ -5800,7 +5866,12 @@ class RoomClient {
         p = document.createElement('p');
         p.id = peer_id + '__name';
         p.className = html.userName;
-        this.setPeerNameWithPresenter(p, peer_presenter, peer_name + (remotePeer ? '' : ' (me) '), !canInteract);
+        this.setPeerNameWithPresenter(
+            p,
+            peer_presenter,
+            peer_name + (remotePeer ? '' : ' (me) '),
+            !canInteract && this.getMediaOnlyBadgeLabel(peer_info)
+        );
 
         if (!remotePeer) {
             ri = this.createElement(peer_id + '__recIndicator', 'span', 'rec-indicator');
@@ -15392,13 +15463,14 @@ class RoomClient {
         return badge;
     }
 
-    createWhipNameBadge() {
+    createWhipNameBadge(label = 'WHIP') {
         const badge = document.createElement('span');
         badge.className = 'whip-name-badge';
-        badge.textContent = 'WHIP';
+        badge.textContent = label;
         return badge;
     }
 
+    // is_whip: true (WHIP badge) or the badge label of a media-only peer ('WHIP', 'CAM')
     setPeerNameWithPresenter(nameEl, is_presenter, displayName, is_whip = false) {
         nameEl.textContent = '';
         if (is_presenter) nameEl.appendChild(this.createPresenterNameBadge());
@@ -15406,7 +15478,7 @@ class RoomClient {
         nameText.className = 'username-text';
         nameText.textContent = displayName;
         nameEl.appendChild(nameText);
-        if (is_whip) nameEl.appendChild(this.createWhipNameBadge());
+        if (is_whip) nameEl.appendChild(this.createWhipNameBadge(typeof is_whip === 'string' ? is_whip : 'WHIP'));
     }
 
     updatePeerPresenterBadge(peer_id, is_presenter) {

@@ -3,6 +3,7 @@
 const { v4: uuidv4 } = require('uuid');
 const config = require('./config');
 const RtmpStreaming = require('./RtmpStreaming');
+const IpCameraManager = require('./IpCamera');
 const RoomPolls = require('./RoomPolls');
 const { ServerRecorder } = require('./ServerRecording');
 const Logger = require('./Logger');
@@ -117,6 +118,9 @@ module.exports = class Room {
         // RTMP configuration
         this.rtmpStreaming = new RtmpStreaming(this);
 
+        // RTSP IP cameras published as virtual participants
+        this.ipCameras = new IpCameraManager(this, options.ipCamera);
+
         // Polls
         this.polls = [];
 
@@ -208,6 +212,7 @@ module.exports = class Room {
             },
             hostProtected: this.isHostProtected,
             whip: { enabled: config?.media?.whip?.enabled === true },
+            ipCamera: { enabled: this.ipCameras.enabled },
             moderator: this._moderator,
             followMe: this._followMe,
             survey: this.survey,
@@ -535,6 +540,7 @@ module.exports = class Room {
         this.closeAudioLevelObserver();
         this.closeActiveSpeakerObserver();
         this.rtmpStreaming.closeAll();
+        this.ipCameras.closeAll();
         this.routerPool?.close();
         this.closeRouter();
         log.debug('Room closed', { room_id: this.id });
@@ -921,10 +927,10 @@ module.exports = class Room {
 
         this.delPeer(peer);
 
-        // WHIP ingest peers never keep a room alive on their own
-        if (!peer.isWhip && this.getPeersCount() > 0 && !this.hasNonWhipPeers()) {
-            for (const whipPeerId of [...this.peers.keys()]) {
-                this.removePeer(whipPeerId);
+        // Media-only peers (WHIP ingest, IP cameras) never keep a room alive on their own
+        if (!peer.isMediaOnly && this.getPeersCount() > 0 && !this.hasNonWhipPeers()) {
+            for (const mediaOnlyPeerId of [...this.peers.keys()]) {
+                this.removePeer(mediaOnlyPeerId);
             }
             return;
         }
@@ -934,9 +940,10 @@ module.exports = class Room {
         }
     }
 
+    // True when a real (socket) participant is in the room, i.e. not only WHIP/IP camera peers
     hasNonWhipPeers() {
         for (const peer of this.peers.values()) {
-            if (!peer.isWhip) return true;
+            if (!peer.isMediaOnly) return true;
         }
         return false;
     }

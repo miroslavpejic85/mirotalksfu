@@ -62,8 +62,15 @@ module.exports = class Peer {
         this.closed = false;
         // Server-side only (never derived from client data): true for WHIP ingest peers
         this.isWhip = false;
+        // Server-side only: true for RTSP IP camera peers (see IpCamera.js)
+        this.isIpCamera = false;
         // Server-side only: username verified from the join token (null for anonymous peers)
         this.authUser = null;
+    }
+
+    // Virtual peers without a socket (WHIP ingest, IP cameras): they only send media
+    get isMediaOnly() {
+        return this.isWhip || this.isIpCamera;
     }
 
     // ####################################################

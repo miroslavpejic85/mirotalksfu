@@ -4361,6 +4361,8 @@ img.vb-video-thumb {
     color: var(--fg-1);
 }
 
+#ipCameraName,
+#ipCameraUrl,
 #whipEndpoint,
 #whipToken,
 #whipUsername,
@@ -10302,6 +10304,204 @@ hr {
     font-weight: 700;
     letter-spacing: 0.5px;
     line-height: 1.4;
+}
+
+/*--------------------------------------------------------------
+# IP cameras (RTSP)
+--------------------------------------------------------------*/
+
+/* Connection state on an IP camera tile, shown only while it is not live */
+.Camera .ipcam-status {
+    position: absolute;
+    top: 10px;
+    left: 50%;
+    transform: translateX(-50%);
+    z-index: 5;
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(0, 0, 0, 0.65);
+    color: #fff;
+    font-size: 11px;
+    font-weight: 600;
+    pointer-events: none;
+}
+
+.Camera .ipcam-status::before {
+    content: '';
+    width: 7px;
+    height: 7px;
+    border-radius: 50%;
+    background: rgb(255, 176, 32);
+    animation: ipcam-pulse 1.4s ease-in-out infinite;
+}
+
+.Camera .ipcam-status[data-status='error']::before,
+.Camera .ipcam-status[data-status='stopped']::before {
+    background: rgb(255, 75, 75);
+    animation: none;
+}
+
+@keyframes ipcam-pulse {
+    50% {
+        opacity: 0.35;
+    }
+}
+
+#tabIpCamera form > .btn-custom {
+    width: 100%;
+    margin-top: 14px;
+    justify-content: center;
+    border-radius: 8px;
+    font-size: 10px;
+    text-align: center;
+}
+
+/* `#mySettings p` adds inline-flex and auto margins */
+#mySettings .ipcam-empty {
+    display: block;
+    margin: 0;
+    color: var(--fg-muted);
+    font-size: 11px;
+}
+
+#mySettings .ipcam-empty.hidden {
+    display: none;
+}
+
+.ipcam-list {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+}
+
+.ipcam-item {
+    padding: 12px;
+    border: 1px solid var(--border-subtle);
+    border-left-width: 3px;
+    border-radius: 8px;
+    background: var(--surface-1);
+}
+
+.ipcam-item[data-status='live'] {
+    border-left-color: rgb(46, 204, 113);
+}
+
+.ipcam-item[data-status='connecting'],
+.ipcam-item[data-status='reconnecting'] {
+    border-left-color: rgb(255, 176, 32);
+}
+
+.ipcam-item[data-status='error'] {
+    border-left-color: rgb(255, 75, 75);
+}
+
+.ipcam-item-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.ipcam-item-name {
+    min-width: 0;
+    overflow: hidden;
+    color: var(--fg-1);
+    font-size: 12px;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.ipcam-badge {
+    flex: 0 0 auto;
+    padding: 2px 8px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.08);
+    color: var(--fg-2);
+    font-size: 9px;
+    font-weight: 700;
+    letter-spacing: 0.3px;
+    text-transform: uppercase;
+}
+
+.ipcam-badge[data-status='live'] {
+    background: rgba(46, 204, 113, 0.18);
+    color: rgb(46, 204, 113);
+}
+
+.ipcam-badge[data-status='connecting'],
+.ipcam-badge[data-status='reconnecting'] {
+    background: rgba(255, 176, 32, 0.18);
+    color: rgb(255, 176, 32);
+}
+
+.ipcam-badge[data-status='error'] {
+    background: rgba(255, 75, 75, 0.18);
+    color: rgb(255, 110, 110);
+}
+
+.ipcam-item-url,
+.ipcam-item-error {
+    display: block;
+    margin-top: 6px;
+    font-size: 10px;
+    line-height: 1.4;
+    word-break: break-all;
+}
+
+.ipcam-item-url {
+    color: var(--fg-muted);
+    font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+}
+
+.ipcam-item-error {
+    color: rgb(255, 120, 120);
+}
+
+.ipcam-item-actions {
+    display: flex;
+    gap: 8px;
+    margin-top: 10px;
+}
+
+/* `.tabcontent button` adds a top margin and flex-start alignment */
+#tabIpCamera .ipcam-action {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 6px;
+    margin: 0;
+    padding: 6px 12px;
+    border: 1px solid var(--border-subtle);
+    border-radius: 8px;
+    background: var(--btns-bg-color);
+    color: var(--fg-1);
+    font-size: 10px;
+    cursor: pointer;
+}
+
+#tabIpCamera .ipcam-action i {
+    margin: 0;
+}
+
+#tabIpCamera .ipcam-action.ipcam-remove {
+    color: #fff;
+    background: rgba(210, 35, 48, 0.82);
+    border-color: rgba(255, 75, 75, 0.58);
+}
+
+#tabIpCamera .ipcam-action.ipcam-remove:hover:not(:disabled) {
+    background: rgb(220, 45, 57);
+}
+
+#tabIpCamera .ipcam-action:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
 }
 
 /*--------------------------------------------------------------

@@ -191,6 +191,7 @@
         <script defer src="../js/RoomClient.js"></script>
         <script defer src="../js/SipPhone.js"></script>
         <script defer src="../js/WhipClient.js"></script>
+        <script defer src="../js/IpCamera.js"></script>
         <script defer src="../js/Room.js"></script>
     </head>
     <body>
@@ -788,6 +789,9 @@
                     </button>
                     <button id="tabWhipBtn" class="fa-solid fa-tower-cell tablinks hidden">
                         <p class="tabButtonText">WHIP publish</p>
+                    </button>
+                    <button id="tabIpCameraBtn" class="fa-solid fa-video tablinks hidden">
+                        <p class="tabButtonText">IP cameras</p>
                     </button>
                     <button id="tabSipPhoneBtn" class="fa-solid fa-phone tablinks hidden">
                         <p class="tabButtonText">SIP phone</p>
@@ -2868,6 +2872,80 @@
                                     <small>Anyone with this token can publish into this room until it expires.</small>
                                 </div>
                             </div>
+                        </section>
+                    </div>
+
+                    <div id="tabIpCamera" class="tabcontent">
+                        <div class="rtmp-intro">
+                            <span class="rtmp-intro-icon" aria-hidden="true">
+                                <i class="fa-solid fa-video"></i>
+                            </span>
+                            <div>
+                                <h3>IP cameras</h3>
+                                <p>
+                                    Add RTSP surveillance or IP cameras to the meeting. Everyone sees them as
+                                    participants, only presenters can manage them.
+                                </p>
+                            </div>
+                        </div>
+
+                        <p
+                            id="ipCameraStatus"
+                            class="whip-status hidden"
+                            data-state="idle"
+                            role="status"
+                            aria-live="polite"
+                        ></p>
+
+                        <section class="rtmp-section" aria-labelledby="ipCameraAddTitle">
+                            <div class="rtmp-section-heading">
+                                <div>
+                                    <h4 id="ipCameraAddTitle"><i class="fa-solid fa-plus"></i>Add IP camera</h4>
+                                </div>
+                            </div>
+                            <form id="ipCameraForm" autocomplete="off" novalidate>
+                                <div class="rtmp-field">
+                                    <label for="ipCameraName">Camera name</label>
+                                    <input
+                                        id="ipCameraName"
+                                        type="text"
+                                        value=""
+                                        maxlength="32"
+                                        placeholder="Front door"
+                                        autocomplete="off"
+                                    />
+                                </div>
+                                <div class="rtmp-field">
+                                    <label for="ipCameraUrl">RTSP URL</label>
+                                    <input
+                                        id="ipCameraUrl"
+                                        type="text"
+                                        value=""
+                                        maxlength="2048"
+                                        placeholder="rtsp://user:password@camera-host:554/stream"
+                                        autocomplete="off"
+                                        spellcheck="false"
+                                        translate="no"
+                                    />
+                                    <small
+                                        >The URL and its credentials stay on the server, participants only see the
+                                        camera name.</small
+                                    >
+                                </div>
+                                <button id="ipCameraAddButton" type="submit" class="btn-custom whip-start-button">
+                                    <i class="fa-solid fa-plus"></i>&nbsp;Add camera
+                                </button>
+                            </form>
+                        </section>
+
+                        <section class="rtmp-section" aria-labelledby="ipCameraListTitle">
+                            <div class="rtmp-section-heading">
+                                <div>
+                                    <h4 id="ipCameraListTitle"><i class="fa-solid fa-list"></i>Cameras</h4>
+                                </div>
+                            </div>
+                            <p id="ipCameraEmpty" class="ipcam-empty">No cameras yet.</p>
+                            <ul id="ipCameraList" class="ipcam-list" aria-labelledby="ipCameraListTitle"></ul>
                         </section>
                     </div>
 

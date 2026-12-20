@@ -55,6 +55,7 @@ let BUTTONS = {
         micOptionsButton: true,
         tabRTMPStreamingBtn: true, // presenter
         tabWhipBtn: true, // presenter
+        tabIpCameraBtn: true, // presenter (when IP cameras are enabled on the server)
         tabSipPhoneBtn: true,
         tabNotificationsBtn: true, // presenter
         tabNetworkBtn: true,
@@ -183,6 +184,7 @@ function handleRules(isPresenter, roomSetup = true) {
         BUTTONS.settings.sendEmailInvitation = false;
         BUTTONS.settings.tabRTMPStreamingBtn = false;
         BUTTONS.settings.tabWhipBtn = false;
+        BUTTONS.settings.tabIpCameraBtn = false;
         BUTTONS.settings.tabModerator = false;
         BUTTONS.settings.tabNotificationsBtn = false;
         BUTTONS.videoOff.muteAudioButton = false;
@@ -211,14 +213,22 @@ function handleRules(isPresenter, roomSetup = true) {
         // WHIP publishing is presenter-only: end it on demotion since its controls are no longer reachable
         if (typeof whipClient !== 'undefined' && whipClient?.isActive()) whipClient.stop();
 
+        // IP cameras are presenter-only: drop the camera list (URLs) once demoted, the cameras keep running
+        if (typeof ipCameraPanel !== 'undefined' && ipCameraPanel) ipCameraPanel.reset();
+
         // If a presenter-only settings tab was open, reset to the default Room tab so its
         // content isn't left visible after the tab button is hidden.
-        const openPresenterTab = ['tabModerator', 'tabRTMPStreaming', 'tabWhip', 'tabNotifications', 'tabVideoAI'].some(
-            (id) => {
-                const el = rc.getId(id);
-                return el && el.style.display === 'block';
-            }
-        );
+        const openPresenterTab = [
+            'tabModerator',
+            'tabRTMPStreaming',
+            'tabWhip',
+            'tabIpCamera',
+            'tabNotifications',
+            'tabVideoAI',
+        ].some((id) => {
+            const el = rc.getId(id);
+            return el && el.style.display === 'block';
+        });
         if (openPresenterTab) {
             const roomTabBtn = rc.getId('tabRoomBtn');
             if (roomTabBtn) roomTabBtn.click();
@@ -293,6 +303,7 @@ function handleRules(isPresenter, roomSetup = true) {
         hide(tabRTMPStreamingBtn);
     }
     BUTTONS.settings.tabWhipBtn !== false ? show(tabWhipBtn) : hide(tabWhipBtn);
+    BUTTONS.settings.tabIpCameraBtn !== false && rc?.ipCameraEnabled ? show(tabIpCameraBtn) : hide(tabIpCameraBtn);
     BUTTONS.settings.lockRoomButton ? show(lockRoomButton) : hide(lockRoomButton);
     BUTTONS.settings.unlockRoomButton ? show(unlockRoomButton) : hide(unlockRoomButton);
     BUTTONS.settings.broadcastingButton ? show(broadcastingButton) : hide(broadcastingButton);
@@ -439,6 +450,7 @@ function handleRulesBroadcasting() {
     BUTTONS.settings.joinLockButton = false;
     BUTTONS.settings.tabRTMPStreamingBtn = false;
     BUTTONS.settings.tabWhipBtn = false;
+    BUTTONS.settings.tabIpCameraBtn = false;
     BUTTONS.settings.tabNotificationsBtn = false;
     BUTTONS.videoOff.muteAudioButton = false;
     BUTTONS.videoOff.geolocationButton = false;
@@ -480,6 +492,7 @@ function handleRulesBroadcasting() {
     elemDisplay('settingsButton', false);
     elemDisplay('tabRTMPStreamingBtn', false);
     elemDisplay('tabWhipBtn', false);
+    elemDisplay('tabIpCameraBtn', false);
     elemDisplay('tabNotificationsBtn', false);
 
     elemDisplay('startVideoDeviceDropdown', false);

@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.72
+ * @version 2.9.90
  *
  */
 
@@ -95,6 +95,7 @@ const { parseHostUsers, findHostUser } = require('./HostUsers');
 const Room = require('./Room');
 const Peer = require('./Peer');
 const WhipServer = require('./WhipServer');
+const IpCamera = require('./IpCamera');
 const RtcStats = require('./RtcStats');
 const { createScaling } = require('./scaling');
 const scalingAdapter = require('./ScalingAdapter');
@@ -686,6 +687,17 @@ const roomList = new Map(); // All Rooms
 const whipServer = new WhipServer({ roomList, config: config?.media?.whip, jwtKey: jwtKeys.whip });
 
 const presenters = {}; // Collect presenters grp by roomId
+
+// IP cameras: camera list changes (added, status, removed) are pushed to the presenters of the room only,
+// participants just see the camera tiles
+IpCamera.events.on('update', ({ room, cameras }) => {
+    if (!room || roomList.get(room.id) !== room) return;
+    for (const [peerId, presenter] of Object.entries(presenters[room.id] || {})) {
+        if (presenter?.is_presenter === true && room.getPeer(peerId)) {
+            room.send(peerId, 'ipCameraList', { cameras });
+        }
+    }
+});
 
 const breakoutAccess = new BreakoutAccess(); // Breakout room passes issued by main room presenters
 
@@ -3120,8 +3132,12 @@ function startServer() {
             const breakoutPass = data.breakout_pass;
             delete data.breakout_pass;
 
-            // peer_whip is server-owned (set only by WhipServer); socket peers can never claim it
-            if (data.peer_info) delete data.peer_info.peer_whip;
+            // peer_whip / peer_ipcam are server-owned (set only by WhipServer / IpCamera); socket peers can never claim them
+            if (data.peer_info) {
+                delete data.peer_info.peer_whip;
+                delete data.peer_info.peer_ipcam;
+                delete data.peer_info.ipcam_status;
+            }
 
             // peer_id is server-owned: clients render it into the participants list, so never trust the client value
             if (data.peer_info) data.peer_info.peer_id = socket.id;
@@ -4588,6 +4604,12 @@ function startServer() {
                         ban: data.action === 'ban',
                     });
                 }
+                return;
+            }
+
+            // IP camera peers have no socket: eject stops the camera, ban removes it from the room
+            if (['eject', 'ban'].includes(data.action) && room.getPeer(data.peer_id)?.isIpCamera) {
+                room.ipCameras.handlePeerAction(data.peer_id, data.action);
                 return;
             }
 
@@ -6352,6 +6374,84 @@ function startServer() {
             }
         });
 
+        /**
+         * IP cameras (RTSP), presenters only. The camera URL never leaves the server unredacted.
+         * @param {Object} data
+         * @param {string} data.action - 'list' | 'add' | 'start' | 'stop' | 'remove'
+         * @param {string} [data.id] - Camera id (start, stop, remove)
+         * @param {string} [data.name] - Camera display name (add)
+         * @param {string} [data.url] - rtsp:// or rtsps:// URL (add)
+         * @param {Function} cb - { cameras } or { error }
+         */
+        socket.on('ipCamera', async (data, cb) => {
+            if (typeof cb !== 'function') return;
+            if (!roomExists(socket)) return cb({ error: 'Room not found' });
+            if (!Validator.isValidData(data) || Array.isArray(data)) return cb({ error: 'Invalid request' });
+
+            const { room, peer } = getRoomAndPeer(socket);
+            if (!room || !peer || isPeerInLobby(peer)) return cb({ error: 'Unauthorized' });
+            if (!room.ipCameras.enabled) return cb({ error: 'IP cameras are not enabled on this server' });
+
+            const isPresenter = isPeerPresenter(
+                socket.room_id,
+                socket.id,
+                peer.peer_info?.peer_name,
+                peer.peer_info?.peer_uuid
+            );
+            if (!isPresenter) return cb({ error: 'Unauthorized' });
+
+            const { action } = data;
+            const id = typeof data.id === 'string' ? data.id : '';
+
+            // Throttle the actions that start network connections or processes
+            if (action !== 'list') {
+                const now = Date.now();
+                if (now - (socket.lastIpCameraActionAt || 0) < 500) {
+                    return cb({ error: 'Too many requests, try again in a moment' });
+                }
+                socket.lastIpCameraActionAt = now;
+            }
+
+            try {
+                switch (action) {
+                    case 'list':
+                        break;
+                    case 'add':
+                        await room.ipCameras.add(
+                            {
+                                name: typeof data.name === 'string' ? data.name : '',
+                                url: typeof data.url === 'string' ? data.url : '',
+                            },
+                            { addedBy: peer.peer_name }
+                        );
+                        break;
+                    case 'start':
+                        await room.ipCameras.start(id);
+                        break;
+                    case 'stop':
+                        room.ipCameras.stop(id);
+                        break;
+                    case 'remove':
+                        room.ipCameras.remove(id);
+                        break;
+                    default:
+                        return cb({ error: 'Invalid request' });
+                }
+                if (action !== 'list') {
+                    log.debug('IP camera action', { room_id: room.id, action, by: peer.peer_name });
+                }
+                cb({ cameras: room.ipCameras.list() });
+            } catch (error) {
+                if (!(error instanceof IpCamera.IpCameraError)) {
+                    log.error('IP camera request failed', { room_id: room.id, action, error: error.message });
+                }
+                cb({
+                    error: error instanceof IpCamera.IpCameraError ? error.message : 'IP camera request failed',
+                    cameras: room.ipCameras.list(),
+                });
+            }
+        });
+
         socket.on('startRTMP', async (dataObject, cb) => {
             if (!roomExists(socket)) return;
 
@@ -6696,7 +6796,7 @@ function startServer() {
 
             const room_id = socket.room_id;
             const { room, peer } = getRoomAndPeer(socket);
-            if (!room || !peer || isPeerInLobby(peer) || peer.isWhip) return;
+            if (!room || !peer || isPeerInLobby(peer) || peer.isMediaOnly) return;
 
             const { action, quiz_id } = data;
 
@@ -6785,7 +6885,7 @@ function startServer() {
             const summary = RoomQuizzes.summarize(quiz);
             for (const peer_id of room.getAdmittedPeerIds()) {
                 const peer = room.getPeer(peer_id);
-                if (!peer || peer.isWhip) continue;
+                if (!peer || peer.isMediaOnly) continue;
                 room.send(peer_id, 'quiz', {
                     action: 'update',
                     quiz: RoomQuizzes.toPublic(

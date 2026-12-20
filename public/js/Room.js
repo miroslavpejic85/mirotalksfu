@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.72
+ * @version 2.9.90
  *
  */
 
@@ -304,6 +304,7 @@ const sipRejectBtn = getId('sipRejectBtn');
 const sipRecentCalls = getId('sipRecentCalls');
 const sipRecentList = getId('sipRecentList');
 const tabWhipBtn = getId('tabWhipBtn');
+const tabIpCameraBtn = getId('tabIpCameraBtn');
 
 const exitDropdown = getId('exitDropdown');
 const exitMenu = getId('exitMenu');
@@ -646,6 +647,67 @@ function initWhipClientControls() {
 }
 
 // ####################################################
+// IP CAMERAS (RTSP, presenters only)
+// ####################################################
+
+let ipCameraPanel = null;
+
+function initIpCameraControls() {
+    if (typeof window.initIpCameraPanel !== 'function') {
+        console.warn('[IpCamera] initIpCameraPanel is not available');
+        return;
+    }
+
+    const elementIds = [
+        'ipCameraForm',
+        'ipCameraName',
+        'ipCameraUrl',
+        'ipCameraAddButton',
+        'ipCameraList',
+        'ipCameraEmpty',
+        'ipCameraStatus',
+    ];
+
+    ipCameraPanel = window.initIpCameraPanel({
+        elements: Object.fromEntries(elementIds.map((id) => [id, getId(id)])),
+        // Raw emit: error replies also carry the camera list (socket.request would reject with the message only)
+        request: (payload) =>
+            new Promise((resolve) => {
+                rc.socket
+                    .timeout(20000)
+                    .emit('ipCamera', payload, (error, response) =>
+                        resolve(error ? { error: 'Unable to reach the server' } : response)
+                    );
+            }),
+        confirmRemove: async (name) => {
+            const result = await Swal.fire({
+                background: swalBackground,
+                imageUrl: image.delete,
+                position: 'center',
+                title: 'Remove camera',
+                text: `${name}`,
+                ...swalDestructiveOptions(),
+                confirmButtonText: 'Remove camera',
+                cancelButtonText: 'Cancel',
+                showClass: { popup: 'animate__animated animate__fadeInDown' },
+                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+            });
+            return result.isConfirmed;
+        },
+        onAdded: (camera) => {
+            if (camera) userLog('success', `IP camera ${camera.name} added`, 'top-end', 3000);
+        },
+    });
+
+    if (tabIpCameraBtn) {
+        tabIpCameraBtn.onclick = (e) => {
+            rc.openTab(e, 'tabIpCamera');
+            ipCameraPanel.refresh();
+        };
+    }
+}
+
+// ####################################################
 // INIT ROOM
 // ####################################################
 
@@ -834,6 +896,7 @@ async function initClient() {
     initEnumerateDevices();
     initSipPhoneControls();
     initWhipClientControls();
+    initIpCameraControls();
     setupInitButtons();
 }
 
@@ -3064,6 +3127,7 @@ function roomIsReady() {
     BUTTONS.settings.tabNotificationsBtn && show(tabNotificationsBtn);
     (BUTTONS.settings.tabSipPhoneBtn !== undefined ? BUTTONS.settings.tabSipPhoneBtn : true) && show(tabSipPhoneBtn);
     BUTTONS.settings.tabWhipBtn !== false && show(tabWhipBtn);
+    BUTTONS.settings.tabIpCameraBtn !== false && rc.ipCameraEnabled && show(tabIpCameraBtn);
     const showNetworkTab = BUTTONS.settings.tabNetworkBtn !== false;
     showNetworkTab ? show(tabNetworkBtn) : hide(tabNetworkBtn);
     if (BUTTONS.main.settingsButton && showNetworkTab) {
@@ -10476,8 +10540,9 @@ function getParticipantsList(peers) {
             : '';
 
         // NOT ME
-        if (socket.id !== peer_id && peer_info.peer_whip) {
-            // WHIP INGEST (OBS, FFmpeg...): media only, no chat, files or remote peer actions
+        if (socket.id !== peer_id && (peer_info.peer_whip || peer_info.peer_ipcam)) {
+            // WHIP INGEST (OBS, FFmpeg...) / IP CAMERA (RTSP): media only, no chat, files or remote peer actions
+            const isIpCamera = !!peer_info.peer_ipcam;
             let menuItems = renderParticipantMenuHeader(peer_name_limited, avatarImg);
 
             menuItems += renderParticipantMenuGroup('View');
@@ -10495,7 +10560,7 @@ function getParticipantsList(peers) {
                         buttonId: `${peer_id}___pEject`,
                         onClick: `rc.peerAction('me','${peer_id}','eject')`,
                         iconHtml: peer_eject,
-                        label: 'Eject participant',
+                        label: isIpCamera ? 'Stop camera' : 'Eject participant',
                     })
                 );
             }
@@ -10506,7 +10571,7 @@ function getParticipantsList(peers) {
                         buttonId: `${peer_id}___pBan`,
                         onClick: `rc.peerAction('me','${peer_id}','ban')`,
                         iconHtml: peer_ban,
-                        label: 'Ban participant',
+                        label: isIpCamera ? 'Remove camera' : 'Ban participant',
                     })
                 );
             }
@@ -10515,11 +10580,13 @@ function getParticipantsList(peers) {
                 itemId: peer_id,
                 toId: peer_id,
                 toName: peer_name,
-                itemClass: 'clearfix participant-whip',
+                itemClass: isIpCamera ? 'clearfix participant-whip participant-ipcam' : 'clearfix participant-whip',
                 avatarSrc: avatarImg,
                 name: peer_name_limited,
-                nameSuffix: ' <span class="chat-peer-badge whip">WHIP</span>',
-                statusHtml: renderParticipantStatus('Live stream'),
+                nameSuffix: isIpCamera
+                    ? ' <span class="chat-peer-badge whip">CAM</span>'
+                    : ' <span class="chat-peer-badge whip">WHIP</span>',
+                statusHtml: renderParticipantStatus(isIpCamera ? 'IP camera' : 'Live stream'),
                 dropdownHtml: renderParticipantDropdown(
                     `${peer_id}-chatDropDownMenu`,
                     menuItems,
@@ -12723,7 +12790,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.72',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v2.9.90',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
@@ -12928,7 +12995,7 @@ async function refreshBreakoutPanel() {
     const peerList = [];
     for (const [id, data] of peers) {
         if (id === rc.peer_id) continue;
-        if (data.peer_info.peer_whip) continue; // WHIP ingest can't be moved to another room
+        if (data.peer_info.peer_whip || data.peer_info.peer_ipcam) continue; // WHIP ingest and IP cameras can't be moved
         const avatar = getParticipantAvatar(data.peer_info.peer_name, data.peer_info.peer_avatar);
         peerList.push({ id, name: data.peer_info.peer_name, avatar });
     }

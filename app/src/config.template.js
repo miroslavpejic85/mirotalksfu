@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v2.9.72 - Configuration File
+ * MiroTalk SFU v2.9.90 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -525,6 +525,72 @@ module.exports = {
                 windowMs: 60 * 1000,
                 max: parseInt(process.env.WHIP_RATE_LIMIT_MAX) || 30,
             },
+        },
+
+        /**
+         * IP Cameras (RTSP)
+         * =================
+         * Presenters add RTSP surveillance/IP cameras to a room (Settings -> IP cameras). Each running
+         * camera appears in the video grid as a video-only participant named after the camera.
+         *
+         * How it works
+         * ------------
+         * RTSP camera -> FFmpeg (VP8 or H264) -> RTP on 127.0.0.1 -> mediasoup PlainTransport -> Producer.
+         * No extra media server is needed (an RTSP server such as MediaMTX works as a source too).
+         *
+         * Core Settings
+         * -------------
+         * - enabled              : Enable IP cameras (default: false)
+         * - ffmpegPath           : FFmpeg binary (default: same as RTMP)
+         * - maxCameras           : Max running cameras on this server, all rooms (default: 10)
+         * - maxCamerasPerRoom    : Max cameras per room (default: 4)
+         * - rtspTransport        : 'tcp' (default, works through NAT/firewalls) or 'udp'
+         * - videoCodec           : 'vp8' (default) or 'h264' (needs libx264, constrained baseline)
+         * - maxWidth / maxHeight : Output resolution limit, aspect ratio kept (default: 1280x720)
+         * - fps                  : Output frame rate (default: 15)
+         * - videoBitrate         : Output bitrate in kbps (default: 1500)
+         *
+         * Reconnection
+         * ------------
+         * - reconnect            : Reconnect automatically when the stream drops (default: true)
+         * - reconnectMaxDelay    : Max delay between attempts in seconds, exponential backoff from 2s (default: 30)
+         * - maxReconnectAttempts : Give up after N failed attempts in a row (default: 0 = never)
+         * - connectTimeout       : Seconds to wait for the first frames before retrying (default: 20)
+         * - stallTimeout         : Seconds without frames before reconnecting (default: 10)
+         *
+         * Security (SSRF protection)
+         * --------------------------
+         * - Only rtsp:// and rtsps:// URLs. The host is resolved and FFmpeg connects to the validated
+         *   address. Credentials in the URL are kept on the server: presenters see a redacted URL,
+         *   participants only see the camera name.
+         * - allowPrivateNetworks : Allow cameras on loopback/private/LAN addresses (default: false).
+         *                          Required for cameras on your local network or on this machine.
+         * - allowedHosts         : Comma separated hosts always allowed, even if private: IPs, CIDRs,
+         *                          hostnames or *.domain (e.g. "192.168.1.0/24,127.0.0.1,cam.example.com")
+         * - allowedHostsOnly     : Accept only the allowedHosts entries (strict allowlist) (default: false)
+         * - Link-local (cloud metadata), unspecified and multicast addresses are always blocked unless listed.
+         *
+         * Documentation: https://docs.mirotalk.com/mirotalk-sfu/ip-camera/
+         */
+        ipCamera: {
+            enabled: process.env.IP_CAMERA_ENABLED === 'true',
+            ffmpegPath: process.env.IP_CAMERA_FFMPEG_PATH || RTMP_FFMPEG_PATH,
+            maxCameras: parseInt(process.env.IP_CAMERA_MAX_CAMERAS) || 10,
+            maxCamerasPerRoom: parseInt(process.env.IP_CAMERA_MAX_CAMERAS_PER_ROOM) || 4,
+            allowPrivateNetworks: process.env.IP_CAMERA_ALLOW_PRIVATE_NETWORKS === 'true',
+            allowedHosts: process.env.IP_CAMERA_ALLOWED_HOSTS || '',
+            allowedHostsOnly: process.env.IP_CAMERA_ALLOWED_HOSTS_ONLY === 'true',
+            rtspTransport: process.env.IP_CAMERA_RTSP_TRANSPORT || 'tcp',
+            videoCodec: process.env.IP_CAMERA_VIDEO_CODEC || 'vp8',
+            maxWidth: parseInt(process.env.IP_CAMERA_MAX_WIDTH) || 1280,
+            maxHeight: parseInt(process.env.IP_CAMERA_MAX_HEIGHT) || 720,
+            fps: parseInt(process.env.IP_CAMERA_FPS) || 15,
+            videoBitrate: parseInt(process.env.IP_CAMERA_VIDEO_BITRATE) || 1500,
+            reconnect: process.env.IP_CAMERA_RECONNECT !== 'false',
+            reconnectMaxDelay: parseInt(process.env.IP_CAMERA_RECONNECT_MAX_DELAY) || 30,
+            maxReconnectAttempts: parseInt(process.env.IP_CAMERA_MAX_RECONNECT_ATTEMPTS) || 0,
+            connectTimeout: parseInt(process.env.IP_CAMERA_CONNECT_TIMEOUT) || 20,
+            stallTimeout: parseInt(process.env.IP_CAMERA_STALL_TIMEOUT) || 10,
         },
     },
 
@@ -1831,6 +1897,7 @@ module.exports = {
                 micOptionsButton: process.env.SHOW_MIC_OPTIONS !== 'false',
                 tabRTMPStreamingBtn: process.env.SHOW_RTMP_TAB !== 'false',
                 tabWhipBtn: process.env.SHOW_WHIP_TAB !== 'false',
+                tabIpCameraBtn: process.env.SHOW_IP_CAMERA_TAB !== 'false',
                 tabSipPhoneBtn: process.env.SHOW_SIP_TAB !== 'false',
                 tabNotificationsBtn: process.env.SHOW_NOTIFICATIONS_TAB !== 'false',
                 tabNetworkBtn: process.env.SHOW_NETWORK_TAB !== 'false',
