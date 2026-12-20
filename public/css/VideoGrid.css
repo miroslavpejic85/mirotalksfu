@@ -190,10 +190,11 @@
     left: 0;
     bottom: 0;
     color: #fff;
-    font-size: 10px;
+    font-size: 12px;
+    font-weight: 500;
     display: flex;
     align-items: center;
-    padding: 10px;
+    padding: 0 4px;
     margin: 10px;
     width: auto;
     height: 25px;
@@ -201,8 +202,11 @@
     max-width: calc(100% - 40px);
     overflow: hidden;
     white-space: nowrap;
-    border-radius: 10px;
-    background: var(--body-bg);
+    /* No pill behind the name (like Meet): a soft shadow keeps it readable on any video */
+    background: transparent;
+    text-shadow:
+        0 1px 2px rgba(0, 0, 0, 0.8),
+        0 0 6px rgba(0, 0, 0, 0.5);
     transition: bottom 0.2s ease;
 }
 
