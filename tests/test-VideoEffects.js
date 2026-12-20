@@ -21,6 +21,7 @@ const ENGINE_FILES = [
     'effects/mustache',
     'effects/beard',
     'effects/dog-ears',
+    'effects/cat-ears',
     'effects/funny-mask',
     'effects/hearts',
     'effects/headwear',
@@ -191,7 +192,6 @@ describe('Video effects engine', () => {
                 [...list.filter((effect) => effect.category === 'face').map((effect) => effect.id)],
                 [
                     'sunglasses',
-                    'glasses',
                     'glasses-3d',
                     'heart-glasses',
                     'baseball-cap',
@@ -201,6 +201,7 @@ describe('Video effects engine', () => {
                     'flower-crown',
                     'halo',
                     'dog-ears',
+                    'cat-ears',
                     'bunny-ears',
                     'mustache',
                     'beard',
