@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 2.9.94
+ * @version 2.9.95
  *
  */
 
@@ -1203,13 +1203,11 @@ class RoomClient {
 
         console.log('07.2 Participants Count ---->', participantsCount);
 
-        if (BUTTONS.popup.shareRoomPopup && notify && participantsCount == 1) {
-            shareRoom();
-        } else {
-            if (this.isScreenAllowed) {
-                this.shareScreen();
-            }
-            sound('joined');
+        // First in the room: show the "Your meeting's ready" card (non-blocking, unlike the old modal)
+        BUTTONS.popup.shareRoomPopup && notify && participantsCount == 1 ? showShareCardWhenReady() : sound('joined');
+
+        if (this.isScreenAllowed) {
+            this.shareScreen();
         }
     }
 
@@ -1997,6 +1995,8 @@ class RoomClient {
     handleRefreshParticipantsCount = (data) => {
         console.log('SocketOn Participants Count:', data);
         participantsCount = data.peer_counts;
+        // Someone else joined: no need to keep inviting
+        if (participantsCount > 1) hideShareCard();
         this.autoPinLocalScreenShare();
         if (isBroadcastingEnabled) {
             if (isParticipantsListOpen) getRoomParticipants();
@@ -6077,6 +6077,7 @@ class RoomClient {
     // ####################################################
 
     exit(offline = false) {
+        hideShareCard();
         this.saveRecording('Client exiting the room');
         this.microphoneRequest++;
         this.disableRNNoiseSuppression();
