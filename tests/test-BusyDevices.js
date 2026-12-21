@@ -81,6 +81,7 @@ describe('busy or broken default media devices', () => {
             isEnumerateVideoDevices: false,
             isEnumerateAudioDevices: false,
             mediaErrors: { audio: null, video: null },
+            unusableSavedDevices: { audio: false, video: false },
             hide() {},
             updateDeviceSettingsVisibility() {},
             getMicrophoneVolumeIndicator: async () => {},
@@ -149,6 +150,44 @@ describe('busy or broken default media devices', () => {
 
         await context.setSelectsInit();
         assert.equal(context.videoSelect.value, 'cam-2');
+        sinon.assert.calledWithExactly(context.changeCamera, 'cam-2');
+    });
+
+    it('uses a working camera when the saved camera is busy, keeping the preference', async () => {
+        setup({
+            devices: cameras,
+            getUserMediaImpl: async ({ video }) => {
+                if (video === true) return createStream('cam-2');
+                throw domError('NotReadableError');
+            },
+        });
+        context.localStorageDevices.video.select = 'cam-default';
+
+        await context.initEnumerateVideoDevices();
+        assert.equal(getUserMedia.firstCall.args[0].video.deviceId.exact, 'cam-default');
+        assert.equal(context.videoSelect.value, 'cam-2');
+
+        const savedVideo = [];
+        context.refreshLsDevices = () => savedVideo.push(context.videoSelect.value);
+        context.localStorageDevices.audio.select = null;
+        await context.setSelectsInit();
+        assert.equal(context.videoSelect.value, 'cam-2');
+        assert.equal(context.initVideoSelect.value, 'cam-2');
+        sinon.assert.calledWithExactly(context.changeCamera, 'cam-2');
+        // The busy camera stays the saved preference
+        assert.ok(savedVideo.every((value) => value === 'cam-default'));
+    });
+
+    it('opens the saved camera directly when it works', async () => {
+        setup({ devices: cameras, getUserMediaImpl: async ({ video }) => createStream(video.deviceId.exact) });
+        context.localStorageDevices.video.select = 'cam-2';
+
+        await context.initEnumerateVideoDevices();
+        assert.equal(getUserMedia.callCount, 1);
+        assert.equal(context.videoSelect.value, 'cam-2');
+
+        context.localStorageDevices.audio.select = null;
+        await context.setSelectsInit();
         sinon.assert.calledWithExactly(context.changeCamera, 'cam-2');
     });
 

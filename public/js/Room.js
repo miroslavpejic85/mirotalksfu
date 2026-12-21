@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.20
+ * @version 3.0.23
  *
  */
 
@@ -450,6 +450,7 @@ let isEnumerateVideoDevices = false;
 let isAudioAllowed = false;
 let isVideoAllowed = false;
 let mediaErrors = { audio: null, video: null }; // last getUserMedia error name per device type
+let unusableSavedDevices = { audio: false, video: false }; // saved device is present but could not be opened (busy)
 let isRetryingMedia = false;
 let isVideoPrivacyActive = false;
 let isRecording = false;
@@ -1080,6 +1081,26 @@ function restoreSelectValue(selectElement, value) {
 }
 
 async function getUserMediaWithFallback(type) {
+    // Try the saved device first; if it is missing or busy, the default and then the other devices are used
+    const savedDeviceId = localStorageDevices?.[type]?.select;
+    unusableSavedDevices[type] = false;
+    if (savedDeviceId) {
+        try {
+            const stream = await navigator.mediaDevices.getUserMedia({
+                [type]: { deviceId: { exact: savedDeviceId } },
+            });
+            mediaErrors[type] = null;
+            return stream;
+        } catch (err) {
+            if (['NotAllowedError', 'PermissionDeniedError', 'SecurityError'].includes(err.name)) {
+                mediaErrors[type] = err.name;
+                console.warn(`Permission denied for ${type}`, err);
+                return null;
+            }
+            unusableSavedDevices[type] = true;
+            console.warn(`Saved ${type} device not usable [${err.name}]`, err);
+        }
+    }
     try {
         const stream = await navigator.mediaDevices.getUserMedia({ [type]: true });
         mediaErrors[type] = null;
@@ -1096,7 +1117,11 @@ async function getUserMediaWithFallback(type) {
         let devices = [];
         try {
             devices = (await navigator.mediaDevices.enumerateDevices()).filter(
-                (d) => d.kind === kind && d.deviceId && !['default', 'communications'].includes(d.deviceId)
+                (d) =>
+                    d.kind === kind &&
+                    d.deviceId &&
+                    d.deviceId !== savedDeviceId &&
+                    !['default', 'communications'].includes(d.deviceId)
             );
         } catch (enumErr) {
             console.warn('enumerateDevices failed', enumErr);
@@ -4810,6 +4835,9 @@ function handleSelectsInit() {
 async function setSelectsInit() {
     if (localStorageDevices) {
         console.log('04.0 ----> Get Local Storage Devices before', localStorageDevices);
+        // Enumeration selected the device that actually opened
+        const openedMicrophone = microphoneSelect.value;
+        const openedVideo = videoSelect.value;
         //
         const initMicrophoneExist = selectOptionByValueExist(initMicrophoneSelect, localStorageDevices.audio.select);
         const initSpeakerExist = selectOptionByValueExist(initSpeakerSelect, localStorageDevices.speaker.select);
@@ -4850,6 +4878,18 @@ async function setSelectsInit() {
         if (!initVideoExist || !videoExist) {
             console.log('04.3 ----> Keep enumerated camera');
             refreshLsDevices();
+        }
+
+        // A saved device that is busy stays the preference (it is tried first next time), but the working one is used now
+        if (initMicrophoneExist && microphoneExist && unusableSavedDevices.audio && openedMicrophone) {
+            console.log('04.3.1 ----> Saved microphone not usable, keep the working one', openedMicrophone);
+            restoreSelectValue(initMicrophoneSelect, openedMicrophone);
+            restoreSelectValue(microphoneSelect, openedMicrophone);
+        }
+        if (initVideoExist && videoExist && unusableSavedDevices.video && openedVideo) {
+            console.log('04.3.2 ----> Saved camera not usable, keep the working one', openedVideo);
+            restoreSelectValue(initVideoSelect, openedVideo);
+            restoreSelectValue(videoSelect, openedVideo);
         }
 
         //
@@ -13135,7 +13175,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.20',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.23',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
