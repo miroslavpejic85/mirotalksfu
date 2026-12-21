@@ -132,6 +132,7 @@
 /* Chat list actions bar */
 .chat-list-actions {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     gap: 8px;
     margin-bottom: 12px;
@@ -163,6 +164,8 @@
 
 .chat-action-icon-btns {
     display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
     gap: 3px;
     margin-left: auto;
 }
@@ -362,6 +365,8 @@
     float: left;
     padding-left: 8px;
     width: 160px;
+    /* stay next to the avatar and clear of the ⋮ menu when the panel is narrow */
+    max-width: calc(100% - 70px);
 }
 
 .people-list .about-buttons {

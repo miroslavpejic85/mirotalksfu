@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.16
+ * @version 3.0.17
  *
  */
 
@@ -489,6 +489,7 @@ class RoomClient {
         this.participantViewRestoreTimer = null;
         this.isFollowMeActive = false;
         this.isChatPinned = false;
+        this.isChatAutoUnpinned = false;
         this.chatSlideOutTimer = null;
         this.isChatMaximized = false;
         this.isToggleUnreadMsg = false;
@@ -8486,6 +8487,7 @@ class RoomClient {
         this.isChatOpen = !this.isChatOpen;
 
         if (!this.isChatOpen) {
+            this.isChatAutoUnpinned = false;
             this.isParticipantsOpen = false;
             this.isChatOpenedByParticipantsBtn = false;
             // Reset participants-list layout so the chat opens full size next time (mobile)
@@ -8503,7 +8505,7 @@ class RoomClient {
 
         if (this.isChatPinned) this.chatUnpin(slideOut);
 
-        if (!this.isMobileDevice && this.isChatOpen && this.canBePinned() && isChatPinEnabled) {
+        if (!this.isMobileDevice && this.isChatOpen && this.canChatBePinned() && isChatPinEnabled) {
             this.toggleChatPin();
         }
 
@@ -8532,20 +8534,33 @@ class RoomClient {
             return;
         }
 
+        if (!BUTTONS.main.chatButton && isParticipantsListHidden && fromUser) {
+            // User clicked X button: close the entire chat panel
+            elemDisplay(chat.id, false);
+            this.updateChatFooterVisibility();
+            if (this.isChatOpen) this.toggleChat(true);
+            return;
+        }
+
+        this.applyParticipantsListLayout();
+    }
+
+    /**
+     * Lay out the participants list and the chat for the current pinned/floating state
+     */
+    applyParticipantsListLayout() {
+        const plist = this.getId('plist');
+        const chat = this.getId('chat');
+        const isParticipantsListHidden = !this.isPlistOpen();
         if (!BUTTONS.main.chatButton) {
             elemDisplay(chat.id, false);
-            if (isParticipantsListHidden && fromUser) {
-                // User clicked X button: close the entire chat panel
-                if (this.isChatOpen) this.toggleChat(true);
-            } else if (!isParticipantsListHidden) {
-                // Opening participants: show plist full-width
+            if (!isParticipantsListHidden) {
                 plist.style.width = '100%';
                 plist.style.position = this.isMobileDevice ? 'fixed' : 'absolute';
             }
             this.updateChatFooterVisibility();
             return;
         }
-
         chat.style.marginLeft = isParticipantsListHidden ? 0 : '300px';
         chat.style.borderLeft = isParticipantsListHidden ? 'none' : '1px solid rgba(255, 255, 255, 0.08)';
         if (this.isChatPinned) elemDisplay(chat.id, isParticipantsListHidden, 'flex');
@@ -8619,6 +8634,7 @@ class RoomClient {
             return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
         }
         this.isChatPinned ? this.chatUnpin() : this.chatPin();
+        this.isChatAutoUnpinned = false;
         this.sound('click');
     }
 
@@ -8663,6 +8679,39 @@ class RoomClient {
     canBePinned() {
         // Pinned panels are full height and 25% wide, so only the width limits them
         return window.innerWidth >= 1024;
+    }
+
+    canChatBePinned() {
+        // The pinned chat is 25% wide: below ~300px its header and participants list get cramped
+        return window.innerWidth >= 1200;
+    }
+
+    hasOtherPinnedPanel() {
+        return this.transcription.isPin() || this.isPollPinned || this.isEditorPinned || this.isBreakoutPinned;
+    }
+
+    /**
+     * On window resize: a pinned chat that gets too narrow switches to full size,
+     * and is pinned again once the window is wide enough.
+     */
+    fitPinnedChatToWindow() {
+        if (this.isMobileDevice || !this.isChatOpen) return;
+        if (this.isChatPinned && !this.canChatBePinned()) {
+            this.isChatAutoUnpinned = true;
+            this.chatUnpin();
+            this.chatMaximize();
+            return;
+        }
+        if (this.isChatAutoUnpinned && !this.isChatPinned && this.canChatBePinned()) {
+            this.isChatAutoUnpinned = false;
+            if (this.hasOtherPinnedPanel()) return;
+            const showParticipants = this.isPlistOpen() && (this.isParticipantsOpen || !BUTTONS.main.chatButton);
+            this.isChatMaximized = false;
+            hide(chatMinButton);
+            BUTTONS.chat.chatMaxButton && show(chatMaxButton);
+            this.chatPin();
+            if (showParticipants && !this.isPlistOpen()) this.toggleShowParticipants();
+        }
     }
 
     chatPin() {
@@ -8728,6 +8777,7 @@ class RoomClient {
         this.chatCenter();
         if (!this.isMobileDevice) this.makeDraggable(chatRoom, chatHeader);
         if (!this.isPlistOpen()) this.toggleShowParticipants();
+        else this.applyParticipantsListLayout();
         if (!chatRoom.classList.contains('container')) chatRoom.classList.add('container');
         resizeChatRoom(true);
     }
