@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.12
+ * @version 3.0.13
  *
  */
 
@@ -3064,11 +3064,31 @@ function getInvitePickerField(input) {
     return input?._flatpickr?.mobileInput || input?._flatpickr?.altInput || input;
 }
 
+// Clicking the field or its icon again closes the open picker (flatpickr only closes on outside clicks).
+function bindInvitePickerToggle(picker) {
+    const wrap = picker?.input?.closest('.invite-people-picker');
+    if (!wrap || picker.isMobile) return;
+    let wasOpen = false;
+    // pointerdown runs before flatpickr's own touchstart/mousedown outside-click close.
+    wrap.addEventListener('pointerdown', () => (wasOpen = picker.isOpen), true);
+    wrap.addEventListener(
+        'click',
+        (e) => {
+            e.preventDefault();
+            e.stopPropagation();
+            if (wasOpen) return picker.close();
+            picker._input.focus();
+            picker.open();
+        },
+        true
+    );
+}
+
 // Dark flatpickr calendar and clock; the inputs keep 'YYYY-MM-DD' and 'HH:MM' for CalendarInvite.zonedTimeToUtc.
 function setupInvitePeoplePickers(popup, onChange) {
     if (typeof flatpickr !== 'function') return [];
     const hour12 = isLocaleHour12();
-    return [
+    const pickers = [
         flatpickr(popup.querySelector('#invitePeopleDate'), {
             dateFormat: 'Y-m-d',
             altInput: true,
@@ -3087,6 +3107,8 @@ function setupInvitePeoplePickers(popup, onChange) {
             onChange,
         }),
     ];
+    pickers.forEach(bindInvitePickerToggle);
+    return pickers;
 }
 
 function flashInviteCopied(button) {
@@ -13101,7 +13123,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.12',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.13',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

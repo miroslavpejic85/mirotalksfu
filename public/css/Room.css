@@ -6297,7 +6297,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     top: 50%;
     right: 14px;
     color: var(--fg-3);
-    pointer-events: none;
+    cursor: pointer;
     transform: translateY(-50%);
 }
 
