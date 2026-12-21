@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.10
+ * @version 3.0.11
  *
  */
 
@@ -5118,7 +5118,7 @@ function setupParticipantViewDropdown() {
 }
 
 function updateParticipantViewButtonVisibility() {
-    !isMobileDevice && !isBroadcastingEnabled && !conferenceProfile.lockView
+    !isBroadcastingEnabled && !conferenceProfile.lockView
         ? show(participantViewDropdown)
         : hide(participantViewDropdown);
 }
@@ -5140,6 +5140,9 @@ function updateSelectValueIcon(select) {
 function removeUnsupportedMobileParticipantViews() {
     participantViewMode.querySelectorAll('option').forEach((option) => {
         if (!MOBILE_PARTICIPANT_VIEW_MODES.includes(option.value)) option.remove();
+    });
+    document.querySelectorAll('#participantViewMenu [data-participant-view]').forEach((button) => {
+        if (!MOBILE_PARTICIPANT_VIEW_MODES.includes(button.dataset.participantView)) button.remove();
     });
 }
 
@@ -6546,7 +6549,10 @@ function loadSettingsFromLocalStorage() {
         participantViewMode.disabled = true;
         pinVideoPosition.disabled = true;
     }
-    if (isMobileDevice) screenCamLayoutSelect.querySelector('option[value="split"]')?.remove();
+    if (isMobileDevice) {
+        screenCamLayoutSelect.querySelector('option[value="split"]')?.remove();
+        participantViewMenu.querySelector('[data-screen-cam-layout="split"]')?.remove();
+    }
     ScreenCameraLayout.setSnapToCorners(isMobileDevice);
     updateScreenCameraLayoutUI(
         ScreenCameraLayout.setMode(mobileScreenCameraLayout(localStorageSettings.screen_cam_layout))
@@ -13095,7 +13101,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.10',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.11',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

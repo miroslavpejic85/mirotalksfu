@@ -1816,7 +1816,8 @@ img.vb-video-thumb {
     #bottomButtons #startAudioDeviceMenu,
     #bottomButtons #startVideoDeviceMenu,
     #bottomButtons #settingsExtraMenu,
-    #bottomButtons #participantsActionsMenu {
+    #bottomButtons #participantsActionsMenu,
+    #bottomButtons #participantViewMenu {
         min-width: unset;
         width: auto !important;
         max-width: 90vw !important;
@@ -1835,7 +1836,8 @@ img.vb-video-thumb {
     #bottomButtons #startAudioDeviceMenu,
     #bottomButtons #startVideoDeviceMenu,
     #bottomButtons #settingsExtraMenu,
-    #bottomButtons #participantsActionsMenu {
+    #bottomButtons #participantsActionsMenu,
+    #bottomButtons #participantViewMenu {
         width: max-content !important;
         left: 50% !important;
         right: auto !important;
@@ -2208,6 +2210,8 @@ img.vb-video-thumb {
    keep in sync with COMPACT_TOOLBAR_QUERY) so the controls stay on one row, like Google Meet on phones. */
 @media screen and (max-width: 500px) {
     #bottomButtons {
+        /* 8 slots (mic, camera, hand, chat, participants, view, settings + chevron, leave) fit one row down to ~390px */
+        --compact-btn-width: clamp(28px, calc((100vw - 77px) / 8), 40px);
         max-width: calc(100vw - 16px);
         padding: 5px;
         gap: 3px;
@@ -2224,7 +2228,7 @@ img.vb-video-thumb {
         flex-shrink: 0;
     }
     #bottomButtons button {
-        width: 40px;
+        width: var(--compact-btn-width);
         height: 40px;
         margin: 0;
         padding: 0;
@@ -2232,7 +2236,7 @@ img.vb-video-thumb {
         border-radius: 10px;
     }
     #bottomButtons:not([data-position='vertical']) #exitButton {
-        width: 48px;
+        width: calc(var(--compact-btn-width) + 8px);
     }
     #bottomButtons .split-btn > button:not(.device-dropdown-toggle) {
         border-radius: 10px 0 0 10px;
@@ -2258,8 +2262,11 @@ img.vb-video-thumb {
 }
 
 @media screen and (max-width: 360px) {
+    #bottomButtons {
+        --compact-btn-width: clamp(28px, calc((100vw - 71px) / 8), 32px);
+    }
     #bottomButtons button {
-        width: 32px;
+        width: var(--compact-btn-width);
         height: 32px;
         font-size: 0.75rem;
     }
