@@ -2611,14 +2611,6 @@ img.vb-video-thumb {
     font-size: 0.75rem;
 }
 
-/* Scanning your own screen makes no sense on a phone or tablet */
-@media (hover: none) and (pointer: coarse) {
-    .share-card-qr-toggle,
-    .share-card-qr {
-        display: none !important;
-    }
-}
-
 @media (max-width: 560px) {
     .share-card {
         left: var(--share-card-left, 12px);
