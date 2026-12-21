@@ -2566,20 +2566,22 @@ img.vb-video-thumb {
 
 .share-card-actions {
     display: flex;
-    flex-wrap: wrap;
-    gap: 4px;
-    margin: -4px 0 0 -8px;
+    flex-direction: column;
+    gap: 8px;
 }
 
-.share-card-action {
-    display: inline-flex;
+.share-card .share-card-action {
+    display: flex;
     align-items: center;
-    gap: 8px;
-    padding: 6px 10px;
+    gap: 12px;
+    width: 100%;
+    padding: 12px 14px;
     color: var(--fg-2);
     font-size: var(--font-sm);
     font-weight: var(--fw-medium);
-    border-radius: var(--radius-sm);
+    text-align: left;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
     background: transparent;
     transition:
         background var(--motion-fast) ease,
@@ -2588,8 +2590,18 @@ img.vb-video-thumb {
 
 .share-card-action:hover {
     color: var(--fg-1);
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-md);
     background: var(--surface-2);
+}
+
+.share-card-action > .fa-calendar-days {
+    color: var(--room-accent);
+}
+
+.share-card-action-chevron {
+    margin-left: auto;
+    color: var(--fg-3);
+    font-size: 0.75rem;
 }
 
 /* Scanning your own screen makes no sense on a phone or tablet */
@@ -6100,240 +6112,354 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     background: var(--fp-hover);
 }
 
-.email-invitation-date-field {
-    width: min(100%, 360px);
-    margin: 1rem auto 0;
+/*--------------------------------------------------------------
+# Invite people (link, QR, add to calendar, email)
+--------------------------------------------------------------*/
+
+.swal2-popup.invite-people-popup {
+    width: min(500px, calc(100vw - 24px));
+    padding: 0 0 20px;
+}
+
+.invite-people-popup .swal2-title {
+    padding: 22px 56px 0 24px;
+    font-size: var(--font-lg, 1.25rem);
     text-align: left;
 }
 
-.email-invitation-date-field label {
-    display: block;
-    margin-bottom: 8px;
-    color: #fff;
-    font-size: 0.9rem;
-    font-weight: 600;
+.invite-people-popup .swal2-html-container {
+    margin: 12px 24px 0;
+    padding: 0;
+    overflow: visible;
+    text-align: left;
 }
 
-.email-invitation-date-control {
+.invite-people-popup .swal2-validation-message {
+    margin: 12px 24px 0;
+}
+
+.invite-people {
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    color: var(--fg-1);
+    font-size: var(--font-sm);
+}
+
+.invite-people-note {
+    margin: 0;
+    color: var(--fg-3);
+    font-size: var(--font-sm);
+    line-height: 1.45;
+}
+
+.invite-people-link {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    padding: 4px 4px 4px 14px;
+    border: 1px solid var(--border-subtle);
+    border-radius: var(--radius-md);
+    background: var(--surface-1);
+}
+
+.invite-people-link span {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    font-size: 0.95rem;
+    white-space: nowrap;
+    text-overflow: ellipsis;
+    user-select: all;
+}
+
+.invite-people button,
+.invite-people a {
+    font: inherit;
+    cursor: pointer;
+}
+
+.invite-people-icon-btn {
+    display: grid;
+    place-items: center;
+    flex: 0 0 auto;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    border: 0;
+    color: var(--fg-3);
+    border-radius: 50%;
+    background: transparent;
+    transition:
+        background var(--motion-fast) ease,
+        color var(--motion-fast) ease;
+}
+
+.invite-people-icon-btn:hover,
+.invite-people-icon-btn.active {
+    color: var(--fg-1);
+    border-radius: 50%;
+    background: var(--surface-3);
+}
+
+.invite-people-icon-btn.copied,
+.invite-people-action.copied i {
+    color: var(--color-success);
+}
+
+.invite-people-qr {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+}
+
+.invite-people-qr[hidden] {
+    display: none;
+}
+
+/* Dark modules on white whatever the theme: inverted codes don't scan with every phone camera */
+#invitePeopleQrCanvas {
+    width: 168px;
+    height: 168px;
+    padding: 6px;
+    border-radius: var(--radius-md);
+    background: #ffffff;
+    image-rendering: pixelated;
+}
+
+.invite-people-qr figcaption {
+    color: var(--fg-3);
+    font-size: var(--font-xs);
+}
+
+.invite-people-section {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    padding-top: 14px;
+    border-top: 1px solid var(--border-subtle);
+}
+
+.invite-people-section h3 {
+    margin: 0;
+    color: var(--fg-1);
+    font-size: var(--font-md);
+    font-weight: var(--fw-semibold);
+}
+
+.invite-people-fields {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+
+.invite-people-field {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    min-width: 0;
+    margin: 0;
+}
+
+.invite-people-field-wide {
+    grid-column: 1 / -1;
+}
+
+.invite-people-field > span:first-child {
+    color: var(--fg-3);
+    font-size: var(--font-sm);
+}
+
+/* flatpickr date / time field with a calendar or clock icon on the right */
+.invite-people-picker {
     position: relative;
+    display: block;
 }
 
-.email-invitation-date-control i {
+.invite-people .invite-people-picker input {
+    padding-right: 38px;
+    cursor: pointer;
+}
+
+.invite-people-picker i {
     position: absolute;
     top: 50%;
-    left: 16px;
-    z-index: 1;
-    color: var(--room-accent);
+    right: 14px;
+    color: var(--fg-3);
     pointer-events: none;
     transform: translateY(-50%);
 }
 
-.email-invitation-date-control input {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 48px;
-    padding: 0 16px 0 46px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 8px;
-    outline: none;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-    cursor: pointer;
-}
-
-.email-invitation-date-control input::placeholder {
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.email-invitation-date-control input:hover,
-.email-invitation-date-control input:focus {
-    border-color: var(--room-accent);
-    background: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 0 0 3px var(--room-accent-soft);
-}
-
-.email-invitation-field-title {
-    display: block;
-    margin-bottom: 8px;
-    color: #fff;
-    font-size: 0.9rem;
-    font-weight: 600;
-}
-
-.email-invitation-duration-presets {
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 8px;
-}
-
-.email-invitation-date-field .email-invitation-duration-chip {
-    position: relative;
-    display: flex;
-    min-width: 0;
-    margin: 0;
-    font-weight: 500;
-    cursor: pointer;
-}
-
-.email-invitation-duration-chip.is-custom {
-    grid-column: span 2;
-}
-
-.email-invitation-duration-chip input {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
-}
-
-.email-invitation-duration-chip span {
-    display: flex;
-    flex: 1;
-    align-items: center;
-    justify-content: center;
-    min-height: 40px;
-    padding: 4px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 8px;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-    font-size: 0.85rem;
-    line-height: 1.2;
-    text-align: center;
-    white-space: nowrap;
-    box-sizing: border-box;
-    transition:
-        background 0.15s ease,
-        border-color 0.15s ease;
-}
-
-.email-invitation-duration-chip:hover span {
-    border-color: var(--room-accent);
-    background: rgba(255, 255, 255, 0.12);
-}
-
-.email-invitation-duration-chip input:checked + span {
-    border-color: var(--room-accent);
-    background: color-mix(in srgb, var(--room-accent) 28%, transparent);
-    box-shadow: inset 0 0 0 1px var(--room-accent);
-    font-weight: 600;
-}
-
-.email-invitation-duration-chip input:focus-visible + span {
-    box-shadow: 0 0 0 3px var(--room-accent-soft);
-}
-
-.email-invitation-duration-chip input:checked:focus-visible + span {
-    box-shadow:
-        inset 0 0 0 1px var(--room-accent),
-        0 0 0 3px var(--room-accent-soft);
-}
-
-/* Custom duration: one field styled like the date input, e.g. "[1] h [30] min" */
-.email-invitation-duration-custom {
-    display: flex;
-    align-items: center;
-    gap: 6px;
-    box-sizing: border-box;
-    min-height: 48px;
-    margin-top: 8px;
-    padding: 0 16px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 8px;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-    transition:
-        background 0.15s ease,
-        border-color 0.15s ease;
-}
-
-.email-invitation-duration-custom[hidden] {
-    display: none;
-}
-
-.email-invitation-duration-custom:hover,
-.email-invitation-duration-custom:focus-within {
-    border-color: var(--room-accent);
-    background: rgba(255, 255, 255, 0.12);
-}
-
-.email-invitation-duration-custom:focus-within {
-    box-shadow: 0 0 0 3px var(--room-accent-soft);
-}
-
-.email-invitation-duration-custom i {
-    margin-right: 8px;
+.invite-people-picker:hover i,
+.invite-people-picker:focus-within i {
     color: var(--room-accent);
 }
 
-.email-invitation-duration-custom select {
-    min-width: 64px;
-    height: 34px;
-    padding: 0 8px;
-    border: 1px solid transparent;
-    border-radius: 6px;
+.invite-people input,
+.invite-people select {
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: 44px;
+    margin: 0;
+    padding: 0 12px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
     outline: none;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-    font-size: 1rem;
-    font-weight: 600;
-    font-variant-numeric: tabular-nums;
+    color: var(--fg-1);
+    background: var(--surface-1);
+    font: inherit;
+    font-size: 0.95rem;
+    color-scheme: dark;
+    text-overflow: ellipsis;
+    transition:
+        border-color var(--motion-fast) ease,
+        box-shadow var(--motion-fast) ease;
+}
+
+.invite-people select {
     cursor: pointer;
 }
 
-.email-invitation-duration-custom select:hover,
-.email-invitation-duration-custom select:focus-visible {
-    border-color: var(--room-accent);
-}
-
-.email-invitation-duration-custom select:focus {
-    box-shadow: none;
-}
-
-.email-invitation-duration-custom select option {
+.invite-people select option {
     color: #fff;
     background: #1e1e1e;
 }
 
-.email-invitation-duration-unit {
-    margin-right: 10px;
-    color: rgba(255, 255, 255, 0.75);
-    font-size: 0.9rem;
+.invite-people input::placeholder {
+    color: var(--fg-3);
 }
 
-.email-invitation-summary {
+.invite-people input:hover,
+.invite-people select:hover {
+    border-color: var(--room-accent);
+}
+
+.invite-people input:focus,
+.invite-people select:focus {
+    border-color: var(--room-accent);
+    box-shadow: 0 0 0 3px var(--room-accent-soft);
+}
+
+.invite-people input[aria-invalid='true'] {
+    border-color: var(--color-danger);
+}
+
+.invite-people-when.invalid {
+    color: var(--color-danger);
+}
+
+.invite-people-actions {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px 12px;
+}
+
+.invite-people-action {
     display: flex;
-    flex-wrap: wrap;
     align-items: center;
-    justify-content: center;
-    gap: 4px 8px;
-    width: min(100%, 360px);
-    margin: 14px auto 0;
-    color: #fff;
-    font-size: 0.9rem;
+    gap: 10px;
+    min-width: 0;
+    min-height: 42px;
+    padding: 0 14px;
+    border: 1px solid var(--border-strong);
+    border-radius: var(--radius-sm);
+    color: var(--fg-1);
+    background: transparent;
+    font-weight: var(--fw-medium);
+    text-decoration: none;
+    white-space: nowrap;
+    transition:
+        background var(--motion-fast) ease,
+        border-color var(--motion-fast) ease;
 }
 
-.email-invitation-summary[hidden] {
-    display: none;
+.invite-people-action span {
+    overflow: hidden;
+    text-overflow: ellipsis;
 }
 
-.email-invitation-summary i {
-    color: var(--room-accent);
+.invite-people-action i {
+    width: 16px;
+    color: var(--fg-2);
+    text-align: center;
 }
 
-.email-invitation-summary-zone {
-    color: rgba(255, 255, 255, 0.65);
-    font-size: 0.8rem;
+.invite-people-action:hover {
+    color: var(--fg-1);
+    border-color: var(--room-accent);
+    border-radius: var(--radius-sm);
+    background: var(--surface-2);
+}
+
+.invite-people-action:disabled,
+.invite-people-action[aria-disabled='true'] {
+    opacity: 0.45;
+    pointer-events: none;
+}
+
+.invite-people-email {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    margin: 0;
+}
+
+.invite-people-email-row {
+    display: flex;
+    gap: 10px;
+}
+
+.invite-people-email-row input {
+    flex: 1;
+}
+
+.invite-people-send {
+    display: inline-flex;
+    flex: 0 0 auto;
+    align-items: center;
+    gap: 8px;
+    height: 44px;
+    padding: 0 20px;
+    border: 0;
+    color: var(--swal-confirm-ink, #fff);
+    border-radius: var(--radius-sm);
+    background: var(--swal-confirm-bg, #315bd6);
+    font-weight: var(--fw-semibold);
+}
+
+.invite-people-send:hover {
+    border-radius: var(--radius-sm);
+    background:
+        linear-gradient(var(--swal-confirm-hover, rgba(0, 0, 0, 0.1)), var(--swal-confirm-hover, rgba(0, 0, 0, 0.1))),
+        var(--swal-confirm-bg, #315bd6);
+}
+
+.invite-people-send:disabled {
+    opacity: 0.45;
+    cursor: default;
+}
+
+.invite-people button:focus-visible,
+.invite-people a:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: 2px;
+}
+
+/* Scanning your own screen makes no sense on a phone or tablet */
+@media (hover: none) and (pointer: coarse) {
+    .invite-people-qr-toggle,
+    .invite-people-qr {
+        display: none !important;
+    }
 }
 
 @media (max-width: 420px) {
-    .email-invitation-duration-presets {
-        grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
-
-    .email-invitation-duration-chip.is-custom {
-        grid-column: 1 / -1;
+    .invite-people-fields,
+    .invite-people-actions {
+        grid-template-columns: minmax(0, 1fr);
     }
 }
 

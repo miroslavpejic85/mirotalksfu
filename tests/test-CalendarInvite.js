@@ -4,11 +4,17 @@ require('should');
 
 const {
     buildIcs,
+    buildInvitationText,
     formatMeetingTime,
-    formatDuration,
+    formatTimeZone,
     getDefaultStart,
-    parseLocalDateTime,
+    googleCalendarUrl,
+    mailtoUrl,
+    outlookCalendarUrl,
     parseDuration,
+    parseEmails,
+    utcToZonedParts,
+    zonedTimeToUtc,
     escapeText,
     foldLine,
     toUtcStamp,
@@ -21,26 +27,10 @@ function unfold(ics) {
     return ics.replace(/\r\n /g, '');
 }
 
+// Intl uses thin / narrow no-break spaces around the range dash and before AM/PM.
+const plain = (text) => text.replace(/[\u2009\u202f\u00a0]/g, ' ');
+
 describe('test-CalendarInvite', () => {
-    describe('parseLocalDateTime', () => {
-        it('parses the flatpickr value as local time', () => {
-            const date = parseLocalDateTime('2026-11-18 09:30');
-            date.getFullYear().should.equal(2026);
-            date.getMonth().should.equal(10);
-            date.getDate().should.equal(18);
-            date.getHours().should.equal(9);
-            date.getMinutes().should.equal(30);
-        });
-
-        it('rejects empty, malformed and impossible dates', () => {
-            (parseLocalDateTime('') === null).should.be.true();
-            (parseLocalDateTime(undefined) === null).should.be.true();
-            (parseLocalDateTime('tomorrow') === null).should.be.true();
-            (parseLocalDateTime('2026-02-30 10:00') === null).should.be.true();
-            (parseLocalDateTime('2026-11-18 25:00') === null).should.be.true();
-        });
-    });
-
     describe('parseDuration', () => {
         it('accepts whole minutes between 1 and 1440', () => {
             parseDuration('60').should.equal(60);
@@ -109,7 +99,7 @@ describe('test-CalendarInvite', () => {
 
         it('produces a valid VCALENDAR with CRLF line endings', () => {
             ics.startsWith('BEGIN:VCALENDAR\r\nVERSION:2.0\r\n').should.be.true();
-            ics.endsWith('END:VEVENT\r\nEND:VCALENDAR\r\n').should.be.true();
+            ics.endsWith('END:VALARM\r\nEND:VEVENT\r\nEND:VCALENDAR\r\n').should.be.true();
             ics.replace(/\r\n/g, '').includes('\n').should.be.false();
             ics.split('\r\n').forEach((line) => (utf8Bytes(line) <= 75).should.be.true());
         });
@@ -120,6 +110,12 @@ describe('test-CalendarInvite', () => {
             text.should.containEql('DTEND:20261118T100000Z\r\n');
             text.should.containEql('DTSTAMP:20261117T120005Z\r\n');
             text.should.containEql('UID:abc-123@sfu.mirotalk.com\r\n');
+        });
+
+        it('adds a reminder 10 minutes before the meeting', () => {
+            unfold(ics).should.containEql(
+                'BEGIN:VALARM\r\nACTION:DISPLAY\r\nDESCRIPTION:MiroTalk SFU meeting: my-room\r\nTRIGGER:-PT10M\r\nEND:VALARM\r\n'
+            );
         });
 
         it('escapes text values but keeps the URL property raw', () => {
@@ -140,70 +136,112 @@ describe('test-CalendarInvite', () => {
         });
     });
 
-    describe('formatDuration', () => {
-        it('uses hours and minutes', () => {
-            formatDuration(1).should.equal('1 minute');
-            formatDuration(45).should.equal('45 minutes');
-            formatDuration(60).should.equal('1 hour');
-            formatDuration(90).should.equal('1 hour 30 minutes');
-            formatDuration(121).should.equal('2 hours 1 minute');
-        });
-    });
-
-    describe('formatMeetingTime', () => {
-        const start = new Date(Date.UTC(2026, 10, 20, 13, 30));
-
-        it('formats date, 24h time range and time zone', () => {
-            formatMeetingTime({ start, durationMinutes: 45, timeZone: 'Europe/Belgrade', hour12: false }).should.eql({
-                date: 'Friday, November 20, 2026',
-                time: '14:30 – 15:15',
-                timeZone: 'GMT+01:00, Europe/Belgrade',
-                duration: '45 minutes',
-            });
-        });
-
-        it('formats 12h time without a leading zero', () => {
-            const when = formatMeetingTime({ start, durationMinutes: 90, timeZone: 'America/New_York', hour12: true });
-            when.time.should.equal('8:30 AM – 10:00 AM');
-            when.timeZone.should.equal('GMT-05:00, America/New_York');
-            when.duration.should.equal('1 hour 30 minutes');
-        });
-
-        it('marks meetings that end the next day', () => {
-            const late = new Date(Date.UTC(2026, 10, 20, 22, 30));
-            formatMeetingTime({
-                start: late,
-                durationMinutes: 120,
-                timeZone: 'Europe/Belgrade',
-                hour12: false,
-            }).time.should.equal('23:30 – 01:30 (next day)');
+    describe('time zones', () => {
+        it('converts a wall-clock time in a time zone to UTC and back', () => {
+            const start = zonedTimeToUtc('2026-12-21', '04:00', 'Europe/Rome');
+            start.toISOString().should.equal('2026-12-21T03:00:00.000Z');
+            utcToZonedParts(start, 'Europe/Rome').should.eql({ date: '2026-12-21', time: '04:00' });
+            utcToZonedParts(start, 'America/New_York').should.eql({ date: '2026-12-20', time: '22:00' });
+            zonedTimeToUtc('2026-07-01', '09:30', 'Asia/Kolkata')
+                .toISOString()
+                .should.equal('2026-07-01T04:00:00.000Z');
         });
 
         it('uses the offset in effect on the meeting date (DST)', () => {
-            const summer = new Date(Date.UTC(2026, 6, 1, 12, 0));
-            formatMeetingTime({
-                start: summer,
-                durationMinutes: 30,
-                timeZone: 'Europe/Belgrade',
-                hour12: false,
-            }).timeZone.should.equal('GMT+02:00, Europe/Belgrade');
-        });
-
-        it('shows UTC with an explicit zero offset', () => {
-            formatMeetingTime({ start, durationMinutes: 60, timeZone: 'UTC', hour12: false }).timeZone.should.equal(
-                'GMT+00:00, UTC'
+            zonedTimeToUtc('2026-07-01', '12:00', 'Europe/Rome').toISOString().should.equal('2026-07-01T10:00:00.000Z');
+            formatTimeZone('Europe/Rome', Date.UTC(2026, 6, 1)).should.equal('Europe/Rome (GMT+02:00)');
+            formatTimeZone('America/Los_Angeles', Date.UTC(2026, 11, 1)).should.equal(
+                'America/Los Angeles (GMT-08:00)'
             );
+            formatTimeZone('UTC', Date.UTC(2026, 11, 1)).should.equal('UTC (GMT+00:00)');
         });
 
-        it('rejects invalid input', () => {
-            (() => formatMeetingTime({ start: new Date('x'), durationMinutes: 60 })).should.throw('Invalid start date');
-            (() => formatMeetingTime({ start, durationMinutes: 0 })).should.throw('Invalid duration');
+        it('moves a time skipped by daylight saving forward', () => {
+            // Clocks in Rome jump from 02:00 to 03:00 on 29 March 2026.
+            zonedTimeToUtc('2026-03-29', '02:30', 'Europe/Rome').toISOString().should.equal('2026-03-29T01:30:00.000Z');
+        });
+
+        it('rejects incomplete or impossible dates and unknown time zones', () => {
+            (zonedTimeToUtc('', '10:00', 'UTC') === null).should.be.true();
+            (zonedTimeToUtc('2026-02-30', '10:00', 'UTC') === null).should.be.true();
+            (zonedTimeToUtc('2026-11-18', '25:00', 'UTC') === null).should.be.true();
+            (zonedTimeToUtc('2026-11-18', '10:00', 'Mars/Base') === null).should.be.true();
+        });
+    });
+
+    describe('meeting text and links', () => {
+        const start = new Date(Date.UTC(2026, 11, 21, 3, 0));
+        const meeting = {
+            title: 'Meeting: bright-river',
+            start,
+            end: new Date(start.getTime() + 60 * 60 * 1000),
+            timeZone: 'Europe/Rome',
+            url: 'https://sfu.mirotalk.com/join/bright-river',
+            hour12: true,
+        };
+
+        it('formats the meeting time range in its time zone', () => {
+            plain(formatMeetingTime(meeting)).should.equal('Monday, December 21, 2026, 4:00 – 5:00 AM');
+            plain(formatMeetingTime({ ...meeting, timeZone: 'America/New_York', hour12: false })).should.match(
+                /^Sunday, December 20, 2026,? 22:00 – 23:00$/
+            );
+            (() => formatMeetingTime({ ...meeting, end: start })).should.throw('Invalid meeting time');
+        });
+
+        it('builds the invitation text with the password only when set', () => {
+            const text = plain(buildInvitationText({ ...meeting, productName: 'MiroTalk SFU' }));
+            text.should.equal(
+                [
+                    "You're invited to a MiroTalk SFU meeting.",
+                    '',
+                    'Meeting: bright-river',
+                    'Monday, December 21, 2026, 4:00 – 5:00 AM',
+                    'Time zone: Europe/Rome (GMT+01:00)',
+                    '',
+                    'Join the meeting:',
+                    'https://sfu.mirotalk.com/join/bright-river',
+                ].join('\n')
+            );
+            buildInvitationText({ ...meeting, password: 'p4ss' }).should.endWith('\n\nPassword: p4ss');
+        });
+
+        it('builds Google and Outlook calendar links in UTC with %20 spaces', () => {
+            const google = new URL(googleCalendarUrl({ ...meeting, description: 'Join now' }));
+            google.origin.should.equal('https://calendar.google.com');
+            google.searchParams.get('dates').should.equal('20261221T030000Z/20261221T040000Z');
+            google.searchParams.get('ctz').should.equal('Europe/Rome');
+            google.searchParams.get('text').should.equal('Meeting: bright-river');
+            google.searchParams.get('details').should.equal('Join now');
+            google.search.includes('+').should.be.false();
+
+            const outlook = new URL(outlookCalendarUrl(meeting));
+            outlook.searchParams.get('startdt').should.equal('2026-12-21T03:00:00Z');
+            outlook.searchParams.get('enddt').should.equal('2026-12-21T04:00:00Z');
+            outlook.searchParams.get('subject').should.equal('Meeting: bright-river');
+            outlook.searchParams.get('location').should.equal(meeting.url);
+        });
+    });
+
+    describe('emails', () => {
+        it('splits, unwraps and dedupes addresses and reports invalid ones', () => {
+            parseEmails('Ann Lee <ann@example.com>; bob@example.com,\nANN@example.com  nope mailto:c@d.io').should.eql({
+                valid: ['ann@example.com', 'bob@example.com', 'c@d.io'],
+                invalid: ['nope'],
+            });
+            parseEmails('').should.eql({ valid: [], invalid: [] });
+        });
+
+        it('builds a mailto link with recipients, subject and body', () => {
+            mailtoUrl({ to: ['a+b@x.com', 'c@y.org'], subject: 'Hi there', body: 'Line 1\nLine 2' }).should.equal(
+                'mailto:a%2Bb@x.com,c@y.org?subject=Hi%20there&body=Line%201%0ALine%202'
+            );
         });
     });
 
     describe('toFileName', () => {
         it('creates a safe .ics file name', () => {
             toFileName('my-room').should.equal('my-room.ics');
+            toFileName('Meeting: my-room').should.equal('Meeting_my-room.ics');
             toFileName('../a b/c?').should.equal('a_b_c.ics');
             toFileName('').should.equal('meeting.ics');
         });
