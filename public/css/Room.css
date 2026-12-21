@@ -6384,8 +6384,14 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 
 .invite-people-action i {
     width: 16px;
-    color: var(--fg-2);
+    color: var(--room-accent);
     text-align: center;
+}
+
+.invite-people-brand {
+    flex: none;
+    width: 16px;
+    height: 16px;
 }
 
 .invite-people-action:hover {
