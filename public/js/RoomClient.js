@@ -2879,12 +2879,20 @@ class RoomClient {
     async startLocalMedia() {
         console.log('08 ----> START LOCAL MEDIA...');
         const audioProducerExist = this.producerExist(mediaType.audio);
-        // produce() handles its own errors and returns the producer only on success,
-        // so a busy/unavailable device is detected by its return value
+        // produce() can reject after reporting a device error. Continue with the remaining media.
+        const startDevice = async (type, deviceId) => {
+            try {
+                return !!(await this.produce(type, deviceId));
+            } catch (error) {
+                console.warn('Failed to start local device', type, error);
+                return false;
+            }
+        };
+
         if (this.isAudioAllowed) {
             let audioStarted = audioProducerExist;
             if (!audioProducerExist) {
-                audioStarted = !!(await this.produce(mediaType.audio, microphoneSelect.value));
+                audioStarted = await startDevice(mediaType.audio, microphoneSelect.value);
                 console.log(audioStarted ? '09 ----> START AUDIO MEDIA' : '09 ----> START AUDIO MEDIA FAILED');
             }
             if (!audioStarted) {
@@ -2896,7 +2904,7 @@ class RoomClient {
         } else {
             // A muted mic is released on iOS: don't capture it only to release it again
             if (isEnumerateAudioDevices && !audioProducerExist && !this.shouldReleaseMicOnMute()) {
-                const audioStarted = !!(await this.produce(mediaType.audio, microphoneSelect.value));
+                const audioStarted = await startDevice(mediaType.audio, microphoneSelect.value);
                 if (audioStarted) {
                     console.log('09 ----> START AUDIO MEDIA');
                     await this.sleep(300);
@@ -2912,7 +2920,7 @@ class RoomClient {
 
         let videoStarted = false;
         if (this.isVideoAllowed && !this._moderator.video_start_hidden && !this.isVideoLockedByModerator()) {
-            videoStarted = !!(await this.produce(mediaType.video, videoSelect.value));
+            videoStarted = await startDevice(mediaType.video, videoSelect.value);
             console.log(videoStarted ? '10 ----> START VIDEO MEDIA' : '10 ----> START VIDEO MEDIA FAILED');
         }
         if (!videoStarted) {
