@@ -2638,12 +2638,16 @@ img.vb-video-thumb {
 --------------------------------------------------------------*/
 
 #mySettings {
+    --settings-pad: 12px;
     z-index: 6;
     position: absolute;
-    padding: 12px;
+    padding: var(--settings-pad);
     width: min(960px, calc(100% - 48px));
-    min-height: 480px;
-    max-height: 98vh; /* Prevents overflow */
+    min-height: min(480px, 98vh);
+    max-height: 98vh;
+    /* dvh = visible height: on mobile/tablet browsers vh ignores the URL bar, which pushed the header off-screen */
+    min-height: min(480px, 98dvh);
+    max-height: 98dvh;
     background: var(--room-panel-raised);
     box-shadow: var(--room-shadow);
     border: 1px solid var(--room-border);
@@ -2676,7 +2680,7 @@ img.vb-video-thumb {
         height: 100dvh;
         max-height: 100dvh;
         min-height: auto;
-        padding: 8px;
+        --settings-pad: 8px;
         border: none;
         border-radius: 0;
     }
@@ -2689,18 +2693,16 @@ img.vb-video-thumb {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    position: relative;
-    z-index: 2;
-    top: 0;
-    height: 40px;
-    padding: 0 2px 8px;
-    margin: -4px -4px 8px;
+    /* Stay reachable (close button) while the panel scrolls on short screens.
+       It spans the panel's top padding so it sticks flush, with nothing scrolling above it */
+    position: sticky;
+    z-index: 4;
+    top: calc(-1 * var(--settings-pad));
+    height: calc(36px + var(--settings-pad));
+    padding: calc(var(--settings-pad) - 4px) 2px 8px;
+    margin: calc(-1 * var(--settings-pad)) -4px 8px;
     border-bottom: 1px solid var(--room-border);
-    background: linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--room-panel-raised) 96%, transparent),
-        color-mix(in srgb, var(--room-panel-raised) 72%, transparent)
-    );
+    background: var(--room-panel-raised);
     cursor: move;
 }
 
