@@ -89,6 +89,43 @@ describe('busy or broken default media devices', () => {
         { kind: 'videoinput', deviceId: 'cam-2', label: 'USB Camera' },
     ];
 
+    it('allows joining without video when the camera becomes busy after enumeration', async () => {
+        setup({
+            devices: cameras,
+            getUserMediaImpl: async ({ video }) => {
+                if (video === true) return createStream('cam-default');
+                throw domError('NotReadableError');
+            },
+        });
+        await context.initEnumerateVideoDevices();
+        Object.assign(context, {
+            initStream: null,
+            joinRoomWithScreen: false,
+            isInitVideoLoaded: false,
+            initAudioVideoButton: {},
+            initVideoOffShow() {},
+            elemDisplay() {},
+            updateMediaUnavailableUI: sinon.spy(),
+            handleMediaError: (_, error) => {
+                throw error;
+            },
+        });
+        vm.runInContext(
+            roomSource.slice(
+                roomSource.indexOf('async function changeCamera('),
+                roomSource.indexOf('function detectCameraFacingMode(')
+            ),
+            context
+        );
+
+        await context.changeCamera(context.initVideoSelect.value);
+        assert.equal(context.isVideoAllowed, false);
+        assert.equal(context.isInitVideoLoaded, true);
+        assert.equal(context.isEnumerateVideoDevices, false);
+        assert.equal(context.mediaErrors.video, 'NotReadableError');
+        sinon.assert.calledOnce(context.updateMediaUnavailableUI);
+    });
+
     it('uses another camera when the default camera is busy', async () => {
         setup({
             devices: cameras,

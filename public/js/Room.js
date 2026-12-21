@@ -1566,21 +1566,8 @@ async function retryVideoAccess(isPreJoin) {
         elemDisplay('initVideo', true);
         elemDisplay('initVideoLoader', true, 'flex');
         updateInitVideoOff();
-        try {
-            await checkInitVideo(true);
-        } catch (err) {
-            // The camera was granted but cannot be started: go back to the unavailable state
-            console.error('Init camera retry failed', err);
-            isVideoAllowed = false;
-            isEnumerateVideoDevices = false;
-            isInitVideoLoaded = true;
-            initVideoSelect.disabled = true;
-            hide(initVideoSelect);
-            elemDisplay('initVideo', false);
-            elemDisplay('initVideoLoader', false);
-            initVideoOffShow();
-            return false;
-        }
+        await checkInitVideo(true);
+        if (!isEnumerateVideoDevices) return false;
         isVirtualBackgroundAvailable() && show(initVirtualBackgroundButton);
         isVideoEffectsAvailable() && show(initVideoEffectsButton);
     }
@@ -2505,6 +2492,7 @@ async function checkInitVideo(isVideoAllowed) {
             initVideoOffShow(false);
             initVideoContainerShow();
             await changeCamera(initVideoSelect.value);
+            if (!isEnumerateVideoDevices) return;
             isInitVideoLoaded = true;
         }
         sound('joined');
@@ -4805,6 +4793,7 @@ function handleSelectsInit() {
     // devices init options
     initVideoSelect.onchange = async () => {
         await changeCamera(initVideoSelect.value);
+        if (!isEnumerateVideoDevices) return;
         videoSelect.selectedIndex = initVideoSelect.selectedIndex;
         refreshLsDevices();
     };
@@ -4929,10 +4918,19 @@ async function changeCamera(deviceId) {
         })
         .catch((error) => {
             console.error('[Error] changeCamera', error);
+            if (joinRoomWithScreen) return;
+            // The camera can become unavailable between enumeration and preview. Allow joining or retrying.
             mediaErrors.video = error?.name || 'Error';
-            handleMediaError('video/audio', error, '/');
-            isInitVideoLoaded = false;
+            isVideoAllowed = false;
+            isEnumerateVideoDevices = false;
+            isInitVideoLoaded = true;
+            initVideoSelect.disabled = true;
+            hide(initVideoSelect);
+            hide(initAudioVideoButton);
+            elemDisplay('initVideo', false);
             elemDisplay('initVideoLoader', false);
+            initVideoOffShow();
+            updateMediaUnavailableUI();
         });
 
     if (isVideoAllowed) {
