@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.13
+ * @version 3.0.14
  *
  */
 
@@ -12632,10 +12632,14 @@ class RoomClient {
         // Native (human) translation for dynamically-set strings; falls back to English when inactive.
         const t = (s) => (window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(s) : s);
 
-        const acceptedFileTypes = this.formatAcceptedFileTypes(accept);
-        const helperText = `${t('Accepted:')} ${acceptedFileTypes}`;
-        const emptyStateTitle = t('Drag and drop a file');
-        const emptyStateSubtitle = t('or click to browse from your device');
+        // Only mention accepted types when restricted; "any file type" adds no information.
+        const helperText = !accept || accept === '*' ? '' : `${t('Accepted:')} ${this.formatAcceptedFileTypes(accept)}`;
+        // Drag and drop isn't available on touch-only devices (phones/tablets).
+        const isTouchOnly = window.matchMedia?.('(hover: none) and (pointer: coarse)').matches;
+        const emptyStateTitle = isTouchOnly ? t('Choose a file to share') : t('Drag and drop a file');
+        const emptyStateSubtitle = isTouchOnly
+            ? t('Tap to browse from your device')
+            : t('or click to browse from your device');
         let selectedFile = null;
 
         const result = await Swal.fire({
@@ -12682,7 +12686,7 @@ class RoomClient {
                     dropzone.classList.remove('has-file', 'is-dragover');
                     dropzoneTitle.textContent = emptyStateTitle;
                     dropzoneSubtitle.textContent = emptyStateSubtitle;
-                    browseBtn.textContent = t('Browse files');
+                    browseBtn.textContent = t('Browse file');
                     fileName.textContent = t('No file selected');
                     fileDetails.textContent = '';
                     confirmButton.disabled = true;
@@ -12707,7 +12711,9 @@ class RoomClient {
                     dropzone.classList.add('has-file');
                     dropzone.classList.remove('is-dragover');
                     dropzoneTitle.textContent = t('File ready');
-                    dropzoneSubtitle.textContent = t('Drop another file here or browse to replace it');
+                    dropzoneSubtitle.textContent = isTouchOnly
+                        ? t('Tap to choose another file')
+                        : t('Drop another file here or browse to replace it');
                     browseBtn.textContent = t('Browse another file');
                     Swal.resetValidationMessage();
                     confirmButton.disabled = false;
