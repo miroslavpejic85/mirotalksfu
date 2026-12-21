@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.15
+ * @version 3.0.16
  *
  */
 
@@ -2803,18 +2803,30 @@ async function copyShareCardLink() {
 let shareCardBar = null;
 let shareCardFeedObserver = null;
 
-// The video stage, where the tiles are laid out (minus the bar reserve), so the card keeps to the bottom left
-// of the screen whatever the size and position of the tiles
+// The video stage, where the tiles and any pinned content are laid out (minus the bar reserve), so the card
+// keeps to the bottom left of the screen whatever the size and position of the tiles (e.g. a pinned screen share
+// on the left with the tiles in a strip on the right)
 function getShareCardFeedRect() {
-    const stage = getId('videoMediaContainer');
-    if (!stage) return { left: 0, right: window.innerWidth, bottom: window.innerHeight };
-    const rect = stage.getBoundingClientRect();
-    const style = getComputedStyle(stage);
     const margin = 5; // full-size tiles keep this margin inside the stage: line the card up with them
+    const rects = ['videoPinMediaContainer', 'videoMediaContainer']
+        .map(getId)
+        .filter(Boolean)
+        .map((stage) => {
+            const rect = stage.getBoundingClientRect();
+            if (!rect.width || !rect.height) return null;
+            const style = getComputedStyle(stage);
+            return {
+                left: rect.left + (parseFloat(style.paddingLeft) || 0) + margin,
+                right: rect.right - (parseFloat(style.paddingRight) || 0) - margin,
+                bottom: rect.bottom - (parseFloat(style.paddingBottom) || 0) - margin,
+            };
+        })
+        .filter(Boolean);
+    if (!rects.length) return { left: 0, right: window.innerWidth, bottom: window.innerHeight };
     return {
-        left: rect.left + (parseFloat(style.paddingLeft) || 0) + margin,
-        right: rect.right - (parseFloat(style.paddingRight) || 0) - margin,
-        bottom: rect.bottom - (parseFloat(style.paddingBottom) || 0) - margin,
+        left: Math.min(...rects.map((r) => r.left)),
+        right: Math.max(...rects.map((r) => r.right)),
+        bottom: Math.max(...rects.map((r) => r.bottom)),
     };
 }
 
@@ -2856,6 +2868,11 @@ function initShareCard() {
     if (typeof ResizeObserver !== 'undefined') {
         new ResizeObserver(syncShareCardOffset).observe(bottomButtons);
         shareCardFeedObserver = new ResizeObserver(syncShareCardOffset);
+        // Pinning (screen share, whiteboard...) shows and resizes the pin stage
+        const pinStage = getId('videoPinMediaContainer');
+        if (pinStage) shareCardFeedObserver.observe(pinStage);
+        const tileStage = getId('videoMediaContainer');
+        if (tileStage) shareCardFeedObserver.observe(tileStage);
     }
     // Tiles are added (and animate in) after the card may already be shown
     const feed = getId('videoMediaContainer');
@@ -13123,7 +13140,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.15',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.16',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
