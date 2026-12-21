@@ -4836,9 +4836,8 @@ async function setSelectsInit() {
         });
 
         if (!initMicrophoneExist || !microphoneExist) {
-            console.log('04.1 ----> Audio devices seems changed, use default index 0');
-            initMicrophoneSelect.selectedIndex = 0;
-            microphoneSelect.selectedIndex = 0;
+            // Enumeration may have selected a working fallback because the default device was busy.
+            console.log('04.1 ----> Keep enumerated microphone');
             refreshLsDevices();
         }
 
@@ -4860,9 +4859,7 @@ async function setSelectsInit() {
         });
 
         if (!initVideoExist || !videoExist) {
-            console.log('04.3 ----> Video devices seems changed, use default index 0');
-            initVideoSelect.selectedIndex = 0;
-            videoSelect.selectedIndex = 0;
+            console.log('04.3 ----> Keep enumerated camera');
             refreshLsDevices();
         }
 

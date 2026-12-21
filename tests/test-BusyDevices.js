@@ -12,7 +12,7 @@ const end = roomSource.indexOf('function setupInitButtons()');
 const deviceSource =
     roomSource.slice(start, end) +
     roomSource.slice(
-        roomSource.indexOf('function selectOptionByValueExist('),
+        roomSource.indexOf('async function setSelectsInit('),
         roomSource.indexOf('function refreshLsDevices()')
     );
 
@@ -63,7 +63,11 @@ describe('busy or broken default media devices', () => {
             },
             document: { createElement: () => ({ value: '', innerText: '' }) },
             console: { log() {}, warn() {}, error() {} },
-            lS: { DEVICES_COUNT: { video: 0, audio: 0, speaker: 0 } },
+            lS: { DEVICES_COUNT: { video: 0, audio: 0, speaker: 0 }, getLocalStorageDevices() {} },
+            localStorageDevices: { video: { select: null }, audio: { select: 'removed' }, speaker: { select: null } },
+            refreshLsDevices() {},
+            isDirectJoin: false,
+            changeCamera: sinon.spy(),
             videoSelect: createSelect(),
             initVideoSelect: createSelect(),
             microphoneSelect: createSelect(),
@@ -105,6 +109,10 @@ describe('busy or broken default media devices', () => {
         assert.equal(context.videoSelect.options.length, 2);
         assert.equal(context.initVideoSelect.options.length, 2);
         assert.equal(context.videoSelect.value, 'cam-2');
+
+        await context.setSelectsInit();
+        assert.equal(context.videoSelect.value, 'cam-2');
+        sinon.assert.calledWithExactly(context.changeCamera, 'cam-2');
     });
 
     it('keeps video disallowed when no camera can be opened', async () => {
@@ -154,6 +162,10 @@ describe('busy or broken default media devices', () => {
         assert.equal(context.isAudioAllowed, true);
         assert.equal(context.microphoneSelect.value, 'mic-2');
         assert.equal(context.speakerSelect.options.length, 1);
+
+        await context.setSelectsInit();
+        assert.equal(context.microphoneSelect.value, 'mic-2');
+        assert.equal(context.initMicrophoneSelect.value, 'mic-2');
     });
 
     it('remembers why a device is unavailable and clears it once it works', async () => {
