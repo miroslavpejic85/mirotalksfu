@@ -6,6 +6,7 @@ const {
     buildIcs,
     formatMeetingTime,
     formatDuration,
+    getDefaultStart,
     parseLocalDateTime,
     parseDuration,
     escapeText,
@@ -51,6 +52,24 @@ describe('test-CalendarInvite', () => {
             [0, '0', '1441', '-5', '1.5', 'abc', '', null, undefined].forEach((value) => {
                 (parseDuration(value) === null).should.be.true(`expected ${value} to be rejected`);
             });
+        });
+    });
+
+    describe('getDefaultStart', () => {
+        const at = (time) => new Date(`2026-11-18T${time}:00`);
+        const hhmm = (date) => date.toTimeString().slice(0, 5);
+
+        it('rounds up to the next half hour at least 15 minutes ahead', () => {
+            hhmm(getDefaultStart(at('09:00'))).should.equal('09:30');
+            hhmm(getDefaultStart(at('09:10'))).should.equal('09:30');
+            hhmm(getDefaultStart(at('09:16'))).should.equal('10:00');
+            hhmm(getDefaultStart(at('09:45'))).should.equal('10:00');
+        });
+
+        it('rolls over to the next day', () => {
+            const start = getDefaultStart(at('23:50'));
+            start.getDate().should.equal(19);
+            hhmm(start).should.equal('00:30');
         });
     });
 

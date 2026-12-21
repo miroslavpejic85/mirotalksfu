@@ -63,7 +63,7 @@
         <!-- flatpickr  https://flatpickr.js.org/themes/ -->
 
         <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4/dist/flatpickr.min.css" />
-        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4/dist/themes/dark.css" />
+        <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/flatpickr@4/dist/themes/airbnb.css" />
 
         <!--  pickr  https://github.com/simonwep/pickr -->
 
@@ -5338,17 +5338,19 @@ Note</textarea>
                     </label>
                 </div>
                 <div id="meetingDurationCustom" class="email-invitation-duration-custom" hidden>
-                    <label class="email-invitation-duration-select">
-                        <select id="meetingDurationHours" aria-label="hours"></select>
-                        <span>hours</span>
-                    </label>
-                    <label class="email-invitation-duration-select">
-                        <select id="meetingDurationMinutes" aria-label="minutes"></select>
-                        <span>minutes</span>
-                    </label>
+                    <i class="fas fa-hourglass-half" aria-hidden="true"></i>
+                    <select id="meetingDurationHours" aria-label="hours"></select>
+                    <span class="email-invitation-duration-unit" aria-hidden="true">h</span>
+                    <select id="meetingDurationMinutes" aria-label="minutes"></select>
+                    <span class="email-invitation-duration-unit" aria-hidden="true">min</span>
                 </div>
                 <input type="hidden" id="meetingDurationInput" value="60" />
             </div>
+            <p id="meetingInviteSummary" class="email-invitation-summary" aria-live="polite" hidden>
+                <i class="fas fa-clock" aria-hidden="true"></i>
+                <span id="meetingInviteSummaryTime" class="notranslate"></span>
+                <span id="meetingInviteSummaryZone" class="email-invitation-summary-zone notranslate"></span>
+            </p>
         </template>
 
         <!-- Breakout Templates -->
