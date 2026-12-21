@@ -744,6 +744,13 @@ video.mirror::-webkit-media-controls {
     transform: scaleX(-1);
 }
 
+/* Camera/screen tiles are video-only (audio plays via a separate <audio>), so the native mute is always disabled */
+.Camera:not(#__shareVideo) video::-webkit-media-controls-mute-button,
+.Camera:not(#__shareVideo) video::-webkit-media-controls-volume-slider,
+.Camera:not(#__shareVideo) video::-webkit-media-controls-volume-control-container {
+    display: none !important;
+}
+
 .blur {
     -webkit-filter: blur(5px);
     -moz-filter: blur(5px);
