@@ -336,8 +336,8 @@ let isChatSmallScreen = null;
  * @param {boolean} force apply even if no breakpoint was crossed (open/unpin)
  */
 function resizeChatRoom(force = false) {
-    // isChatAutoUnpinned: the chat stays full size until the window is wide enough to pin it again
-    if (!rc || rc.isMobileDevice || !rc.isChatOpen || rc.isChatPinned || rc.isChatAutoUnpinned) return;
+    // the chat stays full size until the window is wide enough to pin it again
+    if (!rc || rc.isMobileDevice || !rc.isChatOpen || rc.isChatPinned || rc.autoUnpinnedPanel === 'chat') return;
 
     const isSmall = isSmallScreen(CHAT_BREAKPOINT_WIDTH, CHAT_BREAKPOINT_HEIGHT);
     if (!force && isSmall === isChatSmallScreen) return;
@@ -361,7 +361,8 @@ function resizeTranscriptionRoom(force = false) {
         isMobileDevice ||
         !Boolean(transcription.speechTranscription) ||
         transcription.isHidden ||
-        transcription.isPinned
+        transcription.isPinned ||
+        rc?.autoUnpinnedPanel === 'transcription'
     )
         return;
 
@@ -385,7 +386,7 @@ window.addEventListener(
             if (resizeTimeout) cancelAnimationFrame(resizeTimeout);
             resizeTimeout = requestAnimationFrame(function () {
                 resizeVideoMedia();
-                rc?.fitPinnedChatToWindow();
+                rc?.fitPinnedPanelsToWindow();
                 resizeChatRoom();
                 resizeTranscriptionRoom();
             });

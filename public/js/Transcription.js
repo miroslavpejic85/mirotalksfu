@@ -272,6 +272,7 @@ class Transcription {
     }
 
     toggle() {
+        rc.clearAutoUnpinnedPanel('transcription');
         // a pinned panel slides away while the video grid glides back; it is hidden when done
         const slideOut = !this.isHidden && this.isPinned && !rc.isMobileDevice && !prefersReducedMotion();
         const reopened = this.cancelSlideOut();
@@ -373,6 +374,7 @@ class Transcription {
             return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
         }
         this.isPinned ? this.unpinned() : this.pinned();
+        rc.clearAutoUnpinnedPanel('transcription');
         rc.sound('click');
     }
 

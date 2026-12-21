@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.17
+ * @version 3.0.18
  *
  */
 
@@ -489,7 +489,7 @@ class RoomClient {
         this.participantViewRestoreTimer = null;
         this.isFollowMeActive = false;
         this.isChatPinned = false;
-        this.isChatAutoUnpinned = false;
+        this.autoUnpinnedPanel = null; // panel switched to full size because the window got too narrow
         this.chatSlideOutTimer = null;
         this.isChatMaximized = false;
         this.isToggleUnreadMsg = false;
@@ -8487,7 +8487,7 @@ class RoomClient {
         this.isChatOpen = !this.isChatOpen;
 
         if (!this.isChatOpen) {
-            this.isChatAutoUnpinned = false;
+            this.clearAutoUnpinnedPanel('chat');
             this.isParticipantsOpen = false;
             this.isChatOpenedByParticipantsBtn = false;
             // Reset participants-list layout so the chat opens full size next time (mobile)
@@ -8634,7 +8634,7 @@ class RoomClient {
             return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
         }
         this.isChatPinned ? this.chatUnpin() : this.chatPin();
-        this.isChatAutoUnpinned = false;
+        this.clearAutoUnpinnedPanel('chat');
         this.sound('click');
     }
 
@@ -8686,32 +8686,104 @@ class RoomClient {
         return window.innerWidth >= 1200;
     }
 
-    hasOtherPinnedPanel() {
-        return this.transcription.isPin() || this.isPollPinned || this.isEditorPinned || this.isBreakoutPinned;
+    isAnyPanelPinned() {
+        return (
+            this.isChatPinned ||
+            this.transcription.isPin() ||
+            this.isPollPinned ||
+            this.isEditorPinned ||
+            this.isBreakoutPinned
+        );
+    }
+
+    clearAutoUnpinnedPanel(panel) {
+        if (this.autoUnpinnedPanel === panel) this.autoUnpinnedPanel = null;
+    }
+
+    getPinnablePanels() {
+        return {
+            chat: {
+                isOpen: () => this.isChatOpen,
+                isPinned: () => this.isChatPinned,
+                canPin: () => this.canChatBePinned(),
+                unpin: () => {
+                    this.chatUnpin();
+                    this.chatMaximize();
+                },
+                pin: () => {
+                    const showParticipants =
+                        this.isPlistOpen() && (this.isParticipantsOpen || !BUTTONS.main.chatButton);
+                    this.isChatMaximized = false;
+                    hide(chatMinButton);
+                    BUTTONS.chat.chatMaxButton && show(chatMaxButton);
+                    this.chatPin();
+                    if (showParticipants && !this.isPlistOpen()) this.toggleShowParticipants();
+                },
+            },
+            poll: {
+                isOpen: () => this.isPollOpen,
+                isPinned: () => this.isPollPinned,
+                canPin: () => this.canBePinned(),
+                unpin: () => {
+                    this.pollUnpin();
+                    this.pollMaximize();
+                },
+                pin: () => this.pollPin(),
+            },
+            editor: {
+                isOpen: () => this.isEditorOpen,
+                isPinned: () => this.isEditorPinned,
+                canPin: () => this.canBePinned(),
+                unpin: () => this.editorUnpin(),
+                pin: () => this.editorPin(),
+            },
+            breakout: {
+                isOpen: () => isBreakoutPanelOpen,
+                isPinned: () => this.isBreakoutPinned,
+                canPin: () => this.canBePinned(),
+                unpin: () => this.breakoutMaximize(),
+                pin: () => this.breakoutPin(),
+            },
+            transcription: {
+                isOpen: () => !this.transcription.isHidden,
+                isPinned: () => this.transcription.isPin(),
+                canPin: () => this.canBePinned(),
+                unpin: () => {
+                    this.transcription.unpinned();
+                    this.transcription.maximize();
+                },
+                pin: () => {
+                    hide(transcriptionMinBtn);
+                    show(transcriptionMaxBtn);
+                    this.transcription.pinned();
+                },
+            },
+        };
     }
 
     /**
-     * On window resize: a pinned chat that gets too narrow switches to full size,
+     * On window resize: a pinned panel that gets too narrow switches to full size,
      * and is pinned again once the window is wide enough.
      */
-    fitPinnedChatToWindow() {
-        if (this.isMobileDevice || !this.isChatOpen) return;
-        if (this.isChatPinned && !this.canChatBePinned()) {
-            this.isChatAutoUnpinned = true;
-            this.chatUnpin();
-            this.chatMaximize();
+    fitPinnedPanelsToWindow() {
+        if (this.isMobileDevice) return;
+        const panels = this.getPinnablePanels();
+        for (const [name, panel] of Object.entries(panels)) {
+            if (panel.isOpen() && panel.isPinned() && !panel.canPin()) {
+                this.autoUnpinnedPanel = name;
+                panel.unpin();
+                return;
+            }
+        }
+        const panel = panels[this.autoUnpinnedPanel];
+        if (!panel) return;
+        if (!panel.isOpen()) {
+            this.autoUnpinnedPanel = null;
             return;
         }
-        if (this.isChatAutoUnpinned && !this.isChatPinned && this.canChatBePinned()) {
-            this.isChatAutoUnpinned = false;
-            if (this.hasOtherPinnedPanel()) return;
-            const showParticipants = this.isPlistOpen() && (this.isParticipantsOpen || !BUTTONS.main.chatButton);
-            this.isChatMaximized = false;
-            hide(chatMinButton);
-            BUTTONS.chat.chatMaxButton && show(chatMaxButton);
-            this.chatPin();
-            if (showParticipants && !this.isPlistOpen()) this.toggleShowParticipants();
-        }
+        if (!panel.canPin()) return;
+        this.autoUnpinnedPanel = null;
+        if (!this.isAnyPanelPinned()) panel.pin();
     }
 
     chatPin() {
@@ -10569,6 +10641,7 @@ class RoomClient {
     // ##############################################
 
     togglePoll() {
+        this.clearAutoUnpinnedPanel('poll');
         pollRoom.classList.toggle('show');
         if (!this.isPollOpen) {
             this.isPollMaximized = false;
@@ -10605,6 +10678,7 @@ class RoomClient {
             return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
         }
         this.isPollPinned ? this.pollUnpin() : this.pollPin();
+        this.clearAutoUnpinnedPanel('poll');
         this.sound('click');
     }
 
@@ -10713,6 +10787,7 @@ class RoomClient {
             return userLog('info', 'Please unpin the editor that appears to be currently pinned', 'top-end');
         }
         this.isBreakoutPinned ? this.breakoutUnpin() : this.breakoutPin();
+        this.clearAutoUnpinnedPanel('breakout');
         this.sound('click');
     }
 
@@ -11345,6 +11420,7 @@ class RoomClient {
     // ####################################################
 
     toggleEditor() {
+        this.clearAutoUnpinnedPanel('editor');
         editorRoom.classList.toggle('show');
         if (!this.isEditorOpen) {
             this.editorCenter();
@@ -11404,6 +11480,7 @@ class RoomClient {
             return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
         }
         this.isEditorPinned ? this.editorUnpin() : this.editorPin();
+        this.clearAutoUnpinnedPanel('editor');
         this.sound('click');
     }
 
