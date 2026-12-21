@@ -286,6 +286,8 @@ function resetZoom() {
         // Touch-zoomed screen share (ScreenTouchZoom.js) keeps its own transform
         if (video.dataset.touchZoomed) return;
         video.style.transform = '';
+        video.style.scale = '';
+        video.style.translate = '';
         video.style.transformOrigin = 'center';
     });
 }

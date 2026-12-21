@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.14
+ * @version 3.0.15
  *
  */
 
@@ -7894,8 +7894,13 @@ class RoomClient {
                     const scaleFactor = zoomDirection === 'zoom-out' ? ZOOM_OUT_FACTOR : ZOOM_IN_FACTOR;
                     zoom *= scaleFactor;
                     zoom = Math.max(MIN_ZOOM, Math.min(MAX_ZOOM, zoom));
-                    videoPlayer.style.transformOrigin = `${cursorX}px ${cursorY}px`;
-                    videoPlayer.style.transform = `scale(${zoom})`;
+                    // Zoom via `scale` + `translate` around the center origin (same as origin at the cursor),
+                    // so the .mirror rotateY(180deg) still flips around the center and isn't overridden
+                    const offsetX = (cursorX - videoPlayer.offsetWidth / 2) * (1 - zoom);
+                    const offsetY = (cursorY - videoPlayer.offsetHeight / 2) * (1 - zoom);
+                    videoPlayer.style.transformOrigin = 'center';
+                    videoPlayer.style.translate = `${offsetX}px ${offsetY}px`;
+                    videoPlayer.style.scale = zoom;
                     videoPlayer.style.cursor = zoom === 1 ? 'pointer' : zoomDirection;
                 });
 
@@ -7903,7 +7908,8 @@ class RoomClient {
                     videoPlayer.style.cursor = 'pointer';
                     if (videoPeerId === this.peer_id) {
                         zoom = 1;
-                        videoPlayer.style.transform = '';
+                        videoPlayer.style.scale = '';
+                        videoPlayer.style.translate = '';
                         videoPlayer.style.transformOrigin = 'center';
                     }
                 });
