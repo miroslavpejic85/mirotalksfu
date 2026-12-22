@@ -298,8 +298,7 @@ body.keep-video-buttons-visible .videoMenuBar.hidden {
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     border-radius: 14px;
-    background: var(--body-bg);
-    /* box-shadow: var(--box-shadow); */
+    background: color-mix(in srgb, var(--menu-bg) 88%, transparent);
     cursor: default;
     overflow-x: auto;
     overflow-y: hidden;
@@ -468,8 +467,8 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     min-width: 36px;
     min-height: 36px;
     color: #fff;
-    background: var(--body-bg);
-    border-radius: 14px;
+    background: transparent;
+    border-radius: 12px;
     display: inline-flex;
     align-items: center;
     justify-content: center;
@@ -479,10 +478,19 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
 }
 
 .videoMenuBar button:hover,
-.videoAvatarMenuBar button:hover,
+.videoAvatarMenuBar button:hover {
+    color: #fff;
+    background: var(--surface-3);
+}
+
+/* No bar behind these: each button needs its own background over the media */
+.videoMenuBarShare button {
+    background: var(--menu-bg);
+}
+
 .videoMenuBarShare button:hover {
     color: #fff;
-    background: var(--btns-bg-color);
+    background: color-mix(in srgb, var(--menu-bg) 86%, white);
 }
 
 /* Screen share audio volume: desktop icon + slider, kept apart from the mic volume */
@@ -641,7 +649,7 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     width: max-content;
     min-width: min(180px, calc(100vw - 16px));
     max-width: calc(100vw - 16px);
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border-radius: 10px;
     border: var(--border);
     padding: 6px;
@@ -1171,7 +1179,7 @@ input[type='range'] {
 }
 
 .videoMenuBar button.video-drawing-tool-active {
-    color: lime !important;
+    color: var(--state-on) !important;
 }
 
 .video-drawing-toolbar {
@@ -1189,7 +1197,7 @@ input[type='range'] {
     padding: 4px;
     border: var(--border);
     border-radius: 8px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     box-shadow: var(--box-shadow);
     transform: translateX(-50%);
 }
@@ -1255,9 +1263,9 @@ input[type='range'] {
 
 .video-drawing-toolbar button.video-drawing-tool-active,
 .video-drawing-toolbar button[aria-expanded='true'] {
-    background: rgba(76, 175, 80, 0.22);
-    box-shadow: inset 0 0 0 2px #4caf50;
-    color: #4caf50;
+    background: color-mix(in srgb, var(--state-on) 22%, transparent);
+    box-shadow: inset 0 0 0 2px var(--state-on);
+    color: var(--state-on);
 }
 
 .video-drawing-toolbar button:focus-visible,
@@ -1319,7 +1327,7 @@ input[type='range'] {
 .video-drawing-width {
     flex: 0 0 96px;
     width: 96px;
-    accent-color: #4caf50;
+    accent-color: var(--state-on);
     cursor: pointer;
 }
 
@@ -1408,7 +1416,7 @@ input[type='range'] {
     min-width: 160px;
     max-width: calc(100% - 16px);
     padding: 5px;
-    border: 2px solid #4caf50;
+    border: 2px solid var(--state-on);
     border-radius: 6px;
     background: rgba(0, 0, 0, 0.86);
     box-shadow: 0 4px 18px rgba(0, 0, 0, 0.42);
@@ -1730,7 +1738,7 @@ input[type='range'] {
 }
 
 .video-drawing-text-selected {
-    outline: 2px dashed #4caf50;
+    outline: 2px dashed var(--state-on);
     outline-offset: 2px;
 }
 
@@ -1799,7 +1807,7 @@ input[type='range'] {
 
 .video-drawing-text-edit:hover,
 .video-drawing-text-edit:focus-visible {
-    background: rgba(76, 175, 80, 0.24);
+    background: color-mix(in srgb, var(--state-on) 24%, transparent);
     color: #fff;
 }
 

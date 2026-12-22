@@ -51,7 +51,7 @@ class WhisperTranscription {
                 this.setupAnalyser(stream);
                 hide(transcriptionSpeechStart);
                 show(transcriptionSpeechStop);
-                setColor(transcriptionSpeechStatus, 'lime');
+                setColor(transcriptionSpeechStatus, 'var(--state-on)');
                 userLog('info', 'Whisper transcription started', 'top-end');
                 this.recordSegment();
             })

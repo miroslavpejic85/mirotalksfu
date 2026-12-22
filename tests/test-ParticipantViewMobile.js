@@ -345,7 +345,7 @@ describe('Participant view on mobile', () => {
             assert.equal($('b__video').style.width, '100%');
             assert.equal($('b__video').style.height, '100%');
             assert.ok(!$('videoMediaContainer').classList.contains('pinned-strip'));
-            assert.equal($('b__hideALL').style.color, 'lime');
+            assert.equal($('b__hideALL').style.color, 'var(--state-on)');
             assert.deepEqual([...api.views], [], 'the grid view is not saved');
 
             api.rc.toggleFocusMode('b__video');

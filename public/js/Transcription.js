@@ -111,7 +111,7 @@ class Transcription {
                 console.log('Transcription started');
                 hide(transcriptionSpeechStart);
                 show(transcriptionSpeechStop);
-                setColor(transcriptionSpeechStatus, 'lime');
+                setColor(transcriptionSpeechStatus, 'var(--state-on)');
                 !transcription.isPersistentMode
                     ? userLog('info', 'Transcription started', 'top-end')
                     : (transcription.isPersistent = true);

@@ -546,7 +546,7 @@ body {
     justify-content: center;
     z-index: 1;
     background: rgba(0, 0, 0, 0.6);
-    border-radius: 8px;
+    border-radius: inherit;
 }
 
 .video-loader {
@@ -580,6 +580,7 @@ body {
 .init-user {
     z-index: 9999;
     display: flex;
+    align-items: center;
     gap: var(--space-4);
     padding: var(--space-1);
     text-align: left;
@@ -591,17 +592,18 @@ body {
     overflow: hidden;
     border: none;
     border-radius: var(--radius-lg);
-    background: var(--room-stage-bg);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    background: rgba(0, 0, 0, 0.35);
 }
 
+/* The camera fills the frame; the background picker opens below it */
 .init-video-container video {
     z-index: 0;
     position: relative;
     display: block;
     width: 100%;
-    height: 240px;
-    border-radius: var(--radius-md);
+    height: auto;
+    aspect-ratio: 16 / 9;
+    border-radius: 0;
 }
 
 .init-video-off {
@@ -610,13 +612,14 @@ body {
     align-items: center;
     justify-content: center;
     gap: var(--space-2);
+    box-sizing: border-box;
     width: 100%;
-    height: 240px;
-    padding: var(--space-4);
+    aspect-ratio: 16 / 9;
+    padding: var(--space-2);
     color: var(--fg-1);
     text-align: center;
     border: 1px dashed transparent;
-    border-radius: var(--radius-md);
+    border-radius: inherit;
     background: rgba(0, 0, 0, 0.25);
     user-select: none;
     transition:
@@ -928,14 +931,6 @@ body {
     border-radius: var(--radius-md);
 }
 
-/*---------------------------
-> 1024px SCREEN */
-@media screen and (min-width: 1025px) {
-    .init-video-container {
-        padding: 10px;
-    }
-}
-
 /* Pre-join: background images sit next to the devices, so give them room instead of an inner scrollbar */
 @media screen and (min-width: 1025px) {
     /* Keep device buttons the same size regardless of available space or camera state. */
@@ -974,9 +969,6 @@ body {
         flex-direction: column;
         gap: var(--space-3);
     }
-    .init-video-container {
-        padding: 0px;
-    }
     .initComands {
         justify-content: center;
     }
@@ -1003,9 +995,6 @@ body {
     .init-user.no-camera {
         flex-direction: column;
         gap: var(--space-3);
-    }
-    .init-user.no-camera .init-video-container {
-        padding: 0px;
     }
     .init-user.no-camera .initComands {
         justify-content: center;
@@ -1377,7 +1366,7 @@ img.vb-video-thumb {
     z-index: -1;
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: inherit;
-    background: color-mix(in srgb, var(--btns-bg-color) 35%, transparent);
+    background: color-mix(in srgb, var(--surface-bg) 85%, transparent);
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
     backdrop-filter: blur(12px);
     -webkit-backdrop-filter: blur(12px);
@@ -1392,8 +1381,23 @@ img.vb-video-thumb {
     overflow: visible;
     gap: 0;
     border-radius: 12px;
-    /* Inner buttons paint the (semi-transparent) bg; painting it here too would stack it and look darker. */
-    background: transparent;
+    transition: background-color var(--motion-base) var(--ease-standard);
+}
+
+/* One shape behind both halves: muted, active, menu open or hovered */
+#bottomButtons
+    .split-btn:has(
+        > :is(#startAudioButton, #startVideoButton):not(.hidden),
+        > .is-active,
+        .device-dropdown-toggle[aria-expanded='true']
+    ) {
+    background: var(--surface-2);
+}
+
+@media (hover: hover) and (pointer: fine) {
+    #bottomButtons .split-btn:hover {
+        background: var(--surface-2);
+    }
 }
 
 #bottomButtons .push-to-talk-status {
@@ -1404,7 +1408,7 @@ img.vb-video-thumb {
     padding: 5px 9px;
     border: 1px solid rgba(255, 255, 255, 0.18);
     border-radius: 6px;
-    background: var(--room-panel-raised);
+    background: var(--menu-bg);
     box-shadow: var(--room-shadow);
     color: #fff;
     font-size: 12px;
@@ -1442,12 +1446,10 @@ img.vb-video-thumb {
     z-index: 9999;
     border: 1px solid var(--room-border) !important;
     border-radius: 12px !important;
-    background: var(--room-panel-raised) !important;
+    background: var(--menu-bg) !important;
     box-shadow: var(--room-shadow);
     padding: 6px;
     text-align: left;
-    backdrop-filter: blur(18px) saturate(135%);
-    -webkit-backdrop-filter: blur(18px) saturate(135%);
 }
 
 #bottomButtons #exitMenu button {
@@ -1469,7 +1471,7 @@ img.vb-video-thumb {
 
 #bottomButtons #exitMenu button:hover {
     padding-left: 16px;
-    background: var(--room-control-hover) !important;
+    background: var(--surface-2) !important;
     transform: none;
 }
 
@@ -1510,14 +1512,8 @@ img.vb-video-thumb {
     width: 30px;
     height: 48px;
     padding: 0;
-    border-left: 1px solid var(--room-border) !important;
     border-radius: 0 12px 12px 0;
     margin: 0;
-    background: var(--btns-bg-color);
-}
-
-#bottomButtons .split-btn:hover .device-dropdown-toggle {
-    border-left-color: var(--room-border-strong) !important;
 }
 
 /* Split button whose chevron is hidden (e.g. Raise Hand on mobile or with Room Reactions disabled). */
@@ -1537,13 +1533,11 @@ img.vb-video-thumb {
     padding: 0;
     border: 1px solid transparent !important;
     border-radius: 12px;
-    background: var(--btns-bg-color);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.035);
+    background: transparent;
     transition:
         color var(--motion-base) var(--ease-standard),
         background-color var(--motion-base) var(--ease-standard),
         border-color var(--motion-base) var(--ease-standard),
-        box-shadow var(--motion-base) var(--ease-standard),
         transform var(--motion-fast) var(--ease-standard);
 }
 
@@ -1567,10 +1561,8 @@ img.vb-video-thumb {
     max-height: calc(100vh - 96px);
     border: 1px solid var(--room-border) !important;
     border-radius: 12px !important;
-    background: var(--room-panel-raised) !important;
+    background: var(--menu-bg) !important;
     box-shadow: var(--room-shadow);
-    backdrop-filter: blur(18px) saturate(135%);
-    -webkit-backdrop-filter: blur(18px) saturate(135%);
 }
 
 #bottomButtons .dropup .dropdown-menu {
@@ -1601,7 +1593,7 @@ img.vb-video-thumb {
     padding: 8px 6px;
     border: 1px solid var(--room-border) !important;
     border-radius: 12px !important;
-    background: var(--room-panel-raised) !important;
+    background: var(--menu-bg) !important;
     box-shadow: var(--room-shadow);
 }
 
@@ -1630,7 +1622,7 @@ img.vb-video-thumb {
 
 #bottomButtons #participantViewMenu button.active {
     color: #fff !important;
-    background: var(--room-control-hover) !important;
+    background: var(--surface-2) !important;
 }
 
 /* Hover uses the same gray, so the checkmark is what marks the selected layout */
@@ -1799,7 +1791,7 @@ img.vb-video-thumb {
     font-size: 0.7rem;
     font-weight: 700;
     letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(255, 255, 255, 0.55);
     padding: 10px 16px 4px;
     pointer-events: none;
     user-select: none;
@@ -1904,7 +1896,7 @@ img.vb-video-thumb {
 #bottomButtons #settingsExtraMenu button:hover {
     padding-left: 16px;
     padding-right: 10px;
-    background: var(--room-control-hover) !important;
+    background: var(--surface-2) !important;
 }
 
 #bottomButtons #settingsExtraMenu button i {
@@ -1929,7 +1921,7 @@ img.vb-video-thumb {
 #bottomButtons #startAudioDeviceMenu .device-menu-action-btn,
 #bottomButtons #startVideoDeviceMenu .device-menu-action-btn,
 #bottomButtons #settingsExtraMenu .device-menu-action-btn {
-    background: var(--body-bg);
+    background: transparent;
     border: 1px solid var(--border-color);
     color: #fff;
     font-weight: 500;
@@ -1940,7 +1932,7 @@ img.vb-video-thumb {
 #bottomButtons #startAudioDeviceMenu .device-menu-action-btn:hover,
 #bottomButtons #startVideoDeviceMenu .device-menu-action-btn:hover,
 #bottomButtons #settingsExtraMenu .device-menu-action-btn:hover {
-    background: var(--btns-bg-color) !important;
+    background: var(--surface-2) !important;
     border-color: var(--btns-color);
     transform: translateY(-1px) !important;
 }
@@ -2149,18 +2141,18 @@ img.vb-video-thumb {
 #bottomButtons > button:hover,
 #bottomButtons > #exitDropdown > button:hover,
 #bottomButtons .split-btn > button:hover {
-    border-color: var(--room-border-strong) !important;
-    background: var(--room-control-hover) !important;
-    box-shadow:
-        0 8px 20px rgba(0, 0, 0, 0.22),
-        inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    background: var(--surface-2) !important;
     transform: none;
 }
 
+/* The split button already shows the hover behind both halves */
+#bottomButtons .split-btn > button:hover {
+    background: transparent !important;
+}
+
 #bottomButtons > button:active,
-#bottomButtons > #exitDropdown > button:active,
 #bottomButtons .split-btn > button:active {
-    box-shadow: inset 0 2px 8px rgba(0, 0, 0, 0.25);
+    background: var(--surface-3) !important;
     transform: none;
 }
 
@@ -2188,22 +2180,21 @@ img.vb-video-thumb {
 #bottomButtons > #exitDropdown > #exitButton[aria-expanded='true'] {
     border-color: transparent !important;
     background: #bb2d3b !important;
-    box-shadow:
-        0 8px 20px rgba(220, 53, 69, 0.3),
-        inset 0 1px 0 rgba(255, 255, 255, 0.12);
 }
 
-/* Muted mic / camera off: tint the whole button, not only the icon. */
-#bottomButtons #startAudioButton,
-#bottomButtons #startVideoButton {
-    border-color: color-mix(in srgb, var(--color-danger) 40%, transparent) !important;
-    background: color-mix(in srgb, var(--color-danger-strong) 28%, var(--btns-bg-color));
+/* Muted mic / camera off: tint the main button only, its arrow stays neutral */
+#bottomButtons .split-btn > :is(#startAudioButton, #startVideoButton) {
+    border-color: color-mix(in srgb, #e74c3c 45%, transparent) !important;
+    background: color-mix(in srgb, #e74c3c 28%, var(--btns-bg-color)) !important;
 }
 
-#bottomButtons .split-btn > #startAudioButton:hover,
-#bottomButtons .split-btn > #startVideoButton:hover {
-    border-color: color-mix(in srgb, var(--color-danger) 60%, transparent) !important;
-    background: color-mix(in srgb, var(--color-danger-strong) 40%, var(--btns-bg-color)) !important;
+#bottomButtons .split-btn > :is(#startAudioButton, #startVideoButton):hover {
+    border-color: color-mix(in srgb, #e74c3c 65%, transparent) !important;
+    background: color-mix(in srgb, #e74c3c 40%, var(--btns-bg-color)) !important;
+}
+
+#bottomButtons .split-btn > :is(#startAudioButton, #startVideoButton) i {
+    color: color-mix(in srgb, #e74c3c 45%, #fff) !important;
 }
 
 /* Compact bar: secondary buttons live in the settings extra menu (moved by setupToolbarOverflow in Room.js,
@@ -2350,7 +2341,7 @@ img.vb-video-thumb {
     align-items: center;
     justify-content: center;
     pointer-events: none;
-    box-shadow: 0 0 0 2px var(--btns-bg-color, #1c1e20);
+    box-shadow: 0 0 0 2px var(--surface-bg);
     z-index: 2;
     box-sizing: border-box;
 }
@@ -2361,20 +2352,14 @@ img.vb-video-thumb {
 /* Active state for chat / participants toolbar buttons */
 #bottomButtons #chatButton.is-active,
 #bottomButtons #participantsButton.is-active {
-    border-color: color-mix(in srgb, var(--room-accent) 52%, transparent) !important;
-    background: var(--room-accent-soft) !important;
-    box-shadow:
-        inset 0 0 0 1px color-mix(in srgb, var(--room-accent) 18%, transparent),
-        0 6px 18px color-mix(in srgb, var(--room-accent) 14%, transparent);
-    color: var(--room-accent);
+    color: var(--state-on);
+}
+#bottomButtons #chatButton.is-active {
+    background: var(--surface-2) !important;
 }
 #bottomButtons #chatButton.is-active i,
 #bottomButtons #participantsButton.is-active i {
-    color: var(--room-accent) !important;
-}
-#bottomButtons #chatButton.is-active:hover,
-#bottomButtons #participantsButton.is-active:hover {
-    background: color-mix(in srgb, var(--dd-color, #4678f9) 22%, transparent) !important;
+    color: var(--state-on) !important;
 }
 
 /*--------------------------------------------------------------
@@ -8784,6 +8769,15 @@ button:hover {
 
 .orange {
     color: orange !important;
+}
+
+.state-on {
+    color: var(--state-on) !important;
+}
+
+/* Voice commands off is not a muted microphone */
+#speechRecIcon.fa-microphone-slash {
+    color: inherit !important;
 }
 
 .green {

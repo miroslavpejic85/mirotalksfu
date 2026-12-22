@@ -1830,6 +1830,9 @@ module.exports = {
          * Admins can override individual themes or add new ones.
          * The client merges these with built-in defaults, so you
          * only need to specify the properties you want to change.
+         *
+         * Flat panel and menu colors are derived from --select-bg.
+         * Override --surface-bg, --menu-bg and --state-on (highlight of what is on) to customize them.
          */
         themes: {
             /* Example: override default theme background

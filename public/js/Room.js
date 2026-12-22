@@ -2651,7 +2651,6 @@ function checkInitAudio(isAudioAllowed) {
 
 function initVideoContainerShow(show = true) {
     initVideoContainerClass.style.width = show ? '100%' : 'auto';
-    initVideoContainerClass.style.padding = show ? '10px' : '0px';
 }
 
 function checkMedia() {
@@ -3917,7 +3916,7 @@ function disable(elem, disabled) {
 function syncKeepControlsVisibleButton() {
     const active = switchKeepButtonsVisible.checked;
     keepControlsVisibleButton.setAttribute('aria-pressed', String(active));
-    setColor(keepControlsVisibleIcon, active ? 'red' : 'white');
+    setColor(keepControlsVisibleIcon, active ? 'var(--state-on)' : 'white');
 }
 
 function setColor(elem, color) {
@@ -11747,6 +11746,8 @@ function applyTheme(props) {
     }
     root.setProperty('--room-switch-accent', props['--room-switch-accent'] || props['--dd-color']);
     root.setProperty('--room-switch-ink', props['--room-switch-ink'] || '#101314');
+    // Empty: back to the default in Root.css
+    for (const name of ['--surface-bg', '--menu-bg', '--state-on']) root.setProperty(name, props[name] || '');
     setSwalTheme(props);
     swalBackground = props['--body-bg'];
     document.body.style.background = props['--body-bg'];
@@ -11772,6 +11773,10 @@ function setCustomTheme() {
         '--room-switch-ink': '#101314',
         '--swal-neutral-bg': `color-mix(in srgb, ${color} 55%, black)`,
         '--swal-focus-bg': color,
+        // Dark enough for white text and lighter "on" marks, whatever the color
+        '--surface-bg': `color-mix(in srgb, ${color} 28%, black)`,
+        '--menu-bg': `color-mix(in srgb, ${color} 40%, black)`,
+        '--state-on': '#ccd8ff',
     });
 }
 

@@ -73,6 +73,14 @@
     --surface-3: rgba(255, 255, 255, 0.14);
     --border-subtle: rgba(255, 255, 255, 0.1);
     --border-strong: rgba(255, 255, 255, 0.2);
+    /* Opaque and flat, derived from the theme (a theme can override them) */
+    --surface-bg: color-mix(in srgb, var(--select-bg) 96%, white);
+    --menu-bg: color-mix(in srgb, var(--select-bg) 92%, white);
+
+    /* Something is on (pin, focus, voice commands...). Red is for leave, muted, recording and destructive actions */
+    --state-on: #8aa9ff;
+    /* Readable red for text and icons on panels and menus */
+    --danger-text: #ff7b7b;
 
     /* Spacing */
     --space-1: 4px;

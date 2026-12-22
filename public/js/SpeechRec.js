@@ -932,7 +932,7 @@ if (speechRecognition) {
         isSpeechRecRunning = true;
         hide(chatSpeechStartButton);
         show(chatSpeechStopButton);
-        setColor(chatSpeechStopButton, 'lime');
+        setColor(chatSpeechStopButton, 'var(--state-on)');
         setSpeechRecButtonState(true);
         userLog('info', 'Speech recognition started', 'top-end');
     };
@@ -1004,7 +1004,7 @@ function setSpeechRecButtonState(active) {
     if (typeof speechRecButton !== 'undefined' && speechRecButton) {
         const icon = speechRecButton.querySelector('#speechRecIcon');
         if (active) {
-            setColor(speechRecButton, 'lime');
+            setColor(speechRecButton, 'var(--state-on)');
             if (icon) {
                 icon.classList.remove('fa-microphone-slash');
                 icon.classList.add('fa-microphone');

@@ -1328,7 +1328,7 @@ class VideoDrawingOverlay {
 
         for (const [buttonTool, button] of Object.entries(buttons)) {
             const selected = this.isActive && buttonTool === this.activeTool;
-            button.style.color = selected ? 'lime' : '#fff';
+            button.style.color = selected ? 'var(--state-on)' : '#fff';
             button.setAttribute('aria-pressed', String(selected));
         }
         if (this.activeTool !== 'text') this.textInput?.__cancel?.();

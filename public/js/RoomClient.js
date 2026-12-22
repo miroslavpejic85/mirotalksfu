@@ -3882,7 +3882,7 @@ class RoomClient {
             };
 
             if (typeof labelNoiseSuppression !== 'undefined') {
-                labelNoiseSuppression.style.color = processor.noiseSuppressionEnabled ? 'lime' : 'white';
+                labelNoiseSuppression.style.color = processor.noiseSuppressionEnabled ? 'var(--state-on)' : 'white';
             }
 
             return processedStream;
@@ -4437,7 +4437,7 @@ class RoomClient {
         if (myVideoWrap) myVideoWrap.style.display = isHideMeActive ? 'none' : 'block';
         if (myVideoWrapOff) myVideoWrapOff.style.display = isHideMeActive ? 'none' : 'block';
         hideMeIcon.className = isHideMeActive ? html.hideMeOn : html.hideMeOff;
-        hideMeIcon.style.color = isHideMeActive ? 'red' : 'white';
+        hideMeIcon.style.color = isHideMeActive ? 'var(--state-on)' : 'white';
         isHideMeActive ? this.sound('left') : this.sound('joined');
         typeof applyParticipantGridVisibility === 'function' ? applyParticipantGridVisibility() : resizeVideoMedia();
     }
@@ -5557,9 +5557,9 @@ class RoomClient {
                     canInteract &&
                     eVc.appendChild(this.createDropdownItem(sv, 'Send Video/Audio', eVc));
                 BUTTONS.consumerVideo.ejectButton &&
-                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'red'));
+                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'var(--danger-text)'));
                 BUTTONS.consumerVideo.banButton &&
-                    eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'red'));
+                    eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'var(--danger-text)'));
 
                 eDiv.appendChild(eBtn);
                 document.body.appendChild(eVc);
@@ -5996,8 +5996,9 @@ class RoomClient {
                 canInteract &&
                 eVc.appendChild(this.createDropdownItem(sv, 'Send Video/Audio', eVc));
             BUTTONS.videoOff.ejectButton &&
-                eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'red'));
-            BUTTONS.videoOff.banButton && eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'red'));
+                eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'var(--danger-text)'));
+            BUTTONS.videoOff.banButton &&
+                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'var(--danger-text)'));
         }
 
         eDiv.appendChild(eBtn);
@@ -7278,7 +7279,7 @@ class RoomClient {
         }
         if (videoPlayer) {
             videoPlayer.addEventListener('enterpictureinpicture', () => {
-                if (btnPIP) setColor(btnPIP, 'lime');
+                if (btnPIP) setColor(btnPIP, 'var(--state-on)');
             });
             videoPlayer.addEventListener('leavepictureinpicture', (event) => {
                 console.log('Exited PiP mode');
@@ -7766,7 +7767,7 @@ class RoomClient {
                     this.videoPinMediaContainer.style.display = 'block';
                     this.pinnedVideoPlayerId = elemId;
                     this.restorePinnedVideoToGrid = restoreToGrid;
-                    setColor(btnPn, 'lime');
+                    setColor(btnPn, 'var(--state-on)');
                 } else {
                     restoreToGrid();
                     this.removeVideoPinMediaContainer();
@@ -8076,13 +8077,13 @@ class RoomClient {
         proxyButton.removeAttribute('id');
         proxyButton.removeAttribute('style');
         proxyButton.addEventListener('click', () => sourceButton.click());
-        // Toggle buttons (pin, focus, PiP, privacy) mark their on state by coloring the source button lime
+        // Toggle buttons (pin, focus, PiP, privacy) mark their on state by coloring the source button
         return this.createDropdownItem(
             proxyButton,
             label,
             dropdownContent,
             null,
-            () => sourceButton.style.color === 'lime'
+            () => sourceButton.style.color === 'var(--state-on)'
         );
     }
 
@@ -8500,7 +8501,7 @@ class RoomClient {
     setVideoPrivacyStatus(elemName, privacy) {
         if (elemName === this.peer_id) {
             const btnVp = this.getId(this.peer_id + '__vp');
-            if (btnVp) setColor(btnVp, privacy ? 'lime' : 'white');
+            if (btnVp) setColor(btnVp, privacy ? 'var(--state-on)' : 'white');
         }
         let videoPlayer = this.getName(elemName);
         if (!videoPlayer) return;
@@ -15976,13 +15977,13 @@ class RoomClient {
                 canModerate && BUTTONS.consumerVideo.ejectButton,
                 () => {
                     const ko = this.createButton(`${prefix}kickOut`, html.kickOut);
-                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'red'));
+                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'var(--danger-text)'));
                     this.handleKO(ko.id, remotePeerId);
                 }
             );
             this.reconcilePresenterMenuItem(eVc, `${prefix}ban`, canModerate && BUTTONS.consumerVideo.banButton, () => {
                 const ban = this.createButton(`${prefix}ban`, html.ban);
-                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'red'));
+                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'var(--danger-text)'));
                 this.handleBAN(ban.id, remotePeerId);
             });
         });
@@ -16011,13 +16012,13 @@ class RoomClient {
                 canModerate && BUTTONS.videoOff.ejectButton,
                 () => {
                     const ko = this.createButton(`${prefix}kickOut`, html.kickOut);
-                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'red'));
+                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'var(--danger-text)'));
                     this.handleKO(ko.id, peerId);
                 }
             );
             this.reconcilePresenterMenuItem(eVc, `${prefix}ban`, canModerate && BUTTONS.videoOff.banButton, () => {
                 const ban = this.createButton(`${prefix}ban`, html.ban);
-                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'red'));
+                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'var(--danger-text)'));
                 this.handleBAN(ban.id, peerId);
             });
             this.reconcilePresenterMenuItem(
@@ -16082,7 +16083,7 @@ class RoomClient {
         isHideALLVideosActive = focus;
         btnHa = btnHa || videoContainer.querySelector('.focusMode');
         document.querySelectorAll('.focusMode').forEach((btn) => (btn.style.color = 'white'));
-        if (focus && btnHa) btnHa.style.color = 'lime';
+        if (focus && btnHa) btnHa.style.color = 'var(--state-on)';
         if (focus) {
             videoContainer.style.width = '100%';
             videoContainer.style.height = '100%';
@@ -17205,7 +17206,7 @@ class RoomClient {
             li.style.display = shouldDisplay ? '' : 'none';
         }
         this.isToggleUnreadMsg = !this.isToggleUnreadMsg;
-        setColor(participantsUnreadMessagesBtn, this.isToggleUnreadMsg ? 'lime' : 'white');
+        setColor(participantsUnreadMessagesBtn, this.isToggleUnreadMsg ? 'var(--state-on)' : 'white');
     }
 
     // ####################################################
@@ -18354,7 +18355,7 @@ class RoomClient {
         let chatGPTToggleBtn = null;
         if (this.chatGPTEnabled) {
             chatGPTToggleBtn = this.createButton('avatar__chatGPTToggle', html.robot);
-            setColor(chatGPTToggleBtn, VideoAI.useChatGPT ? 'lime' : '');
+            setColor(chatGPTToggleBtn, VideoAI.useChatGPT ? 'var(--state-on)' : '');
         }
 
         const avatarName = document.createElement('div');
@@ -18409,7 +18410,7 @@ class RoomClient {
 
         muteAvatarAudioBtn.onclick = () => {
             VideoAI.muteAvatarAudio = !VideoAI.muteAvatarAudio;
-            setColor(muteAvatarAudioBtn, VideoAI.muteAvatarAudio ? 'lime' : '');
+            setColor(muteAvatarAudioBtn, VideoAI.muteAvatarAudio ? 'red' : '');
             console.log('Video AI muteAvatarAudio:', VideoAI.muteAvatarAudio);
             if (this.videoAIElement) {
                 this.videoAIElement.muted = VideoAI.muteAvatarAudio;
@@ -18455,7 +18456,7 @@ class RoomClient {
             }
 
             VideoAI.shareToRoom = !VideoAI.shareToRoom;
-            setColor(shareBtn, VideoAI.shareToRoom ? 'lime' : '');
+            setColor(shareBtn, VideoAI.shareToRoom ? 'var(--state-on)' : '');
             console.log('Video AI shareToRoom:', VideoAI.shareToRoom);
 
             if (VideoAI.shareToRoom) {
@@ -18478,7 +18479,7 @@ class RoomClient {
         if (chatGPTToggleBtn) {
             chatGPTToggleBtn.onclick = () => {
                 VideoAI.useChatGPT = !VideoAI.useChatGPT;
-                setColor(chatGPTToggleBtn, VideoAI.useChatGPT ? 'lime' : '');
+                setColor(chatGPTToggleBtn, VideoAI.useChatGPT ? 'var(--state-on)' : '');
                 console.log('Video AI useChatGPT:', VideoAI.useChatGPT);
             };
         }
@@ -18852,7 +18853,7 @@ class RoomClient {
 
         this.videoAISpeechRecognition.onstart = () => {
             this.videoAIRecording = true;
-            setColor(micBtn, 'lime');
+            setColor(micBtn, 'var(--state-on)');
             console.log('Video AI speech recognition started');
         };
 
