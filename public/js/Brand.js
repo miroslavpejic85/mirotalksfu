@@ -31,6 +31,8 @@ const poweredBy = document.getElementById('poweredBy');
 const sponsors = document.getElementById('sponsors');
 const pastSponsors = document.getElementById('pastSponsors');
 const advertisers = document.getElementById('advertisers');
+const pricing = document.getElementById('pricing');
+const navPricingLink = document.getElementById('navPricingLink');
 const supportUs = document.getElementById('supportUs');
 const navSupportLink = document.getElementById('navSupportLink');
 const footer = document.getElementById('footer');
@@ -119,7 +121,7 @@ let BRAND = {
     },
     about: {
         imageUrl: '../images/mirotalk-logo.gif',
-        title: '<strong>WebRTC SFU v3.0.24</strong>',
+        title: '<strong>WebRTC SFU v3.0.25</strong>',
         html: `
             <div class="about-content">
                 <p class="about-description">
@@ -284,6 +286,8 @@ function checkBrand() {
     !BRAND.html.sponsors && elementDisplay(sponsors, false);
     !BRAND.html.pastSponsors && elementDisplay(pastSponsors, false);
     !BRAND.html.advertisers && elementDisplay(advertisers, false);
+    !BRAND.html.supportUs && elementDisplay(pricing, false);
+    !BRAND.html.supportUs && elementDisplay(navPricingLink, false);
     !BRAND.html.supportUs && elementDisplay(supportUs, false);
     !BRAND.html.supportUs && elementDisplay(navSupportLink, false);
     !BRAND.html.footer && elementDisplay(footer, false);

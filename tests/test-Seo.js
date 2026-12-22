@@ -101,7 +101,7 @@ describe('test-Seo', function () {
         assert.ok(html.includes('id="faq"') && html.includes('id="navFaqLink"'));
     });
 
-    it('strips the support section and nav link when supportUs is false', () => {
+    it('strips the pricing and support sections and nav links when supportUs is false', () => {
         const injector = new HtmlInjector([landing], { htmlInjection: true, html: { supportUs: false } });
         let html = '';
         try {
@@ -110,6 +110,7 @@ describe('test-Seo', function () {
             injector.cleanup();
         }
         assert.ok(!html.includes('id="supportUs"') && !html.includes('href="#supportUs"'));
+        assert.ok(!html.includes('id="pricing"') && !html.includes('href="#pricing"'));
         assert.ok(html.includes('id="about"') && html.includes('id="faq"') && html.includes('id="footer"'));
     });
 

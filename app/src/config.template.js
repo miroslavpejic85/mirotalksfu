@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.0.24 - Configuration File
+ * MiroTalk SFU v3.0.25 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -1658,7 +1658,7 @@ module.exports = {
                 sponsors: process.env.SHOW_SPONSORS !== 'false',
                 pastSponsors: process.env.SHOW_PAST_SPONSORS !== 'false',
                 advertisers: process.env.SHOW_ADVERTISERS !== 'false',
-                supportUs: process.env.SHOW_SUPPORT_US !== 'false',
+                supportUs: process.env.SHOW_SUPPORT_US !== 'false', // commercial license pricing + support us sections
                 footer: process.env.SHOW_FOOTER !== 'false',
                 version: process.env.SHOW_VERSION !== 'false', // show app version in landing footer
                 appSwitcher: process.env.SHOW_APP_SWITCHER === 'true', // MiroTalk apps switcher in landing nav (default hidden)
