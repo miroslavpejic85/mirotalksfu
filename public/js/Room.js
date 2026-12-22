@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.25
+ * @version 3.0.26
  *
  */
 
@@ -2730,6 +2730,7 @@ function showShareCard() {
     if (!card || !url) return;
     url.textContent = RoomURL.replace(/^https?:\/\//, '');
     url.title = RoomURL;
+    syncShareCardPassword();
     setShareCardQrOpen(false);
     if (card.hidden) sound('open');
     card.hidden = false;
@@ -2768,6 +2769,12 @@ function showShareCardWhenReady(timeout = 3000) {
         requestAnimationFrame(check);
     };
     requestAnimationFrame(check);
+}
+
+// The link and the invite never carry the password: when the room is locked, offer it on its own
+function syncShareCardPassword() {
+    const row = getId('shareCardPassword');
+    if (row) row.hidden = !getInvitePassword();
 }
 
 function toggleShareCard() {
@@ -2871,6 +2878,7 @@ function initShareCard() {
     getId('shareCardClose').onclick = hideShareCard;
     getId('shareCardInvite').onclick = shareRoomInvite;
     getId('shareCardCopy').onclick = copyShareCardLink;
+    getId('shareCardCopyPassword').onclick = () => copyToClipboard(getInvitePassword(), false);
     getId('shareCardQrToggle').onclick = toggleShareCardQr;
     getId('shareCardEmailInvite').onclick = shareRoomByEmail;
     getId('shareButton')?.setAttribute('aria-controls', 'shareCard');
@@ -2920,11 +2928,14 @@ function makeRoomPopupQR() {
     });
 }
 
+// Password of the locked room, or '' when it is unlocked or this participant doesn't know it
+function getInvitePassword() {
+    return isRoomLocked ? room_password || rc?.RoomPassword || '' : '';
+}
+
 function getInviteText(includeUrl = true) {
     const lines = [`Join my ${BRAND.app.name} meeting: ${room_id}`];
     if (includeUrl) lines.push(RoomURL);
-    const roomPassword = room_password || rc?.RoomPassword;
-    if (isRoomLocked && roomPassword) lines.push(`Password: ${roomPassword}`);
     return lines.join('\n');
 }
 
@@ -3014,7 +3025,7 @@ function readInviteMeeting(popup) {
         end: new Date(start.getTime() + minutes * 60 * 1000),
         timeZone,
         url: RoomURL,
-        password: isRoomLocked ? room_password || rc?.RoomPassword || '' : '',
+        password: field('invitePeopleIncludePassword').checked ? getInvitePassword() : '',
         hour12: isLocaleHour12(),
         productName: BRAND.app.name,
     };
@@ -3035,6 +3046,7 @@ function getInviteMeetingError(meeting) {
 
 // Summary line and calendar links follow the fields; the actions are off while the meeting time is invalid.
 function updateInvitePeople(popup) {
+    popup.querySelector('#invitePeoplePassword').hidden = !getInvitePassword();
     const meeting = readInviteMeeting(popup);
     const error = getInviteMeetingError(meeting);
     const when = popup.querySelector('#invitePeopleWhen');
@@ -3241,6 +3253,7 @@ function setupInvitePeople(popup) {
         'invitePeopleTime',
         'invitePeopleDuration',
         'invitePeopleTimeZone',
+        'invitePeopleIncludePassword',
     ].forEach((id) => {
         $(id).addEventListener('input', update);
         $(id).addEventListener('change', update);
@@ -6817,12 +6830,14 @@ function handleRoomClientEvents() {
         hide(lockRoomButton);
         show(unlockRoomButton);
         isRoomLocked = true;
+        syncShareCardPassword();
     });
     rc.on(RoomClient.EVENTS.roomUnlock, () => {
         console.log('Room event: Client unlock room');
         hide(unlockRoomButton);
         show(lockRoomButton);
         isRoomLocked = false;
+        syncShareCardPassword();
     });
     rc.on(RoomClient.EVENTS.lobbyOn, () => {
         console.log('Room event: Client room lobby enabled');
@@ -13175,7 +13190,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.25',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.26',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

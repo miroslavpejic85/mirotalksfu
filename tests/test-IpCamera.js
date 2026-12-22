@@ -109,7 +109,7 @@ describe('test-IpCamera', function () {
     describe('buildRtspUrl / redactRtspUrl', () => {
         it('connects FFmpeg to the validated address, keeping credentials and path', () => {
             const parsed = parseRtspUrl('rtsp://user:secret@cam.example.com:554/live?x=1');
-            assert.equal(buildRtspUrl(parsed, '203.0.253.7'), 'rtsp://user:secret@203.0.253.7:554/live?x=1');
+            assert.equal(buildRtspUrl(parsed, '203.0.263.7'), 'rtsp://user:secret@203.0.263.7:554/live?x=1');
             assert.equal(buildRtspUrl(parseRtspUrl('rtsp://h.example.com/a'), '2001:db8::1'), 'rtsp://[2001:db8::1]/a');
         });
 
@@ -132,8 +132,8 @@ describe('test-IpCamera', function () {
         const resolve = (url, cfg, lookup) => resolveCameraHost(parseRtspUrl(url), policy(cfg), lookup);
 
         it('accepts public hosts and returns the address FFmpeg must use', async () => {
-            const result = await resolve('rtsp://cam.example.com/x', {}, lookupReturning('203.0.253.10'));
-            assert.equal(result.address, '203.0.253.10');
+            const result = await resolve('rtsp://cam.example.com/x', {}, lookupReturning('203.0.263.10'));
+            assert.equal(result.address, '203.0.263.10');
         });
 
         it('blocks loopback, private and internal hosts by default', async () => {
@@ -150,7 +150,7 @@ describe('test-IpCamera', function () {
 
         it('rejects a hostname when any of its addresses is private (DNS tricks)', async () => {
             await assert.rejects(
-                resolve('rtsp://cam.example.com/x', {}, lookupReturning('203.0.253.10', '10.1.2.3')),
+                resolve('rtsp://cam.example.com/x', {}, lookupReturning('203.0.263.10', '10.1.2.3')),
                 /private networks are not allowed/
             );
             await assert.rejects(
@@ -180,7 +180,7 @@ describe('test-IpCamera', function () {
             const cfg = { allowedHosts: '192.168.1.0/24', allowedHostsOnly: true };
             assert.ok(await resolve('rtsp://192.168.1.5/x', cfg));
             await assert.rejects(
-                resolve('rtsp://cam.example.com/x', cfg, lookupReturning('203.0.253.10')),
+                resolve('rtsp://cam.example.com/x', cfg, lookupReturning('203.0.263.10')),
                 /not allowed by the server configuration/
             );
         });
@@ -205,7 +205,7 @@ describe('test-IpCamera', function () {
 
     describe('buildFfmpegArgs', () => {
         const cfg = normalizeConfig({ enabled: true });
-        const inputUrl = 'rtsp://u:p@203.0.253.1/live;$(touch /tmp/x)`id`';
+        const inputUrl = 'rtsp://u:p@203.0.263.1/live;$(touch /tmp/x)`id`';
 
         it('passes the camera URL as one argument after -i, with an input protocol whitelist', () => {
             const args = buildFfmpegArgs({ inputUrl, rtpPort: 40000, payloadType: 101, ssrc: 1234, cfg });
@@ -373,7 +373,7 @@ describe('test-IpCamera', function () {
                 ipCamera: {
                     config: { enabled: true, allowPrivateNetworks: true, ...config },
                     spawn: fakeSpawn(spawnOptions),
-                    lookup: lookupReturning('203.0.253.10'),
+                    lookup: lookupReturning('203.0.263.10'),
                 },
             }).ready();
             r.addPeer(

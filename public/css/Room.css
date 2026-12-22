@@ -2571,6 +2571,23 @@ img.vb-video-thumb {
     font-size: var(--font-xs);
 }
 
+.share-card-password {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: var(--fg-2);
+    font-size: var(--font-sm);
+    line-height: var(--lh-base);
+}
+
+.share-card-password[hidden] {
+    display: none;
+}
+
+.share-card-password span {
+    flex: 1;
+}
+
 .share-card-actions {
     display: flex;
     flex-direction: column;
@@ -6350,6 +6367,42 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 
 .invite-people-when.invalid {
     color: var(--color-danger);
+}
+
+.invite-people-password {
+    display: flex;
+    align-items: flex-start;
+    gap: 10px;
+    margin: 0;
+    cursor: pointer;
+}
+
+.invite-people-password[hidden] {
+    display: none;
+}
+
+.invite-people .invite-people-password input {
+    flex: none;
+    width: 18px;
+    height: 18px;
+    margin: 1px 0 0;
+    padding: 0;
+    accent-color: var(--room-accent);
+    cursor: pointer;
+}
+
+.invite-people-password span {
+    display: grid;
+    gap: 2px;
+}
+
+.invite-people-password strong {
+    font-weight: var(--fw-medium);
+}
+
+.invite-people-password small {
+    color: var(--fg-3);
+    font-size: var(--font-xs);
 }
 
 .invite-people-actions {

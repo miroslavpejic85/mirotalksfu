@@ -645,7 +645,7 @@ summary:focus-visible {
 }
 
 .cr-preview {
-    height: 86px;
+    height: 48px;
     margin-top: 20px;
     padding: 12px;
     color: #c7d0dd;
@@ -692,6 +692,23 @@ summary:focus-visible {
 .cr-copy:disabled {
     opacity: 0.45;
     cursor: not-allowed;
+}
+
+.cr-password-note {
+    margin-top: 18px;
+    padding: 14px 16px;
+    border: 1px solid var(--cr-line-strong);
+    border-radius: 6px;
+    display: grid;
+    gap: 8px;
+    background: var(--cr-field);
+    font-size: 12px;
+    line-height: 1.5;
+}
+
+.cr-password-note p {
+    margin: 0;
+    color: var(--cr-muted);
 }
 
 .cr-qr-wrap {
@@ -780,6 +797,13 @@ summary:focus-visible {
     line-height: 1;
 }
 
+.cr-personal {
+    margin-top: 14px;
+    display: grid;
+    gap: 8px;
+    text-align: center;
+}
+
 .cr-privacy {
     margin-top: 14px;
     text-align: center;
@@ -815,10 +839,6 @@ summary:focus-visible {
     .cr-summary {
         position: relative;
         top: 0;
-    }
-
-    .cr-preview {
-        height: 58px;
     }
 }
 
