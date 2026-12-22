@@ -8012,6 +8012,14 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     background-color: transparent !important;
 }
 
+.swal2-image.swal-file-preview-image {
+    width: auto;
+    max-width: 100%;
+    max-height: 55vh;
+    max-height: 55dvh;
+    object-fit: contain;
+}
+
 .popup-template-copy--left {
     text-align: left;
 }
