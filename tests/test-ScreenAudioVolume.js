@@ -42,6 +42,7 @@ describe('screen share audio volume', () => {
         const context = vm.createContext({
             window: dom.window,
             document,
+            CSS: { escape: (value) => value },
             Event: dom.window.Event,
             MediaStream: FakeMediaStream,
             setTimeout,

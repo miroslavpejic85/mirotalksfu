@@ -4350,6 +4350,20 @@ class RoomClient {
         return button;
     }
 
+    // Microphone and raised hand status in the tile corner: unlike the menu bar, visible without hovering.
+    // audioBtn is null for sources without a microphone to mute (WHIP, IP cameras)
+    createTileBadges(audioBtn, handIcon, canClick) {
+        const badges = document.createElement('div');
+        badges.className = 'tile-badges';
+        badges.addEventListener('click', (e) => e.stopPropagation());
+        if (audioBtn) {
+            audioBtn.disabled = !canClick;
+            badges.appendChild(audioBtn);
+        }
+        badges.appendChild(handIcon);
+        return badges;
+    }
+
     createVideoLoader(id) {
         const loader = document.createElement('div');
         loader.id = id;
@@ -4545,7 +4559,6 @@ class RoomClient {
                 pv.value = 100;
 
                 BUTTONS.producerVideo.audioVolumeInput && vb.appendChild(pv);
-                BUTTONS.producerVideo.muteAudioButton && vb.appendChild(au);
                 BUTTONS.producerVideo.videoPrivacyButton && !isScreen && vb.appendChild(vp);
                 BUTTONS.producerVideo.snapShotButton && vb.appendChild(ts);
                 BUTTONS.producerVideo.videoPictureInPicture &&
@@ -4574,8 +4587,12 @@ class RoomClient {
                     myDropdownContent.appendChild(this.createResponsiveDropdownItem(vp, 'Video Privacy'));
                 BUTTONS.producerVideo.drawingButton &&
                     isScreen &&
-                    myDropdownContent.appendChild(this.createResponsiveDropdownItem(dw, 'Draw'));
+                    myDropdownContent.appendChild(this.createResponsiveDropdownItem(dw, 'Draw', 'main'));
                 isScreen && myDropdownContent.appendChild(this.createResponsiveDropdownItem(cl, 'Camera Layout'));
+                BUTTONS.producerVideo.audioVolumeInput &&
+                    myDropdownContent.appendChild(
+                        this.createResponsiveDropdownRangeItem(pv, 'Volume', 'fa-volume-high')
+                    );
                 BUTTONS.producerVideo.videoMirrorButton &&
                     myDropdownContent.appendChild(
                         this.createDropdownItem(mv, 'Mirror', myDropdownContent, null, () =>
@@ -4584,7 +4601,11 @@ class RoomClient {
                     );
                 BUTTONS.producerVideo.fullScreenButton &&
                     this.isVideoFullScreenSupported &&
-                    myDropdownContent.appendChild(this.createDropdownItem(fs, 'Full Screen', myDropdownContent));
+                    myDropdownContent.appendChild(
+                        isScreen
+                            ? this.createResponsiveDropdownItem(fs, 'Full Screen', 'main', myDropdownContent)
+                            : this.createDropdownItem(fs, 'Full Screen', myDropdownContent)
+                    );
 
                 myDropdownDiv.appendChild(myDropdownBtn);
                 document.body.appendChild(myDropdownContent);
@@ -4592,8 +4613,11 @@ class RoomClient {
                 this.handleDropdownEvents(myDropdownDiv, myDropdownBtn, myDropdownContent);
 
                 vb.appendChild(myDropdownDiv);
+                BUTTONS.producerVideo.fullScreenButton &&
+                    this.isVideoFullScreenSupported &&
+                    isScreen &&
+                    vb.appendChild(fs);
                 BUTTONS.producerVideo.audioVolumeInput && vb.appendChild(pv);
-                BUTTONS.producerVideo.muteAudioButton && vb.appendChild(au);
                 BUTTONS.producerVideo.videoPrivacyButton && !isScreen && vb.appendChild(vp);
                 BUTTONS.producerVideo.snapShotButton && vb.appendChild(ts);
                 BUTTONS.producerVideo.videoPictureInPicture &&
@@ -4604,15 +4628,15 @@ class RoomClient {
                 BUTTONS.producerVideo.focusVideoButton && vb.appendChild(ha);
                 if (BUTTONS.producerVideo.pinVideoButton) this.appendPinButton(vb, pn);
 
-                vb.appendChild(st);
+                !isScreen && vb.appendChild(st);
 
                 d.appendChild(elem);
                 d.appendChild(localVideoLoader);
                 d.appendChild(pm);
-                d.appendChild(i);
                 d.appendChild(p);
 
                 d.appendChild(vb);
+                d.appendChild(this.createTileBadges(au, i, BUTTONS.producerVideo.muteAudioButton));
                 vb.addEventListener('click', (e) => e.stopPropagation());
 
                 this.videoMediaContainer.appendChild(d);
@@ -5481,8 +5505,12 @@ class RoomClient {
                     eVc.appendChild(this.createResponsiveDropdownItem(ts, 'Take Snapshot'));
                 BUTTONS.consumerVideo.drawingButton &&
                     remoteIsScreen &&
-                    eVc.appendChild(this.createResponsiveDropdownItem(dw, 'Draw'));
+                    eVc.appendChild(this.createResponsiveDropdownItem(dw, 'Draw', 'main'));
                 remoteIsScreen && eVc.appendChild(this.createResponsiveDropdownItem(cl, 'Camera Layout'));
+                BUTTONS.consumerVideo.muteVideoButton &&
+                    canInteract &&
+                    remoteIsScreen &&
+                    eVc.appendChild(this.createResponsiveDropdownItem(cm, 'Hide'));
                 BUTTONS.consumerVideo.audioVolumeInput &&
                     eVc.appendChild(this.createResponsiveDropdownRangeItem(pv, 'Volume', 'fa-volume-high'));
                 if (sav) {
@@ -5507,7 +5535,11 @@ class RoomClient {
                     );
                 BUTTONS.consumerVideo.fullScreenButton &&
                     this.isVideoFullScreenSupported &&
-                    eVc.appendChild(this.createDropdownItem(fs, 'Full Screen', eVc));
+                    eVc.appendChild(
+                        remoteIsScreen
+                            ? this.createResponsiveDropdownItem(fs, 'Full Screen', 'main', eVc)
+                            : this.createDropdownItem(fs, 'Full Screen', eVc)
+                    );
                 BUTTONS.consumerVideo.sendMessageButton &&
                     canInteract &&
                     eVc.appendChild(this.createDropdownItem(sm, 'Private Message', eVc));
@@ -5535,8 +5567,11 @@ class RoomClient {
                 this.handleDropdownEvents(eDiv, eBtn, eVc);
 
                 vb.appendChild(eDiv);
+                BUTTONS.consumerVideo.fullScreenButton &&
+                    this.isVideoFullScreenSupported &&
+                    remoteIsScreen &&
+                    vb.appendChild(fs);
                 BUTTONS.consumerVideo.audioVolumeInput && vb.appendChild(pv);
-                BUTTONS.consumerVideo.muteAudioButton && canInteract && vb.appendChild(au);
                 if (sav) {
                     // Icon tells it apart from the mic slider; the bar is row-reverse so this lands left of the mic
                     const savIcon = document.createElement('i');
@@ -5559,11 +5594,11 @@ class RoomClient {
 
                 d.appendChild(elem);
                 d.appendChild(remoteVideoLoader);
-                d.appendChild(i);
                 d.appendChild(p);
                 d.appendChild(pm);
 
                 d.appendChild(vb);
+                d.appendChild(this.createTileBadges(canInteract ? au : null, i, BUTTONS.consumerVideo.muteAudioButton));
                 vb.addEventListener('click', (e) => e.stopPropagation());
 
                 this.videoMediaContainer.appendChild(d);
@@ -5587,7 +5622,7 @@ class RoomClient {
                 this.handleSM(sm.id, peer_name, remotePeerId);
                 this.handleSV(sv.id, peer_name, remotePeerId);
                 BUTTONS.consumerVideo.muteVideoButton && canInteract && this.handleCM(cm.id, remotePeerId);
-                BUTTONS.consumerVideo.muteAudioButton && canInteract && this.handleAU(au.id, remotePeerId);
+                canInteract && this.handleAU(au, remotePeerId);
                 this.handleCV(pv.id);
                 sav && this.handleScreenAudioVolume(sav);
                 this.handleGL(gl.id, remotePeerId);
@@ -5972,21 +6007,20 @@ class RoomClient {
 
         vb.appendChild(eDiv);
         BUTTONS.videoOff.audioVolumeInput && vb.appendChild(pv);
-        BUTTONS.videoOff.muteAudioButton && canInteract && vb.appendChild(au);
         if (BUTTONS.videoOff.pinVideoButton) this.appendPinButton(vb, pn);
         if (!remotePeer) vb.appendChild(st);
 
         d.appendChild(i);
         d.appendChild(p);
-        d.appendChild(h);
         d.appendChild(pm);
 
         d.appendChild(vb);
+        d.appendChild(this.createTileBadges(canInteract ? au : null, h, BUTTONS.videoOff.muteAudioButton));
         vb.addEventListener('click', (e) => e.stopPropagation());
 
         this.videoMediaContainer.appendChild(d);
         if (typeof applyParticipantGridVisibility === 'function') applyParticipantGridVisibility();
-        BUTTONS.videoOff.muteAudioButton && canInteract && this.handleAU(au.id, peer_id);
+        canInteract && this.handleAU(au, peer_id);
 
         if (remotePeer) {
             this.handleCV(pv.id);
@@ -6606,19 +6640,24 @@ class RoomClient {
 
     setPeerAudio(peer_id, status) {
         console.log('Set peer audio enabled: ' + status);
-        const audioStatus = this.getPeerAudioBtn(peer_id); // producer, consumers
         const audioVolume = this.getPeerAudioVolumeBar(peer_id); // consumers
-        if (audioStatus) audioStatus.className = status ? html.audioOn : html.audioOff;
+        this.setPeerAudioBadges(peer_id, status); // producer, consumers
         if (audioVolume) status ? show(audioVolume) : hide(audioVolume);
+    }
+
+    // The camera and the shared screen of a peer have one badge each, with the same id
+    setPeerAudioBadges(peer_id, status) {
+        document.querySelectorAll(`[id="${CSS.escape(peer_id)}__audio"]`).forEach((badge) => {
+            badge.className = status ? html.audioOn : html.audioOff;
+        });
     }
 
     setIsAudio(peer_id, status) {
         if (!isBroadcastingEnabled || (isBroadcastingEnabled && isPresenter)) {
             console.log('Set local audio enabled: ' + status);
             this.peer_info.peer_audio = status;
-            const audioStatus = this.getPeerAudioBtn(peer_id); // producer, consumers
             const audioVolume = this.getPeerAudioVolumeBar(peer_id); // consumers
-            if (audioStatus) audioStatus.className = status ? html.audioOn : html.audioOff;
+            this.setPeerAudioBadges(peer_id, status); // producer, consumers
             if (audioVolume) status ? show(audioVolume) : hide(audioVolume);
         }
     }
@@ -6793,10 +6832,6 @@ class RoomClient {
 
     refreshParticipantsCount() {
         this.socket.emit('refreshParticipantsCount');
-    }
-
-    getPeerAudioBtn(peer_id) {
-        return this.getId(peer_id + '__audio');
     }
 
     getPeerAudioVolumeBar(peer_id) {
@@ -8034,14 +8069,21 @@ class RoomClient {
         return item;
     }
 
-    createResponsiveDropdownItem(sourceButton, label, tier = 'secondary') {
+    // tier: when the menu bar hides the button, 'secondary' always, 'main' on small tiles, 'compact' on tiny ones
+    createResponsiveDropdownItem(sourceButton, label, tier = 'secondary', dropdownContent = null) {
         sourceButton.classList.add(`navbar-${tier}-action`);
         const proxyButton = sourceButton.cloneNode(false);
         proxyButton.removeAttribute('id');
         proxyButton.removeAttribute('style');
         proxyButton.addEventListener('click', () => sourceButton.click());
         // Toggle buttons (pin, focus, PiP, privacy) mark their on state by coloring the source button lime
-        return this.createDropdownItem(proxyButton, label, null, null, () => sourceButton.style.color === 'lime');
+        return this.createDropdownItem(
+            proxyButton,
+            label,
+            dropdownContent,
+            null,
+            () => sourceButton.style.color === 'lime'
+        );
     }
 
     refreshDropdownActiveItems(dropdownContent) {
@@ -15960,6 +16002,9 @@ class RoomClient {
             const peerPresenter = !!this.peers.get(peerId)?.peer_info?.peer_presenter;
             const prefix = `remotePeer___${peerId}___`;
 
+            const audioBadge = this.getId(peerId + '__audio');
+            if (audioBadge) audioBadge.disabled = !BUTTONS.videoOff.muteAudioButton;
+
             this.reconcilePresenterMenuItem(
                 eVc,
                 `${prefix}kickOut`,
@@ -16195,7 +16240,7 @@ class RoomClient {
         let btnCm = this.getId(uid);
         if (btnCm) {
             btnCm.addEventListener('click', (e) => {
-                if (e.target.className === html.videoOn) {
+                if (e.target.classList.contains('fa-video')) {
                     isPresenter
                         ? this.peerAction('me', peer_id, 'hide')
                         : this.userLog('warning', 'Only the presenter can hide the participants', 'top-end');
@@ -16212,10 +16257,11 @@ class RoomClient {
     // HANDLE AUDIO
     // ###################################################
 
-    handleAU(uid, peer_id) {
-        let btnAU = this.getId(uid);
+    handleAU(btnAU, peer_id) {
         if (btnAU) {
             btnAU.addEventListener('click', (e) => {
+                // After a mouse click the dialog would give the focus back and leave the tooltip open
+                if (e.detail) btnAU.blur();
                 if (e.target.className === html.audioOn) {
                     isPresenter
                         ? this.peerAction('me', peer_id, 'mute')
@@ -17710,7 +17756,10 @@ class RoomClient {
             const canUpdateMediaStatus = !isBroadcastingEnabled || (isBroadcastingEnabled && presenter);
             switch (type) {
                 case 'audio':
-                    if (canUpdateMediaStatus) this.setPeerAudio(peer_id, status);
+                    // Broadcasting viewers have no mic controls, but still see who is muted
+                    canUpdateMediaStatus
+                        ? this.setPeerAudio(peer_id, status)
+                        : this.setPeerAudioBadges(peer_id, status);
                     break;
                 case 'video':
                     break;

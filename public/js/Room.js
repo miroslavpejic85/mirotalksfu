@@ -11867,7 +11867,12 @@ function getScreenCameraPairs() {
  */
 function syncScreenCameraLayout() {
     if (typeof ScreenCameraLayout === 'undefined' || !videoMediaContainer) return;
-    const changed = ScreenCameraLayout.sync(getScreenCameraPairs(), videoMediaContainer);
+    const pairs = getScreenCameraPairs();
+    const changed = ScreenCameraLayout.sync(pairs, videoMediaContainer);
+    // The camera tile already shows who is muted: keep that badge off the shared content
+    pairs.forEach(({ cameraWrap, screenWrap }) => {
+        screenWrap?.toggleAttribute('data-has-camera', !!cameraWrap && cameraWrap.style.display !== 'none');
+    });
     // Split mode resizes the screen video inside an unchanged tile, so realign the drawing canvas
     if (changed && typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.resizeAll();
 }

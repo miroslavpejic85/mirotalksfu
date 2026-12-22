@@ -280,24 +280,24 @@
 body.keep-video-buttons-visible .videoMenuBar.hidden {
     display: flex !important;
 }
+/* Compact bar in the tile corner with the main actions only, the others are in the ⋮ menu */
 .videoMenuBar {
     z-index: 2;
     position: absolute; /* inside video feed by default */
-    top: 0;
-    left: 0;
-    right: 0;
-    width: 100%;
+    top: 6px;
+    inset-inline-end: 6px;
+    width: max-content;
+    max-width: calc(100% - 12px);
     display: flex;
     align-items: center;
     flex-direction: row-reverse; /* invert buttons order visually */
     justify-content: flex-start; /* with row-reverse, this packs to the right */
     flex-wrap: nowrap;
-    gap: clamp(2px, 1vw, 8px);
-    padding: clamp(4px, 1.2vw, 8px);
+    gap: 2px;
+    padding: 2px;
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
-    border-top-left-radius: 14px;
-    border-top-right-radius: 14px;
+    border-radius: 14px;
     background: var(--body-bg);
     /* box-shadow: var(--box-shadow); */
     cursor: default;
@@ -306,6 +306,65 @@ body.keep-video-buttons-visible .videoMenuBar.hidden {
     scrollbar-width: none; /* Firefox */
     white-space: nowrap;
     -webkit-overflow-scrolling: touch;
+}
+
+.videoMenuBar > .navbar-secondary-action {
+    display: none !important;
+}
+
+.videoMenuBar > .navbar-session-time {
+    margin-inline: 10px 6px;
+}
+
+/* Microphone and raised hand status, in the corner opposite to the menu bar */
+.tile-badges {
+    z-index: 2;
+    position: absolute;
+    top: 8px;
+    inset-inline-start: 8px;
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    pointer-events: none;
+}
+
+.tile-badges > button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 32px;
+    height: 32px;
+    padding: 0;
+    border: none;
+    border-radius: 10px;
+    background: rgba(0, 0, 0, 0.6);
+    color: #fff;
+    font-size: 0.85rem;
+    cursor: pointer;
+    pointer-events: auto;
+}
+
+.tile-badges > button:disabled {
+    pointer-events: none;
+}
+
+:is(#videoMediaContainer, #videoPinMediaContainer) .tile-badges > .user-hand {
+    position: static;
+    margin: 0 !important;
+}
+
+/* A microphone that is on shows only with the menu bar, for who can click it to mute */
+.tile-badges > .fa-microphone:disabled,
+.screen-cam-overlay > .tile-badges > .fa-microphone,
+body:not(.keep-video-buttons-visible) .videoMenuBar.hidden ~ .tile-badges > .fa-microphone,
+body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~ .tile-badges > button {
+    display: none;
+}
+
+.screen-cam-overlay > .tile-badges > button {
+    width: 26px;
+    height: 26px;
+    font-size: 0.7rem;
 }
 
 .videoAvatarMenuBar,
@@ -524,23 +583,22 @@ body.keep-video-buttons-visible .videoMenuBar.hidden {
     flex: 0 0 auto;
 }
 
-#videoPinMediaContainer .videoMenuBar {
-    padding: 5px 10px 5px 5px;
-    gap: 3px;
-}
-
 #videoPinMediaContainer .videoMenuBar button {
     min-width: 34px;
     min-height: 34px;
     padding: 8px;
-    margin: 2px;
     font-size: 0.8rem;
 }
 
 @container camera (max-width: 500px) {
-    .videoMenuBar > .navbar-session-time,
-    .videoMenuBar > .navbar-secondary-action {
+    .videoMenuBar > :is(.navbar-session-time, .navbar-main-action) {
         display: none !important;
+    }
+
+    .tile-badges > button {
+        width: 26px;
+        height: 26px;
+        font-size: 0.7rem;
     }
 
     .videoMenuBar button {
@@ -978,10 +1036,6 @@ input[type='range'] {
 }
 
 @container camera (max-width: 260px) {
-    .videoMenuBar {
-        gap: 0px;
-        padding: 4px;
-    }
     .videoMenuBar button,
     .videoAvatarMenuBar button,
     .videoMenuBarShare button {
@@ -995,10 +1049,6 @@ input[type='range'] {
 }
 
 @container camera (min-width: 261px) and (max-width: 400px) {
-    .videoMenuBar {
-        gap: 2px;
-        padding: 3px;
-    }
     .videoMenuBar button,
     .videoAvatarMenuBar button,
     .videoMenuBarShare button {
@@ -1012,10 +1062,6 @@ input[type='range'] {
 }
 
 @container camera (min-width: 401px) and (max-width: 640px) {
-    .videoMenuBar {
-        gap: 6px;
-        padding: 8px;
-    }
     .videoMenuBar button,
     .videoAvatarMenuBar button,
     .videoMenuBarShare button {
@@ -1033,10 +1079,6 @@ input[type='range'] {
 }
 
 @container camera (min-width: 641px) {
-    .videoMenuBar {
-        gap: 8px;
-        padding: 10px;
-    }
     .videoMenuBar button,
     .videoAvatarMenuBar button,
     .videoMenuBarShare button {
