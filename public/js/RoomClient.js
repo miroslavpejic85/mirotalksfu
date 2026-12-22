@@ -9662,6 +9662,7 @@ class RoomClient {
             console.error('Failed to restore the chat', err);
         }
         this.isRestoringChat = false;
+        hljs.highlightAll();
         this.saveChatHistory();
         this.isChatScrollPending = this.chatMessages.length > 0; // can't scroll while the chat is closed
     }
@@ -9981,11 +9982,11 @@ class RoomClient {
             } else {
                 // Process the message for other senders
                 message.innerHTML = this.processMessage(getMsg);
-                hljs.highlightAll();
+                if (!this.isRestoringChat) hljs.highlightAll();
             }
         }
 
-        chatHistory.scrollTop += 500;
+        if (!this.isRestoringChat) chatHistory.scrollTop += 500;
 
         if (!this.isMobileDevice) {
             this.setTippy('msg-delete-' + chatMessagesId, 'Delete', 'top');

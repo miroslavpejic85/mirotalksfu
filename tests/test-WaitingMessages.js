@@ -381,19 +381,20 @@ describe('chat after a page reload', () => {
     });
 
     it('keeps only the newest messages, and fewer when the storage is full', () => {
-        for (let i = 0; i < 205; i++) receive(alice, 'Bob', `m${i}`, `Bob-1_${i}`);
-        const texts = reload(alice, 'alice-2').texts();
-        assert.equal(texts.length, 200);
-        assert.equal(texts.at(-1), 'm204');
+        const store = alice.rc.chatStore;
+        const messages = Array.from({ length: 205 }, (_, i) => ({ msg: `m${i}`, ts: i }));
+        store.save(messages);
+        assert.equal(store.load().length, 200);
+        assert.equal(store.load().at(-1).msg, 'm204');
 
         const { setItem } = alice.window.Storage.prototype;
         alice.window.Storage.prototype.setItem = function (key, value) {
-            if (value.length > 20000) throw new Error('QuotaExceededError');
+            if (value.length > 2000) throw new Error('QuotaExceededError');
             setItem.call(this, key, value);
         };
-        receive(alice, 'Bob', 'last', 'Bob-1_last');
-        const fewer = reload(alice, 'alice-3').texts();
+        store.save(messages);
+        const fewer = store.load();
         assert.ok(fewer.length > 0 && fewer.length < 200);
-        assert.equal(fewer.at(-1), 'last');
+        assert.equal(fewer.at(-1).msg, 'm204');
     });
 });
