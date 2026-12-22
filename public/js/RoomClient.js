@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.26
+ * @version 3.0.30
  *
  */
 
@@ -395,6 +395,9 @@ class RoomClient {
         this.chatPeerAvatar = '';
         this.unreadMessageCounts = {};
         this.chatMessageRaw = new Map(); // msg_id -> original text of my own messages (for editing)
+        this.chatRecipientsCount = 0; // other participants able to read the chat (no lobby, no virtual peers)
+        this.waitingMessages = new WaitingMessages(this.room_id, filterXSS(this.peer_name));
+        this.waitingMessagesReceived = Promise.resolve();
 
         // Chat typing indicator
         this.chatTypingIndicator = typeof BUTTONS !== 'undefined' ? BUTTONS.chat?.chatTyping !== false : true;
@@ -974,6 +977,10 @@ class RoomClient {
         redirect = room.redirect;
 
         participantsCount = this.peers.size;
+        this.chatRecipientsCount = Array.from(this.peers.values()).filter(
+            ({ peer_info }) =>
+                peer_info.peer_id !== this.peer_id && !peer_info.peer_lobby && !this.isMediaOnlyPeer(peer_info)
+        ).length;
         setWhiteboardParticipantNames(room.config?.whiteboardParticipantNames === true);
 
         console.log('07.0 ----> Room Time Limit', room.timeLimit);
@@ -1201,6 +1208,7 @@ class RoomClient {
         }
 
         this.refreshParticipantsCount();
+        this.restoreWaitingMessages();
 
         console.log('07.2 Participants Count ---->', participantsCount);
 
@@ -1975,6 +1983,7 @@ class RoomClient {
         this.removeVideoOff(data.peer_id);
         this.lobbyRemoveMe(data.peer_id);
         participantsCount = data.peer_counts;
+        this.updateChatRecipientsCount(data.chat_peer_counts);
         if (!isBroadcastingEnabled) adaptAspectRatio(participantsCount);
         if (isParticipantsListOpen) getRoomParticipants();
         if (isBreakoutPanelOpen) refreshBreakoutPanel();
@@ -1996,6 +2005,8 @@ class RoomClient {
     handleRefreshParticipantsCount = (data) => {
         console.log('SocketOn Participants Count:', data);
         participantsCount = data.peer_counts;
+        this.updateChatRecipientsCount(data.chat_peer_counts);
+        if (data.peer_id && data.peer_id !== this.peer_id) this.deliverWaitingMessages(data.peer_id);
         // Someone else joined: no need to keep inviting
         if (participantsCount > 1) hideShareCard();
         this.autoPinLocalScreenShare();
@@ -2111,6 +2122,13 @@ class RoomClient {
                 console.warn('Dropping private message: disabled by moderator', data);
                 return;
             }
+        }
+        if (data.waiting_id) {
+            // They arrive in a burst on join: one at a time, or each would toggle the still closed chat
+            this.waitingMessagesReceived = this.waitingMessagesReceived
+                .then(() => this.receiveWaitingMessage(data))
+                .catch((err) => console.error('Failed to show waiting message', err));
+            return;
         }
         this.showMessage(data);
     };
@@ -9176,8 +9194,10 @@ class RoomClient {
     }
 
     async sendMessage() {
-        if (!this.thereAreParticipants() && !isChatGPTOn && !isDeepSeekOn && !(VideoAI.enabled && VideoAI.active)) {
-            this.cleanMessage();
+        const isAIChat =
+            isChatGPTOn || isDeepSeekOn || (VideoAI.enabled && VideoAI.active && this.chatPeerId === 'ChatGPT');
+        // Alone in the room: public messages wait for people to join, private ones have no recipient (keep the text)
+        if (!isAIChat && !this.chatRecipientsCount && this.chatPeerId !== 'all') {
             isChatPasteTxt = false;
             return this.userLog('info', 'No participants in the room', 'top-end');
         }
@@ -9454,6 +9474,12 @@ class RoomClient {
                         );
                     }
 
+                    if (isPublicMessage && !this.chatRecipientsCount) {
+                        this.showWaitingMessage(this.waitingMessages.add(peer_msg, chatMessage.value));
+                        this.cleanMessage();
+                        return;
+                    }
+
                     console.log('Send message:', data);
 
                     // Try DataChannel for public messages, fallback to signaling
@@ -9500,6 +9526,98 @@ class RoomClient {
         }
     }
 
+    // ####################################################
+    // CHAT MESSAGES WRITTEN WHILE ALONE IN THE ROOM
+    // ####################################################
+
+    updateChatRecipientsCount(chatPeersCount) {
+        // Not sent for virtual peers (WHIP, IP cameras), which never read the chat
+        if (Number.isInteger(chatPeersCount)) this.chatRecipientsCount = Math.max(0, chatPeersCount - 1);
+    }
+
+    getChatMessageElement(msgId) {
+        return document.querySelector(`li[data-msg-id="${CSS.escape(msgId || '')}"]`);
+    }
+
+    // The socket id changes on reload, and edit/delete are only allowed on ids starting with the current one
+    getWaitingMessageId(message) {
+        return `${this.peer_id}_${message.createdAt}`;
+    }
+
+    showWaitingMessage(message) {
+        const msgId = this.getWaitingMessageId(message);
+        this.setMsgAvatar('left', this.peer_name, this.peer_avatar);
+        this.appendMessage('left', this.leftMsgAvatar, this.peer_name, this.peer_id, message.msg, 'all', 'all', msgId);
+        this.chatMessageRaw.set(msgId, message.raw ?? message.msg);
+
+        const msgEl = this.getChatMessageElement(msgId);
+        if (!msgEl) return;
+        msgEl.setAttribute('data-waiting-id', message.id);
+        const timeEl = msgEl.querySelector('.msg-time');
+        if (timeEl) {
+            timeEl.dataset.ts = message.createdAt;
+            timeEl.textContent = this.getTimeNow(new Date(message.createdAt));
+        }
+        this.updateWaitingMessageStatus(message);
+    }
+
+    updateWaitingMessageStatus(message) {
+        const timeEl = this.getChatMessageElement(this.getWaitingMessageId(message))?.querySelector(
+            '.message-data-time'
+        );
+        if (!timeEl) return;
+        let badge = timeEl.querySelector('.msg-waiting-badge');
+        if (!badge) {
+            badge = document.createElement('span');
+            badge.className = 'msg-waiting-badge';
+            timeEl.appendChild(badge);
+        }
+        badge.textContent = message.delivered
+            ? window.i18n?.t('Shared with everyone who joins', 'labels') || 'Shared with everyone who joins'
+            : window.i18n?.t('Waiting for people to join', 'labels') || 'Waiting for people to join';
+    }
+
+    restoreWaitingMessages() {
+        this.waitingMessages.list().forEach((message) => this.showWaitingMessage(message));
+        if (this.chatRecipientsCount) this.deliverWaitingMessages();
+    }
+
+    // To the given peer who just joined, or to everyone in the room (who already got them ignores the copies)
+    deliverWaitingMessages(peer_id = '') {
+        if (this._moderator.chat_cant_publicly) return;
+        this.waitingMessages.list().forEach((message) => {
+            this.socket.emit('message', {
+                room_id: this.room_id,
+                peer_name: filterXSS(this.peer_name),
+                peer_avatar: this.peer_avatar,
+                peer_id: this.peer_id,
+                to_peer_id: 'all',
+                to_peer_name: 'all',
+                peer_msg: message.msg,
+                msg_id: this.getWaitingMessageId(message),
+                waiting_id: message.id,
+                deliver_to: peer_id,
+            });
+            this.waitingMessages.update(message.id, { delivered: true });
+            this.updateWaitingMessageStatus(message);
+        });
+    }
+
+    async receiveWaitingMessage(data) {
+        const fromName = filterXSS(data.peer_name);
+        const msgEl = [...document.querySelectorAll(`li[data-waiting-id="${CSS.escape(data.waiting_id)}"]`)].find(
+            (el) => el.getAttribute('data-from-name') === fromName
+        );
+        if (!msgEl) return this.showMessage(data);
+
+        // Already received, the author reloaded the page: follow the new ids so edit/delete keep working
+        const entry = this.chatMessages.find((m) => m.msgId === msgEl.getAttribute('data-msg-id'));
+        if (entry) entry.msgId = data.msg_id;
+        msgEl.setAttribute('data-msg-id', data.msg_id);
+        msgEl.setAttribute('data-from-id', data.peer_id);
+        if (entry && entry.msg !== filterXSS(data.peer_msg)) this.applyChatMessageEdit(msgEl, data.peer_msg);
+    }
+
     sendMessageTo(to_peer_id, to_peer_name) {
         if (!this.thereAreParticipants()) {
             isChatPasteTxt = false;
@@ -9544,6 +9662,7 @@ class RoomClient {
             data.to_peer_name,
             data.msg_id
         );
+        if (data.waiting_id) this.getChatMessageElement(data.msg_id)?.setAttribute('data-waiting-id', data.waiting_id);
 
         if (!this.showChatOnMessage) {
             this.userLog('info', `💬 New message from: ${data.peer_name}`, 'top-end');
@@ -10133,7 +10252,9 @@ class RoomClient {
         const toId = msgEl.getAttribute('data-to-id') || '';
 
         // Only the author can delete for everyone, and only real participant chats (not AI)
-        const canDeleteForEveryone = this.isOwnRelayedChatMessage(fromId, toId, msgId);
+        const waitingMessage = this.waitingMessages.get(msgEl.getAttribute('data-waiting-id'));
+        const isUndelivered = !!waitingMessage && !waitingMessage.delivered;
+        const canDeleteForEveryone = !isUndelivered && this.isOwnRelayedChatMessage(fromId, toId, msgId);
 
         Swal.fire({
             background: swalBackground,
@@ -10162,6 +10283,7 @@ class RoomClient {
 
     removeChatMessageElement(msgEl) {
         const msgId = msgEl.getAttribute('data-msg-id') || '';
+        this.waitingMessages.remove(msgEl.getAttribute('data-waiting-id'));
         msgEl.remove();
         if (msgId) {
             this.chatMessages = this.chatMessages.filter((m) => m.msgId !== msgId);
@@ -10254,6 +10376,7 @@ class RoomClient {
 
             this.socket.emit('editChatMessage', { msg_id: msgId, to_peer_id: toId, peer_msg });
             this.chatMessageRaw.set(msgId, newText);
+            this.waitingMessages.update(msgEl.getAttribute('data-waiting-id'), { msg: peer_msg, raw: newText });
             this.applyChatMessageEdit(msgEl, peer_msg);
         });
     }
@@ -10597,6 +10720,7 @@ class RoomClient {
                 removeAllChildNodes(chatPrivateMessages);
                 this.chatMessages = [];
                 this.chatMessageRaw.clear();
+                this.waitingMessages.clear();
                 this.chatGPTContext = [];
                 this.deepSeekContext = [];
                 updateChatEmptyNotice();

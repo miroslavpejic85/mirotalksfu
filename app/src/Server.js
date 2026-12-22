@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.26
+ * @version 3.0.30
  *
  */
 
@@ -5746,7 +5746,9 @@ function startServer() {
 
             const data = {
                 room_id: socket.room_id,
+                peer_id: socket.id,
                 peer_counts: peerCounts,
+                chat_peer_counts: room.getChatPeersCount(),
             };
             log.debug('Refresh Participants count', data);
             room.broadCast(socket.id, 'refreshParticipantsCount', data);
@@ -5804,6 +5806,14 @@ function startServer() {
                         return;
                     }
                 }
+            }
+
+            // Public message written before this peer joined: deliver it to that peer only
+            const { deliver_to } = data;
+            delete data.deliver_to;
+            if (isPublicMessage && deliver_to) {
+                if (room.getAdmittedPeerIds().includes(deliver_to)) room.sendTo(deliver_to, 'message', data);
+                return;
             }
 
             data.to_peer_id == 'all'
@@ -7266,6 +7276,7 @@ function startServer() {
                 peer_id: socket.id,
                 peer_name: peerName,
                 peer_counts: peerCounts,
+                chat_peer_counts: room && room.getChatPeersCount(),
                 isPresenter: isPresenter,
             };
             log.debug('Peer removed from the room', data);

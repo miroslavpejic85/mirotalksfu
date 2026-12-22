@@ -839,6 +839,11 @@ module.exports = class Room {
         return this.peers.size;
     }
 
+    // Peers able to read the chat: not waiting in the lobby and not virtual (WHIP, IP cameras)
+    getChatPeersCount() {
+        return Array.from(this.peers.values()).filter((peer) => !peer.peer_lobby && !peer.isMediaOnly).length;
+    }
+
     getProducerListForPeer(socket_id) {
         const producerList = [];
         this.peers.forEach((peer, peerId) => {

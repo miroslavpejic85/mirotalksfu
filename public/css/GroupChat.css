@@ -646,7 +646,8 @@
     font-size: 12px;
 }
 
-.chat .chat-history .msg-edited-badge {
+.chat .chat-history .msg-edited-badge,
+.chat .chat-history .msg-waiting-badge {
     display: inline-block;
     margin: 0 6px;
     padding: 0 6px;
