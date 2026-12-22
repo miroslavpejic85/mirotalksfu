@@ -2650,8 +2650,6 @@ img.vb-video-thumb {
     overflow-x: hidden;
     display: flex;
     flex-direction: column;
-    backdrop-filter: blur(20px) saturate(130%);
-    -webkit-backdrop-filter: blur(20px) saturate(130%);
 }
 
 #mySettings hr {
@@ -2759,8 +2757,7 @@ img.vb-video-thumb {
 }
 
 #mySettingsCloseBtn:hover {
-    border-color: var(--room-border);
-    background: var(--room-control-hover);
+    background: var(--surface-2);
     transform: none;
 }
 
@@ -2843,10 +2840,9 @@ img.vb-video-thumb {
 
 #tabSipPhone .sip-advanced-details {
     margin-top: 12px;
-    border: 1px solid var(--room-border);
     border-radius: 10px;
     padding: 10px 12px;
-    background: color-mix(in srgb, var(--select-bg) 75%, black 25%);
+    background: var(--surface-1);
 }
 
 #tabSipPhone .sip-advanced-details > summary {
@@ -2998,9 +2994,8 @@ img.vb-video-thumb {
 #tabSipPhone .sip-card {
     margin-top: 12px;
     padding: 12px;
-    border: 1px solid var(--room-border);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--select-bg) 40%, transparent);
+    background: var(--surface-1);
 }
 
 #tabSipPhone .sip-card-title {
@@ -3308,9 +3303,8 @@ img.vb-video-thumb {
 .profile-card {
     margin-bottom: 12px;
     padding: 14px;
-    border: 1px solid var(--room-border);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--select-bg) 64%, transparent);
+    background: var(--surface-1);
 }
 
 .profile-identity-card {
@@ -3607,8 +3601,7 @@ img.vb-video-thumb {
     gap: 8px;
     padding: 7px 10px;
     border-radius: 10px;
-    border: var(--border);
-    background: var(--select-bg);
+    background: var(--surface-1);
     font-size: 0.82rem;
 }
 
@@ -3655,7 +3648,6 @@ img.vb-video-thumb {
     padding: 2px 9px;
     border-radius: 20px;
     background: rgba(255, 255, 255, 0.08);
-    border: var(--border);
     color: rgba(255, 255, 255, 0.85);
     font-size: 0.78rem;
     letter-spacing: 0.01em;
@@ -3666,13 +3658,12 @@ img.vb-video-thumb {
     width: 100%;
     padding: 10px;
     font-size: 1rem;
-    background: var(--body-bg);
-    border: var(--border);
+    background: var(--surface-2);
+    border: none;
     transition: 0.3s;
 }
 #applyAudioOptionsButton:hover {
-    background: var(--select-bg);
-    transform: scale(0.95);
+    background: var(--surface-3);
 }
 
 /*--------------------------------------------------------------
@@ -3685,9 +3676,8 @@ img.vb-video-thumb {
     table-layout: auto;
     border-collapse: collapse;
     overflow: hidden;
-    border: 1px solid var(--room-border);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--select-bg) 64%, transparent);
+    background: var(--surface-1);
 }
 
 .settingsTable td,
@@ -3735,8 +3725,8 @@ img.vb-video-thumb {
     height: 34px;
     margin-left: 15px;
     padding: 0;
-    border: 1px solid var(--room-border);
-    background: transparent;
+    border: 1px solid transparent;
+    background: var(--surface-2);
     color: var(--fg-1);
 }
 
@@ -3811,9 +3801,8 @@ img.vb-video-thumb {
     text-align: left;
     color: #fff;
     overflow: hidden;
-    border: 1px solid var(--room-border);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--select-bg) 64%, transparent);
+    background: var(--surface-1);
 }
 .shortcutsTable th,
 .shortcutsTable td {
@@ -3834,7 +3823,7 @@ img.vb-video-thumb {
     text-align: left;
 }
 .shortcutsTable th {
-    background: var(--body-bg);
+    background: var(--surface-2);
     font-weight: bold;
 }
 .shortcutsTable td i {
@@ -3845,13 +3834,13 @@ img.vb-video-thumb {
     padding: 2px 8px;
     border: 1px solid var(--room-border);
     border-radius: 5px;
-    background: var(--body-bg);
+    background: var(--surface-2);
     color: var(--fg-1);
     font: inherit;
     font-size: 0.85em;
 }
 .shortcutsTable tr:nth-child(even) {
-    background: var(--body-bg);
+    background: var(--surface-1);
 }
 
 .settings-card .shortcutsTable {
@@ -3884,8 +3873,7 @@ img.vb-video-thumb {
     place-items: center;
     border-radius: 10px;
     color: #fff;
-    background: var(--btns-bg-color);
-    border: var(--border);
+    background: var(--surface-2);
 }
 
 .rtmp-intro h3,
@@ -3915,9 +3903,8 @@ img.vb-video-thumb {
 .rtmp-section {
     margin-bottom: 16px;
     padding: 16px;
-    border: 1px solid var(--room-border);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--select-bg) 40%, transparent);
+    background: var(--surface-1);
 }
 
 .rtmp-section-heading {
@@ -3973,7 +3960,6 @@ img.vb-video-thumb {
     align-items: center;
     justify-content: flex-start;
     gap: 11px;
-    border: 1px solid var(--border-subtle);
     border-radius: 8px;
     background: var(--surface-1);
 }
@@ -3988,10 +3974,9 @@ img.vb-video-thumb {
     place-items: center;
     margin: 0;
     padding: 0;
-    border: 1px solid var(--border-subtle);
     border-radius: 7px;
     color: var(--fg-1);
-    background: var(--btns-bg-color);
+    background: var(--surface-2);
     font-size: 12px;
 }
 
@@ -4040,7 +4025,7 @@ img.vb-video-thumb {
 
 .rtmp-source {
     padding: 13px;
-    border: 1px solid var(--border-subtle);
+    border: 1px solid transparent;
     border-radius: 8px;
     background: var(--surface-1);
 }
@@ -4059,7 +4044,7 @@ img.vb-video-thumb {
     place-items: center;
     border-radius: 7px;
     color: var(--fg-2);
-    background: var(--btns-bg-color);
+    background: var(--surface-2);
     font-size: 11px;
 }
 
@@ -4124,7 +4109,7 @@ img.vb-video-thumb {
 }
 .file-item:hover,
 .file-item.selected {
-    background: var(--body-bg);
+    background: var(--surface-2);
 }
 /* Check mark space is always reserved so names stay aligned when selecting */
 .file-item::before {
@@ -4216,16 +4201,16 @@ img.vb-video-thumb {
 #refreshVideoFiles:hover {
     color: #fff;
     box-shadow: none;
-    background: var(--btns-bg-color) !important;
+    background: var(--surface-3) !important;
 }
 
 .btn-custom {
     width: 100%;
-    background: var(--body-bg);
+    background: var(--surface-2);
     padding: 10px;
 }
 .btn-custom:hover {
-    background: var(--btns-bg-color) !important;
+    background: var(--surface-3) !important;
 }
 
 #copyRtmpUrlButton {
@@ -4239,10 +4224,10 @@ img.vb-video-thumb {
     justify-content: center;
     align-content: center;
     flex: 0 0 40px;
-    border: 1px solid var(--border-subtle);
+    border: 1px solid transparent;
     border-radius: 8px;
     color: var(--fg-2);
-    background: var(--surface-1);
+    background: var(--surface-2);
     font-size: 13px;
     text-align: center;
     transition:
@@ -4281,20 +4266,20 @@ img.vb-video-thumb {
     padding: 8px 10px;
     font-size: 12px;
     text-align: center;
-    background: var(--select-bg);
+    background: var(--surface-2);
     color: #fff;
-    border: var(--border);
+    border: 1px solid transparent;
     border-radius: 10px;
     cursor: pointer;
     transition: background 0.2s;
 }
 .btn-rtmp-preset:hover {
-    background: var(--btns-bg-color);
+    background: var(--surface-3);
 }
 .btn-rtmp-preset.active {
-    background: var(--body-bg) !important;
-    border-color: rgb(8, 189, 89);
-    box-shadow: inset 0 0 0 1px rgb(8, 189, 89);
+    background: var(--surface-2) !important;
+    border-color: var(--state-on);
+    box-shadow: inset 0 0 0 1px var(--state-on);
 }
 .btn-rtmp-preset i {
     font-size: 14px;
@@ -4384,7 +4369,6 @@ img.vb-video-thumb {
     border-top: 1px solid var(--border-subtle);
     border-radius: 0;
     background: var(--room-panel-raised);
-    box-shadow: 0 -10px 14px -8px rgba(0, 0, 0, 0.35);
 }
 
 .rtmp-output .rtmp-section-heading {
@@ -4436,7 +4420,6 @@ img.vb-video-thumb {
     display: flex;
     gap: 4px;
     padding: 4px;
-    border: 1px solid var(--border-subtle);
     border-radius: 10px;
     background: var(--surface-1);
 }
@@ -4474,8 +4457,7 @@ img.vb-video-thumb {
 
 .rtmp-mode-tabs .rtmp-mode-tab[aria-selected='true'] {
     color: #fff;
-    border-color: var(--border-strong);
-    background: var(--btns-bg-color);
+    background: var(--surface-3);
 }
 
 .rtmp-mode-tabs .rtmp-mode-tab[aria-disabled='true'] {
@@ -4780,10 +4762,10 @@ img.vb-video-thumb {
     align-self: center;
     line-height: 1;
     text-align: center;
-    border: 1px solid var(--border-subtle);
+    border: 1px solid transparent;
     border-radius: 8px;
     color: var(--fg-2);
-    background: var(--surface-1);
+    background: var(--surface-2);
     font-size: 13px;
 }
 
@@ -4796,9 +4778,8 @@ img.vb-video-thumb {
 .whip-ingest-card {
     margin-bottom: 16px;
     padding: 16px;
-    border: 1px solid var(--room-border);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--select-bg) 40%, transparent);
+    background: var(--surface-1);
 }
 
 .whip-ingest-header {
@@ -4906,13 +4887,11 @@ img.vb-video-thumb {
     /* max-height: 300px; */
     border: 1px solid var(--room-border) !important;
     border-radius: 12px !important;
-    background: var(--room-panel-raised) !important;
+    background: var(--menu-bg) !important;
     box-shadow: var(--room-shadow);
     overflow-y: auto;
     overflow-x: hidden;
     padding: 6px 0;
-    backdrop-filter: blur(18px) saturate(135%);
-    -webkit-backdrop-filter: blur(18px) saturate(135%);
 }
 
 .dropdown-menu button {
@@ -5140,13 +5119,12 @@ img.vb-video-thumb {
     overflow-x: hidden;
     overflow-y: auto;
     gap: 2px;
-    border: 1px solid var(--room-border);
     border-radius: 12px;
     width: max-content;
     min-width: 180px;
     max-width: 42%;
     flex: 0 0 auto;
-    background: color-mix(in srgb, var(--select-bg) 72%, transparent);
+    background: transparent;
     min-height: 480px;
     display: flex;
     flex-direction: column;
@@ -5228,11 +5206,6 @@ img.vb-video-thumb {
     margin: 0 -12px 18px;
     padding: 16px 18px 16px;
     border-bottom: 1px solid var(--room-border);
-    background: linear-gradient(
-        to bottom,
-        color-mix(in srgb, var(--room-control-bg) 70%, transparent),
-        color-mix(in srgb, var(--room-control-bg) 28%, transparent)
-    );
 }
 
 .settings-section-intro h3 {
@@ -5372,9 +5345,8 @@ img.vb-video-thumb {
 .settings-card {
     margin-bottom: 16px;
     padding: 16px;
-    border: 1px solid var(--room-border);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--select-bg) 40%, transparent);
+    background: var(--surface-1);
 }
 
 #mySettings .settings-card-title {
@@ -5539,10 +5511,8 @@ img.vb-video-thumb {
     display: flex;
     flex-direction: column;
     margin-left: 10px;
-    border: 1px solid var(--room-border);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--select-bg) 58%, transparent);
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.03);
+    background: transparent;
 }
 
 @media screen and (max-width: 830px) {
@@ -5717,17 +5687,14 @@ img.vb-video-thumb {
 
 /* Change background color of buttons on hover */
 .tab button:hover {
-    border-color: var(--room-border);
-    background: var(--room-control-bg);
+    background: var(--surface-1);
     transform: none;
 }
 
 /* Create an active/current tablink class */
 .tab button.active {
-    border-color: color-mix(in srgb, var(--room-accent) 34%, transparent);
-    background: var(--room-accent-soft);
+    background: var(--surface-3);
     color: #fff;
-    box-shadow: inset 3px 0 0 var(--room-accent);
 }
 
 .tab button:focus-visible,
@@ -5760,9 +5727,9 @@ img.vb-video-thumb {
     align-items: center;
     justify-content: flex-start;
     gap: 10px;
-    border: 1px solid var(--room-border);
+    border: 1px solid transparent;
     border-radius: 10px;
-    background: color-mix(in srgb, var(--select-bg) 74%, transparent);
+    background: var(--surface-2);
     color: var(--fg-1);
     font-weight: 600;
     cursor: pointer;
@@ -5774,9 +5741,7 @@ img.vb-video-thumb {
 }
 
 .tabcontent button:hover {
-    border-color: var(--room-border-strong);
-    background: var(--room-control-hover);
-    box-shadow: 0 6px 16px color-mix(in srgb, #000 18%, transparent);
+    background: var(--surface-3);
     transform: none;
 }
 
@@ -5818,12 +5783,11 @@ img.vb-video-thumb {
     min-height: 72px;
     margin: 0;
     padding: 14px;
-    border: 1px solid var(--room-border);
+    border: 1px solid transparent;
     border-radius: 10px;
-    background: var(--room-control-bg);
+    background: var(--surface-1);
     color: var(--fg-1);
     text-align: left;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.025);
     transition:
         background-color var(--motion-fast) ease,
         border-color var(--motion-fast) ease,
@@ -5839,7 +5803,7 @@ img.vb-video-thumb {
     margin: 0;
     padding: 0;
     border-radius: 9px;
-    background: color-mix(in srgb, var(--select-bg) 72%, transparent);
+    background: var(--surface-2);
     font-size: 1.05rem;
 }
 
@@ -5858,9 +5822,7 @@ img.vb-video-thumb {
 }
 
 #tabRoom .room-action-grid .room-action-card:hover {
-    border-color: var(--room-border-strong);
-    background: var(--room-control-hover) !important;
-    box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.05);
+    background: var(--surface-2) !important;
 }
 
 #tabRoom .room-action-grid .room-action-card:focus-visible {
@@ -5872,9 +5834,8 @@ img.vb-video-thumb {
 .network-graph-panel {
     margin-top: 12px;
     padding: 12px;
-    border: 1px solid var(--room-border);
     border-radius: 12px;
-    background: color-mix(in srgb, var(--select-bg) 48%, transparent);
+    background: var(--surface-1);
 }
 
 .network-quality-badge {
@@ -6760,7 +6721,7 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
     justify-content: center;
     gap: 6px;
     padding: 10px 4px;
-    border: 2px solid rgba(255, 255, 255, 0.1);
+    border: 2px solid transparent;
     border-radius: 10px;
     background: rgba(255, 255, 255, 0.05);
     cursor: pointer;
@@ -6782,14 +6743,11 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 
 .theme-card:hover {
     background: rgba(255, 255, 255, 0.1);
-    border-color: rgba(255, 255, 255, 0.3);
-    transform: translateY(-2px);
 }
 
 .theme-card.active {
     border-color: var(--dd-color, #66beff);
     background: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 0 12px rgba(102, 190, 255, 0.2);
 }
 
 .theme-card.active i {
@@ -6839,43 +6797,33 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 
 .theme-card.active[data-theme='default'] {
     border-color: #e8e8ec;
-    box-shadow: 0 0 12px rgba(232, 232, 236, 0.15);
 }
 .theme-card.active[data-theme='dark'] {
     border-color: #9a9abb;
-    box-shadow: 0 0 12px rgba(154, 154, 187, 0.15);
 }
 .theme-card.active[data-theme='grey'] {
     border-color: #b0b0c0;
-    box-shadow: 0 0 12px rgba(176, 176, 192, 0.15);
 }
 .theme-card.active[data-theme='green'] {
     border-color: #6fcf97;
-    box-shadow: 0 0 12px rgba(111, 207, 151, 0.2);
 }
 .theme-card.active[data-theme='blue'] {
     border-color: #6ba3d6;
-    box-shadow: 0 0 12px rgba(107, 163, 214, 0.2);
 }
 .theme-card.active[data-theme='red'] {
     border-color: #e07070;
-    box-shadow: 0 0 12px rgba(224, 112, 112, 0.2);
 }
 .theme-card.active[data-theme='purple'] {
     border-color: #b07cc8;
-    box-shadow: 0 0 12px rgba(176, 124, 200, 0.2);
 }
 .theme-card.active[data-theme='orange'] {
     border-color: #e8a560;
-    box-shadow: 0 0 12px rgba(232, 165, 96, 0.2);
 }
 .theme-card.active[data-theme='pink'] {
     border-color: #d88ba0;
-    box-shadow: 0 0 12px rgba(216, 139, 160, 0.2);
 }
 .theme-card.active[data-theme='yellow'] {
     border-color: #d4b85c;
-    box-shadow: 0 0 12px rgba(212, 184, 92, 0.2);
 }
 
 /* Dynamic server-added theme cards: active state handled via inline styles */
@@ -7000,7 +6948,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 #mySettings .room-bg-card.active {
     border-color: var(--dd-color, #66beff);
     background-color: rgba(255, 255, 255, 0.1);
-    box-shadow: 0 0 12px rgba(102, 190, 255, 0.25);
     color: var(--dd-color, #66beff);
 }
 
@@ -7012,7 +6959,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     display: flex;
     align-items: center;
     width: 100%;
-    background-color: var(--body-bg);
+    background-color: var(--surface-2);
     border-radius: 12px;
 }
 
@@ -7113,7 +7060,7 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     min-width: 0;
     height: 5px;
     accent-color: #3498db;
-    background-color: var(--body-bg);
+    background-color: var(--surface-2);
     border-radius: 10px;
     cursor: pointer;
 }

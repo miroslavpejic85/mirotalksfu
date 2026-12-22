@@ -10,7 +10,6 @@
 /* Chat Room */
 .chat-container {
     --chat-accent: var(--room-switch-accent, #4678f9);
-    --chat-toolbar-surface: rgba(18, 18, 21, 0.88);
     --chat-control-surface: rgba(255, 255, 255, 0.06);
     z-index: 5;
     position: relative;
@@ -25,9 +24,7 @@
     border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 14px;
     box-shadow: var(--box-shadow);
-    transition:
-        background 1s,
-        width 0.5s ease-in-out;
+    transition: width 0.5s ease-in-out;
     /* border: 1px solid lime; */
 }
 
@@ -122,10 +119,10 @@
 
 /* Chat app people list container */
 .people-list {
-    -moz-transition: 0.5s;
-    -o-transition: 0.5s;
-    -webkit-transition: 0.5s;
-    transition: 0.5s;
+    transition:
+        width 0.5s,
+        left 0.5s,
+        transform 0.5s;
     /* border: 1px solid lime; */
 }
 
@@ -196,12 +193,12 @@
 }
 
 .chat-action-icon-btns #participantsHiddenBtn.is-filtering {
-    background: #ffd700;
+    background: var(--state-on);
     color: #1a1a1a !important;
 }
 
 .chat-action-icon-btns #participantsHiddenBtn.is-filtering:hover {
-    background: #ffcd00;
+    background: color-mix(in srgb, var(--state-on) 85%, white);
 }
 
 .chat-action-icon-btns .participant-list-dropdown-menu button {
@@ -217,43 +214,26 @@
     background: rgba(255, 255, 255, 0.08);
 }
 
-.chat-action-icon-btns #chatHideParticipantsList {
-    background: #1e3a8a;
-}
-
-.chat-action-icon-btns #chatHideParticipantsList:hover {
-    background: #1d4ed8;
-}
-
 .people-list .chat-list > li {
     padding: 12px 15px;
     list-style: none;
-    margin-bottom: 10px;
+    margin-bottom: 4px;
     position: relative;
     overflow: visible;
     z-index: 0;
     border-radius: 12px;
-    border-left: 1px solid transparent;
     background: transparent;
-    transition:
-        background 0.2s ease,
-        border-color 0.2s ease,
-        box-shadow 0.2s ease,
-        transform 0.2s ease;
+    transition: background 0.2s ease;
 }
 
 .people-list .chat-list > li:hover {
-    background: var(--body-bg);
-    box-shadow: var(--box-shadow);
-    transform: translateY(-1px);
+    background: var(--surface-1);
     z-index: 20;
     cursor: pointer;
 }
 
 .people-list .chat-list > li.active {
-    background: var(--body-bg);
-    box-shadow: var(--box-shadow);
-    border-left-color: var(--dd-color);
+    background: var(--surface-2);
     z-index: 25;
 }
 
@@ -413,17 +393,12 @@
 .chat .chat-header {
     position: relative;
     z-index: 7;
-    padding: 6px;
-    margin: 8px 8px 0;
+    padding: 8px;
     flex: 0 0 auto;
     min-height: 58px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    background: var(--chat-toolbar-surface);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
-    backdrop-filter: blur(14px);
     box-sizing: border-box;
     cursor: move;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .chat-header-content {
@@ -504,10 +479,6 @@
     align-items: center;
     gap: 2px;
     min-height: 36px;
-    padding: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 8px;
-    background: var(--chat-control-surface);
 }
 
 .chat-layout-tools:not(:has(> button:not(.hidden))) {
@@ -532,8 +503,7 @@
     cursor: pointer;
     transition:
         background 0.18s ease,
-        color 0.18s ease,
-        box-shadow 0.18s ease;
+        color 0.18s ease;
 }
 
 .chat-option-buttons button.hidden {
@@ -554,9 +524,8 @@
 #chatTogglePin.is-active,
 #chatTogglePin[aria-pressed='true'],
 #chatShowParticipantsListBtn[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--chat-accent) 18%, transparent);
-    color: var(--chat-accent) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chat-accent) 40%, transparent);
+    background: var(--surface-2);
+    color: var(--state-on) !important;
 }
 
 .chat-menu-tools .dropdown-toggle::after {
@@ -637,11 +606,10 @@
 .chat .chat-history .message-data img {
     border-radius: 50%;
     width: 36px;
-    box-shadow: 0 2px 6px rgba(0, 0, 0, 0.3);
 }
 
 .chat .chat-history .message-data-time {
-    color: rgba(255, 255, 255, 0.5);
+    color: rgba(255, 255, 255, 0.6);
     padding-left: 6px;
     font-size: 12px;
 }
@@ -674,13 +642,7 @@
     min-width: 80px;
     max-width: 100%;
     border-radius: 16px;
-    backdrop-filter: blur(8px);
-    transition: transform 0.15s ease;
     /* border: 1px solid lime;  */
-}
-
-.chat .chat-history .message:hover {
-    transform: translateY(-1px);
 }
 
 .chat .chat-history .message:after {
@@ -688,8 +650,8 @@
 }
 
 .chat .chat-history .my-message {
-    background: linear-gradient(135deg, #1e3a5f, #1a2d47);
-    border: 1px solid rgba(59, 130, 246, 0.15);
+    background: color-mix(in srgb, var(--room-switch-accent) 22%, var(--select-bg));
+    border: 1px solid transparent;
     border-bottom-right-radius: 4px;
 }
 
@@ -699,7 +661,7 @@
 
 .chat .chat-history .other-message {
     background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.06);
+    border: 1px solid transparent;
     text-align: left;
     border-bottom-left-radius: 4px;
 }
@@ -766,18 +728,15 @@
     padding: 0 12px;
     border-radius: 16px;
     overflow: hidden;
-    background: color-mix(in srgb, var(--select-bg) 80%, transparent);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    background: var(--chat-control-surface);
+    border: 1px solid transparent;
     transition:
         border-color 0.2s ease,
-        box-shadow 0.2s ease,
         background 0.2s ease;
 }
 
 .chat-input-container:focus-within {
     border-color: color-mix(in srgb, var(--dd-color) 40%, transparent);
-    box-shadow: 0 0 0 3px color-mix(in srgb, var(--dd-color) 10%, transparent);
-    background: color-mix(in srgb, var(--select-bg) 95%, transparent);
 }
 
 /* Textarea */
@@ -816,11 +775,9 @@
     align-items: center;
     justify-content: center;
     font-size: 15px;
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--dd-color) 30%, transparent);
     transition:
         background 0.2s ease,
         color 0.2s ease,
-        box-shadow 0.2s ease,
         filter 0.2s ease,
         opacity 0.2s ease,
         transform 0.15s ease;
@@ -855,9 +812,7 @@
 /* Muted until there is something to send */
 .chat-input-wrapper:has(.chat-input-textarea:placeholder-shown) .chat-send-btn {
     background: var(--chat-control-surface);
-    border: 1px solid rgba(255, 255, 255, 0.07);
     color: rgba(255, 255, 255, 0.55);
-    box-shadow: none;
     filter: none;
     pointer-events: none;
 }
@@ -896,10 +851,6 @@
     align-items: center;
     gap: 2px;
     min-height: 36px;
-    padding: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
-    border-radius: 8px;
-    background: var(--chat-control-surface);
     flex: 0 0 auto;
 }
 
@@ -972,9 +923,8 @@
 
 .chat-toolbar-btn.is-active,
 .chat-toolbar-btn[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--chat-accent) 18%, transparent);
-    color: var(--chat-accent) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--chat-accent) 40%, transparent);
+    background: var(--surface-2);
+    color: var(--state-on) !important;
 }
 
 .chat-clear-text-btn:hover {
@@ -1003,11 +953,11 @@
     position: absolute;
     left: 5px;
     bottom: 132px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: var(--border);
     border-radius: 10px;
-    --rgb-background: var(--body-bg);
-    --color-border-over: var(--body-bg);
+    --rgb-background: var(--menu-bg);
+    --color-border-over: var(--menu-bg);
     --font-family: 'Montserrat';
 }
 
@@ -1024,7 +974,7 @@
     box-sizing: border-box;
     flex-direction: column;
     gap: 6px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: var(--border);
     border-radius: 10px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -1144,7 +1094,7 @@
     box-sizing: border-box;
     flex-direction: column;
     gap: 6px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     border: var(--border);
     border-radius: 10px;
     box-shadow: 0 8px 24px rgba(0, 0, 0, 0.35);
@@ -1256,7 +1206,7 @@
 /* Chat search and input message */
 textarea,
 input[type='text'] {
-    background: var(--msger-bg) !important;
+    background: var(--select-bg) !important;
     color: #fff !important;
     transition: height 0.5s !important;
 }
@@ -1281,18 +1231,13 @@ input[type='text'] {
     margin-top: 0;
     padding: 4px;
     border-radius: 10px;
-    background: color-mix(in srgb, var(--body-bg) 82%, transparent);
-    border: var(--border);
-    box-shadow: 0 8px 18px rgba(0, 0, 0, 0.12);
-    transition:
-        border-color 0.2s ease,
-        box-shadow 0.2s ease,
-        transform 0.2s ease,
-        background 0.2s ease;
+    background: var(--chat-control-surface);
+    border: 1px solid transparent;
+    transition: border-color 0.2s ease;
 }
 
-.people-list .input-group:hover {
-    box-shadow: 0 10px 24px rgba(0, 0, 0, 0.14);
+.people-list .input-group:focus-within {
+    border-color: color-mix(in srgb, var(--dd-color) 40%, transparent);
 }
 
 .people-list .input-group-text {
@@ -1303,9 +1248,8 @@ input[type='text'] {
     height: 44px;
     margin-right: 2px;
     border: 0;
-    border-right: 1px solid color-mix(in srgb, #ffffff 8%, transparent);
     border-radius: 16px 0 0 16px;
-    background: color-mix(in srgb, #ffffff 6%, var(--body-bg) 94%);
+    background: transparent;
     color: #ffffff;
     font-size: 20px;
 }
@@ -1475,10 +1419,8 @@ input[type='text'] {
     align-items: center;
     gap: 4px;
     background: rgba(255, 255, 255, 0.06);
-    border: 1px solid rgba(255, 255, 255, 0.06);
     border-radius: 16px;
     padding: 12px 18px;
-    backdrop-filter: blur(8px);
 }
 
 .ai-typing-indicator .typing-dots span {
@@ -1587,10 +1529,9 @@ input[type='text'] {
     gap: 4px;
     margin-top: 6px;
     padding: 6px 8px;
-    background: rgba(0, 0, 0, 0.35);
+    background: var(--menu-bg);
     border: 1px solid rgba(255, 255, 255, 0.1);
     border-radius: 12px;
-    backdrop-filter: blur(8px);
 }
 
 .reaction-emoji-btn {

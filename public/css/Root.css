@@ -7,7 +7,7 @@
     --msger-width: 800px;
     --msger-height: 700px;
     --msger-bubble-width: 85%;
-    --msger-bg: linear-gradient(135deg, #0e0e14, #1e1e28);
+    --msger-bg: var(--surface-bg);
     --wb-width: 1920px;
     --wb-height: 1080px;
     --wb-bg: linear-gradient(135deg, #0e0e14, #1e1e28);
@@ -19,7 +19,7 @@
     --private-msg-bg: #6b1226;
     --box-shadow: 0px 8px 16px 0px rgb(0 0 0);
     --btns-hover-scale: scale(1.1);
-    --settings-bg: linear-gradient(135deg, #0e0e14, #1e1e28);
+    --settings-bg: var(--surface-bg);
     --tab-btn-active: #1e1e28;
     --btns-bg-color: rgba(10, 10, 16, 0.8);
 
