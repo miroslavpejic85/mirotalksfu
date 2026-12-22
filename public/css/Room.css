@@ -2715,6 +2715,14 @@ img.vb-video-thumb {
     cursor: move;
 }
 
+#mySettingsTitle {
+    margin: 0;
+    margin-inline: 8px auto;
+    color: var(--fg-1);
+    font-size: 1.1rem;
+    font-weight: 600;
+}
+
 #mySettingsNavToggleBtn {
     display: none;
 }
@@ -5562,6 +5570,9 @@ img.vb-video-thumb {
     }
     #mySettingsHeader {
         justify-content: flex-end;
+    }
+    #mySettingsTitle {
+        margin-inline-start: 52px; /* clears the navigation toggle */
     }
     #mySettingsNavToggleBtn {
         display: inline-flex;
