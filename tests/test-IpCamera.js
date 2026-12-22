@@ -419,7 +419,12 @@ describe('test-IpCamera', function () {
             assert.equal(peer.peer_name, 'Front door');
             assert.equal(peer.peer_info.peer_ipcam, true);
             assert.equal(peer.peer_info.peer_audio, false);
-            assert.ok(!JSON.stringify(peer.peer_info).includes('8654'), 'participants never get the URL');
+            // Parts of the URL that the random ids in peer_info can't contain
+            assert.doesNotMatch(
+                JSON.stringify(peer.peer_info),
+                /rtsp:\/\/|127\.0\.0\.1|:8654|cam3|secret/,
+                'participants never get the URL'
+            );
 
             const announce = emitted.find((e) => e.action === 'newProducers');
             assert.equal(announce.id, 'socket-1');
