@@ -8,6 +8,7 @@ const path = require('path');
 const { JSDOM } = require('jsdom');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'RoomClient.js'), 'utf8');
+const room = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'Room.js'), 'utf8');
 
 function extractMethod(signature) {
     const start = source.indexOf(`    ${signature} {`);
@@ -135,5 +136,25 @@ describe('chat message actions', () => {
             assert.match(rc.formatMsg(url), /^<a href=/);
         }
         assert.match(rc.formatMsg(GIF_URL), /^<img src=/);
+    });
+
+    it('replaces emoji shortcuts but keeps plain text like "Agenda:Demo"', () => {
+        const source = [
+            room.match(/^const chatInputEmoji = \{[\s\S]*?^\};/m)[0],
+            room.match(/^function replaceEmojiShortcuts[\s\S]*?^\}/m)[0],
+        ].join('\n');
+        const replace = new Function(source + '; return replaceEmojiShortcuts;')();
+        for (const text of [
+            'Agenda:Demo',
+            'Agenda:demo',
+            'price:$5',
+            'issue:#12',
+            'FOXDIE',
+            '10:30',
+            'mailto:me@a.com',
+        ]) {
+            assert.equal(replace(text), text);
+        }
+        assert.equal(replace(':D hello:) XD i<3u'), '😀 hello😃 😆 i❤️u');
     });
 });

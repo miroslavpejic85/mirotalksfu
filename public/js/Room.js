@@ -6058,6 +6058,70 @@ function setKeyboardShortcuts(enabled) {
 // HTML INPUTS
 // ####################################################
 
+const chatInputEmoji = {
+    '<3': '❤️',
+    '</3': '💔',
+    ':D': '😀',
+    ':)': '😃',
+    ';)': '😉',
+    ':(': '😒',
+    ':p': '😛',
+    ';p': '😜',
+    ":'(": '😢',
+    ':+1:': '👍',
+    ':*': '😘',
+    ':O': '😲',
+    ':|': '😐',
+    ':*(': '😭',
+    XD: '😆',
+    ':B': '😎',
+    ':P': '😜',
+    '<(': '👎',
+    '>:(': '😡',
+    ':S': '😟',
+    ':X': '🤐',
+    ';(': '😥',
+    ':T': '😖',
+    ':@': '😠',
+    ':$': '🤑',
+    ':&': '🤗',
+    ':#': '🤔',
+    ':!': '😵',
+    ':W': '😷',
+    ':%': '🤒',
+    ':*!': '🤩',
+    ':G': '😬',
+    ':R': '😋',
+    ':M': '🤮',
+    ':L': '🥴',
+    ':C': '🥺',
+    ':F': '🥳',
+    ':Z': '🤢',
+    ':^': '🤓',
+    ':K': '🤫',
+    ':D!': '🤯',
+    ':H': '🧐',
+    ':U': '🤥',
+    ':V': '🤪',
+    ':N': '🥶',
+    ':J': '🥴',
+};
+
+// Right after a word the shortcuts that can be plain text are kept, e.g. "Agenda:Demo" or "price:$5"
+function replaceEmojiShortcuts(text) {
+    const regexPattern = new RegExp(
+        Object.keys(chatInputEmoji)
+            .map((key) => key.replace(/([()[{*+.$^\\|?])/g, '\\$1'))
+            .join('|'),
+        'gim'
+    );
+    return text.replace(regexPattern, (match, offset) => {
+        const canBeText = /^[:;]?[a-z$#%&@]/i.test(match);
+        if (canBeText && /[\p{L}\p{N}]/u.test(text.charAt(offset - 1))) return match;
+        return chatInputEmoji[match] ?? match;
+    });
+}
+
 function handleInputs() {
     chatMessage.onkeydown = (e) => {
         if (e.key === 'Enter' && (isMobileDevice || !e.shiftKey)) {
@@ -6068,63 +6132,7 @@ function handleInputs() {
     chatMessage.oninput = function () {
         rc.emitChatTyping();
         if (isChatPasteTxt) return;
-        const chatInputEmoji = {
-            '<3': '❤️',
-            '</3': '💔',
-            ':D': '😀',
-            ':)': '😃',
-            ';)': '😉',
-            ':(': '😒',
-            ':p': '😛',
-            ';p': '😜',
-            ":'(": '😢',
-            ':+1:': '👍',
-            ':*': '😘',
-            ':O': '😲',
-            ':|': '😐',
-            ':*(': '😭',
-            XD: '😆',
-            ':B': '😎',
-            ':P': '😜',
-            '<(': '👎',
-            '>:(': '😡',
-            ':S': '😟',
-            ':X': '🤐',
-            ';(': '😥',
-            ':T': '😖',
-            ':@': '😠',
-            ':$': '🤑',
-            ':&': '🤗',
-            ':#': '🤔',
-            ':!': '😵',
-            ':W': '😷',
-            ':%': '🤒',
-            ':*!': '🤩',
-            ':G': '😬',
-            ':R': '😋',
-            ':M': '🤮',
-            ':L': '🥴',
-            ':C': '🥺',
-            ':F': '🥳',
-            ':Z': '🤢',
-            ':^': '🤓',
-            ':K': '🤫',
-            ':D!': '🤯',
-            ':H': '🧐',
-            ':U': '🤥',
-            ':V': '🤪',
-            ':N': '🥶',
-            ':J': '🥴',
-        };
-        // Create a regular expression pattern for all keys in chatInputEmoji
-        const regexPattern = new RegExp(
-            Object.keys(chatInputEmoji)
-                .map((key) => key.replace(/([()[{*+.$^\\|?])/g, '\\$1'))
-                .join('|'),
-            'gim'
-        );
-        // Replace matching patterns with corresponding emojis
-        this.value = this.value.replace(regexPattern, (match) => chatInputEmoji[match] ?? match);
+        this.value = replaceEmojiShortcuts(this.value);
         rc.checkLineBreaks();
         updateChatCharCount();
     };
