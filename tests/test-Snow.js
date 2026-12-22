@@ -68,4 +68,23 @@ describe('Snow', () => {
             assert.equal(flakes(dom), 30);
         });
     }
+
+    it('fades out and is removed within 20 seconds', async () => {
+        dom = setup();
+        const timers = [];
+        dom.window.setTimeout = (fn, ms) => timers.push({ fn, ms });
+        dom.window.eval(snowScript);
+        await loaded(dom);
+        const container = dom.window.document.getElementById('snow-container');
+
+        const stop = timers.shift();
+        stop.fn();
+        assert.equal(container.style.opacity, '0');
+        assert.equal(flakes(dom), 30);
+
+        const remove = timers.shift();
+        remove.fn();
+        assert.equal(container.isConnected, false);
+        assert.ok(stop.ms + remove.ms <= 20000);
+    });
 });
