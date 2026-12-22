@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.31
+ * @version 3.0.35
  *
  */
 
@@ -472,7 +472,8 @@ class RoomClient {
         this.pollActiveTab = 'polls'; // 'polls' | 'quiz'
         this.isEditorOpen = false;
         this.isEditorLocked = false;
-        this.isEditorPinned = false;
+        this.isEditorPinned = false; // pinned into the video layout; editorHome restores it
+        this.editorHome = null;
         this.isEditorPrivate = false;
         this.collabEditorDelta = null;
         this._privatePersistTimer = null;
@@ -504,6 +505,7 @@ class RoomClient {
             count: 0,
         };
         this.pinnedVideoPlayerId = null;
+        this.parkedStagePanel = null; // whiteboard or editor hidden while the other one is on the stage
         this.camVideo = false;
         this.videoQualitySelectedIndex = 0;
 
@@ -7872,8 +7874,60 @@ class RoomClient {
         if (position !== 'speaker-1:1' && position !== 'livestream') resizeVideoMedia();
     }
 
+    // ####################################################
+    // STAGE PANELS (WHITEBOARD, EDITOR)
+    // ####################################################
+
+    // They pin like a video tile (pinnedVideoPlayerId is the panel id, button '<id>__pin'), so the room's pin
+    // logic (switching pins, view modes, follow-me unpin) moves them in and out of the layout like any pinned video
+    pinStagePanel(panel, restoreHome) {
+        // Pinning ends focus mode: the pinned panel and the strip must be visible
+        if (!this.isApplyingFocusMode) this.clearVideoFocusMode(false);
+        // Switch pin: what is currently pinned leaves the stage
+        if (this.isVideoPinned && this.pinnedVideoPlayerId) {
+            if (typeof this.restorePinnedVideoToGrid === 'function') this.restorePinnedVideoToGrid();
+            this.isVideoPinned = false;
+        }
+        this.parkOtherStagePanel(panel);
+        this.isVideoPinned = true;
+        this.toggleVideoPin(pinVideoPosition.value);
+        this.videoPinMediaContainer.appendChild(panel);
+        this.videoPinMediaContainer.style.display = 'block';
+        this.pinnedVideoPlayerId = panel.id;
+        this.restorePinnedVideoToGrid = restoreHome;
+    }
+
+    unpinStagePanel() {
+        this.removeVideoPinMediaContainer();
+        if (!this.isApplyingParticipantViewMode) {
+            clearTimeout(this.participantViewRestoreTimer);
+            this.participantViewRestoreTimer = null;
+            setParticipantViewMode('grid', true, false);
+        }
+        handleAspectRatio();
+    }
+
+    // Only one of them fits the stage: the other stays open but hidden, instead of floating over the pinned one
+    parkOtherStagePanel(panel) {
+        const other = panel === whiteboard ? editorRoom : whiteboard;
+        panel.classList.remove('stage-parked');
+        const isOtherOpen = other.classList.contains('show');
+        other.classList.toggle('stage-parked', isOtherOpen);
+        this.parkedStagePanel = isOtherOpen ? other : null;
+    }
+
+    // A closed panel gives the stage back to the one parked behind it
+    releaseStagePanel(panel) {
+        panel.classList.remove('stage-parked');
+        // Closed during focus mode: leaving focus must not open it again
+        if (this.focusRestoreView?.pinnedId === panel.id) this.focusRestoreView.pinnedId = null;
+        const parked = this.parkedStagePanel;
+        if (parked === panel) this.parkedStagePanel = null;
+        else if (parked) parked === whiteboard ? pinWhiteboard(true) : this.editorPin();
+    }
+
     getPinnedSidePanelWidth() {
-        if (this.isEditorPinned || this.isBreakoutPinned) return 30;
+        if (this.isBreakoutPinned) return 30;
         if (this.isChatPinned || (this.isPollPinned && !this.isPollMaximized) || this.transcription.isPin()) return 25;
         return 0;
     }
@@ -8200,9 +8254,6 @@ class RoomClient {
         }
         if (this.isPollPinned) {
             this.pollPin();
-        }
-        if (this.isEditorPinned) {
-            this.editorPin();
         }
         if (this.isBreakoutPinned) {
             this.breakoutPin();
@@ -8660,9 +8711,6 @@ class RoomClient {
         if (this.isPollPinned) {
             return userLog('info', 'Please unpin the poll that appears to be currently pinned', 'top-end');
         }
-        if (this.isEditorPinned) {
-            return userLog('info', 'Please unpin the editor that appears to be currently pinned', 'top-end');
-        }
         if (this.isBreakoutPinned) {
             return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
         }
@@ -8720,13 +8768,7 @@ class RoomClient {
     }
 
     isAnyPanelPinned() {
-        return (
-            this.isChatPinned ||
-            this.transcription.isPin() ||
-            this.isPollPinned ||
-            this.isEditorPinned ||
-            this.isBreakoutPinned
-        );
+        return this.isChatPinned || this.transcription.isPin() || this.isPollPinned || this.isBreakoutPinned;
     }
 
     clearAutoUnpinnedPanel(panel) {
@@ -8762,13 +8804,6 @@ class RoomClient {
                     this.pollMaximize();
                 },
                 pin: () => this.pollPin(),
-            },
-            editor: {
-                isOpen: () => this.isEditorOpen,
-                isPinned: () => this.isEditorPinned,
-                canPin: () => this.canBePinned(),
-                unpin: () => this.editorUnpin(),
-                pin: () => this.editorPin(),
             },
             breakout: {
                 isOpen: () => isBreakoutPanelOpen,
@@ -10900,9 +10935,6 @@ class RoomClient {
         if (this.isChatPinned) {
             return userLog('info', 'Please unpin the chat that appears to be currently pinned', 'top-end');
         }
-        if (this.isEditorPinned) {
-            return userLog('info', 'Please unpin the editor that appears to be currently pinned', 'top-end');
-        }
         if (this.isBreakoutPinned) {
             return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
         }
@@ -11011,9 +11043,6 @@ class RoomClient {
         }
         if (this.isPollPinned) {
             return userLog('info', 'Please unpin the poll that appears to be currently pinned', 'top-end');
-        }
-        if (this.isEditorPinned) {
-            return userLog('info', 'Please unpin the editor that appears to be currently pinned', 'top-end');
         }
         this.isBreakoutPinned ? this.breakoutUnpin() : this.breakoutPin();
         this.clearAutoUnpinnedPanel('breakout');
@@ -11649,19 +11678,27 @@ class RoomClient {
     // ####################################################
 
     toggleEditor() {
-        this.clearAutoUnpinnedPanel('editor');
-        editorRoom.classList.toggle('show');
-        if (!this.isEditorOpen) {
+        if (this.isEditorOpen) {
+            if (this.isEditorPinned) {
+                // Closing is not a layout choice: bring the selected participant view back instead of grid
+                this.isApplyingParticipantViewMode = true;
+                try {
+                    this.editorUnpin();
+                } finally {
+                    this.isApplyingParticipantViewMode = false;
+                }
+                this.scheduleParticipantViewRestore();
+            }
+        } else {
             this.editorCenter();
             this.sound('open');
         }
+        editorRoom.classList.toggle('show');
         this.isEditorOpen = !this.isEditorOpen;
 
-        if (this.isEditorPinned) this.editorUnpin();
-
-        if (!this.isMobileDevice && this.isEditorOpen && this.canBePinned()) {
-            this.toggleEditorPin();
-        }
+        if (!this.isEditorOpen) return this.releaseStagePanel(editorRoom);
+        // Desktop opens the editor pinned (videos stay visible beside it); phones keep the floating popup
+        if (!this.isMobileDevice) this.editorPin();
     }
 
     toggleLockUnlockEditor() {
@@ -11696,67 +11733,33 @@ class RoomClient {
     }
 
     toggleEditorPin() {
-        if (transcription.isPin()) {
-            return userLog('info', 'Please unpin the transcription that appears to be currently pinned', 'top-end');
-        }
-        if (this.isPollPinned) {
-            return userLog('info', 'Please unpin the poll that appears to be currently pinned', 'top-end');
-        }
-        if (this.isChatPinned) {
-            return userLog('info', 'Please unpin the chat that appears to be currently pinned', 'top-end');
-        }
-        if (this.isBreakoutPinned) {
-            return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
-        }
+        if (!this.isPinSoundMuted) this.sound('click');
         this.isEditorPinned ? this.editorUnpin() : this.editorPin();
-        this.clearAutoUnpinnedPanel('editor');
-        this.sound('click');
     }
 
     editorPin() {
-        animateVideoLayout();
-        if (!this.isVideoPinned) {
-            this.videoMediaContainer.style.top = 0;
-            this.videoMediaContainer.style.width = '70%';
-            this.videoMediaContainer.style.height = '100%';
-        }
-        this.editorPinned();
+        this.editorHome = { parent: editorRoom.parentNode, next: editorRoom.nextSibling };
+        this.pinStagePanel(editorRoom, () => this.restoreEditorHome());
         this.isEditorPinned = true;
-        this.refreshVideoPinLayout();
-        this.setEditorControlState(editorTogglePin, true);
-        resizeVideoMedia();
-        document.documentElement.style.setProperty('--editor-height', '80vh');
-        //if (!this.isMobileDevice) this.makeUnDraggable(editorRoom, editorHeader);
+        editorRoom.classList.add('editor-pinned');
+        this.setEditorControlState(this.getId('editorRoom__pin'), true);
+        handleAspectRatio();
     }
 
     editorUnpin() {
-        animateVideoLayout();
-        if (!this.isVideoPinned) {
-            this.videoMediaContainerUnpin();
-        }
-        editorRoom.style.maxWidth = '100%';
-        editorRoom.style.maxHeight = '100%';
-        this.pollCenter();
-        this.isEditorPinned = false;
-        this.refreshVideoPinLayout();
-        editorRoom.classList.remove('panel-slide-in');
-        this.setEditorControlState(editorTogglePin, false);
-        resizeVideoMedia();
-        document.documentElement.style.setProperty('--editor-height', '85vh');
-        //if (!this.isMobileDevice) this.makeDraggable(editorRoom, editorHeader);
+        this.restoreEditorHome();
+        this.unpinStagePanel();
     }
 
-    editorPinned() {
-        editorRoom.style.position = 'absolute';
-        editorRoom.style.top = 0;
-        editorRoom.style.right = 0;
-        editorRoom.style.left = null;
-        editorRoom.style.transform = null;
-        editorRoom.style.maxWidth = '30%';
-        editorRoom.style.maxHeight = '100%';
-        editorRoom.classList.remove('panel-slide-in');
-        void editorRoom.offsetWidth;
-        editorRoom.classList.add('panel-slide-in');
+    // Back to a floating popup, still open
+    restoreEditorHome() {
+        if (!this.isEditorPinned) return;
+        this.isEditorPinned = false;
+        editorRoom.classList.remove('editor-pinned');
+        this.editorHome.parent.insertBefore(editorRoom, this.editorHome.next);
+        this.editorHome = null;
+        this.setEditorControlState(this.getId('editorRoom__pin'), false);
+        this.editorCenter();
     }
 
     editorUpdate() {
@@ -15620,8 +15623,8 @@ class RoomClient {
     }
 
     handleDominantSpeakerPin(peerId) {
-        // A pinned whiteboard is the shared focus: speakers don't replace it
-        if (this.pinnedVideoPlayerId === 'whiteboard') return;
+        // A pinned whiteboard or editor is the shared focus: speakers don't replace it
+        if (['whiteboard', 'editorRoom'].includes(this.pinnedVideoPlayerId)) return;
         const mediaElement = this.getParticipantMediaElementByPeerId(peerId);
         const pinButton = mediaElement ? this.getId(`${mediaElement.id}__pin`) : null;
         if (!pinButton || this.pinnedVideoPlayerId === mediaElement.id) return;

@@ -367,9 +367,6 @@ class Transcription {
         if (rc.isChatPinned) {
             return userLog('info', 'Please unpin the chat that appears to be currently pinned', 'top-end');
         }
-        if (rc.isEditorPinned) {
-            return userLog('info', 'Please unpin the editor that appears to be currently pinned', 'top-end');
-        }
         if (rc.isBreakoutPinned) {
             return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
         }

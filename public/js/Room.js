@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.31
+ * @version 3.0.35
  *
  */
 
@@ -867,7 +867,7 @@ async function initClient() {
         setTippy('editorUnlockBtn', 'Toggle Lock editor', 'bottom');
         setTippy('editorCollabBtn', 'Switch to Private Note (your notes will NOT be shared)', 'bottom');
         setTippy('editorPrivateBtn', 'Switch back to Collaborative editor', 'bottom');
-        setTippy('editorTogglePin', 'Toggle pin', 'bottom');
+        setTippy('editorRoom__pin', 'Toggle pin', 'bottom');
         setTippy('editorUndoBtn', 'Undo', 'bottom');
         setTippy('editorRedoBtn', 'Redo', 'bottom');
         setTippy('editorCopyBtn', 'Copy', 'bottom');
@@ -3421,7 +3421,7 @@ function roomIsReady() {
         hide(chatMinButton);
         rc.pollMaximize();
         hide(pollTogglePin);
-        hide(editorTogglePin);
+        hide(editorRoom__pin);
         hide(breakoutTogglePin);
         hide(pollMaxButton);
         hide(pollMinButton);
@@ -3450,7 +3450,7 @@ function roomIsReady() {
         BUTTONS.chat.chatPinButton && !isMobileDevice && show(chatTogglePin);
         BUTTONS.chat.chatMaxButton && show(chatMaxButton);
         BUTTONS.poll.pollPinButton && show(pollTogglePin);
-        show(editorTogglePin);
+        show(editorRoom__pin);
         show(breakoutTogglePin);
         BUTTONS.poll.pollMaxButton && show(pollMaxButton);
         if (BUTTONS.settings.pushToTalk) {
@@ -4338,7 +4338,8 @@ function handleButtons() {
         filterBreakoutParticipants();
     });
     editorButton.onclick = () => {
-        rc.toggleEditor();
+        // Hidden behind the whiteboard: bring it back to the stage instead of closing it
+        rc.parkedStagePanel === editorRoom ? rc.toggleEditorPin() : rc.toggleEditor();
         if (isPresenter && !rc.editorIsLocked()) {
             rc.editorSendAction('open');
         }
@@ -4349,7 +4350,7 @@ function handleButtons() {
             rc.editorSendAction('close');
         }
     };
-    editorTogglePin.onclick = () => {
+    editorRoom__pin.onclick = () => {
         rc.toggleEditorPin();
     };
     editorLockBtn.onclick = () => {
@@ -4660,7 +4661,8 @@ function handleButtons() {
         rc.hideFileTransfer();
     };
     whiteboardButton.onclick = () => {
-        toggleWhiteboard();
+        // Hidden behind the editor: bring it back to the stage instead of closing it
+        rc.parkedStagePanel === whiteboard ? pinWhiteboard() : toggleWhiteboard();
     };
     documentPiPButton.onclick = () => {
         rc.toggleDocumentPIP();
@@ -8663,6 +8665,7 @@ function toggleWhiteboard() {
     if (wbIsOpen) setupWhiteboardCanvasSize();
     // Desktop opens the board pinned (videos stay visible beside it); phones keep the floating popup
     if (wbIsOpen && !isMobileDevice && !wbIsPinned) pinWhiteboard(true);
+    if (!wbIsOpen) rc.releaseStagePanel(whiteboard);
 }
 
 function whiteboardCenter() {
@@ -8765,8 +8768,6 @@ function wbGetPinnedHostSize() {
     };
 }
 
-// The board pins like a video tile (pinnedVideoPlayerId 'whiteboard', button 'whiteboard__pin'), so the room's
-// pin logic (switching pins, view modes, follow-me unpin) moves it in and out of the layout like any pinned video
 function setupWhiteboardPin() {
     getId('whiteboard__pin').onclick = () => (wbIsPinned ? unpinWhiteboard() : pinWhiteboard());
 
@@ -8781,20 +8782,8 @@ function setupWhiteboardPin() {
 function pinWhiteboard(silent = false) {
     if (!silent && !rc.isPinSoundMuted) rc.sound('click');
     if (!wbIsOpen) toggleWhiteboard();
-    // Pinning ends focus mode: the pinned board and the strip must be visible
-    if (!rc.isApplyingFocusMode) rc.clearVideoFocusMode(false);
-    // Switch pin: the currently pinned tile goes back to the grid
-    if (rc.isVideoPinned && rc.pinnedVideoPlayerId) {
-        if (typeof rc.restorePinnedVideoToGrid === 'function') rc.restorePinnedVideoToGrid();
-        rc.isVideoPinned = false;
-    }
     wbHome = { parent: whiteboard.parentNode, next: whiteboard.nextSibling };
-    rc.isVideoPinned = true;
-    rc.toggleVideoPin(pinVideoPosition.value);
-    rc.videoPinMediaContainer.appendChild(whiteboard);
-    rc.videoPinMediaContainer.style.display = 'block';
-    rc.pinnedVideoPlayerId = 'whiteboard';
-    rc.restorePinnedVideoToGrid = restoreWhiteboardHome;
+    rc.pinStagePanel(whiteboard, restoreWhiteboardHome);
     wbIsPinned = true;
     whiteboard.classList.add('whiteboard-pinned');
     setWhiteboardControlState(getId('whiteboard__pin'), true);
@@ -8805,13 +8794,7 @@ function pinWhiteboard(silent = false) {
 function unpinWhiteboard() {
     if (!rc.isPinSoundMuted) rc.sound('click');
     restoreWhiteboardHome();
-    rc.removeVideoPinMediaContainer();
-    if (!rc.isApplyingParticipantViewMode) {
-        clearTimeout(rc.participantViewRestoreTimer);
-        rc.participantViewRestoreTimer = null;
-        setParticipantViewMode('grid', true, false);
-    }
-    handleAspectRatio();
+    rc.unpinStagePanel();
 }
 
 // Back to a floating popup, still open
@@ -13198,7 +13181,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.31',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.0.35',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

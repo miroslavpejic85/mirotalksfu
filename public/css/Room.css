@@ -8717,6 +8717,11 @@ select.select-with-icon.select-icon-provider {
     display: block !important;
 }
 
+/* Open whiteboard or editor, hidden while the other one is pinned on the video stage */
+.show.stage-parked {
+    display: none !important;
+}
+
 .top-center {
     position: fixed;
     top: 10px;

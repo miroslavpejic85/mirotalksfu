@@ -1774,7 +1774,7 @@ input[type='range'] {
 }
 
 /*--------------------------------------------------------------
-# Smooth layout when a side panel (chat, transcription, polls, editor, breakout) is pinned/unpinned
+# Smooth layout when a side panel (chat, transcription, polls, breakout) is pinned/unpinned
 # (toggled by animateVideoLayout in VideoGrid.js)
 --------------------------------------------------------------*/
 

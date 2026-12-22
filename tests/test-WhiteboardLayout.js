@@ -195,6 +195,7 @@ describe('whiteboard layout', () => {
                     scheduleParticipantViewRestore() {
                         context.restores++;
                     },
+                    releaseStagePanel() {},
                 },
                 whiteboard: { classList: { toggle() {} } },
                 whiteboardCenter() {},
