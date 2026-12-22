@@ -6124,7 +6124,7 @@ function handleInputs() {
             'gim'
         );
         // Replace matching patterns with corresponding emojis
-        this.value = this.value.replace(regexPattern, (match) => chatInputEmoji[match]);
+        this.value = this.value.replace(regexPattern, (match) => chatInputEmoji[match] ?? match);
         rc.checkLineBreaks();
         updateChatCharCount();
     };

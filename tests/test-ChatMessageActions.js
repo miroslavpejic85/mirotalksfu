@@ -48,7 +48,7 @@ function setup() {
         var getId = (id) => document.getElementById(id);
         window.Client = class {
             ${[
-                "appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '')",
+                "appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '', createdAt = 0)",
                 'copyToClipboard(id)',
                 'getChatImageOnlyUrl(source)',
                 'speechElementText(elemId)',
@@ -106,5 +106,34 @@ describe('chat message actions', () => {
         rc.appendMessage('right', '', 'ChatGPT', 'me', 'Hi, how can I help?', 'ChatGPT', 'ChatGPT');
         assert.deepEqual(buttons(window, 0), ['copy', 'react', 'delete']);
         assert.deepEqual(buttons(window, 1), ['copy', 'speech', 'react', 'delete']);
+    });
+
+    it('turns only real addresses into links, not text like "Agenda: intro"', () => {
+        const { window } = setup();
+        const methods = [
+            'formatMsg(msg)',
+            'isValidHttpURL(input)',
+            'isImageURL(input)',
+            'getLink(input)',
+            'getImage(input)',
+        ];
+        window.eval(`var isChatMarkdownOn = false, isChatPasteTxt = false;
+            window.Formatter = class { ${methods.map(extractMethod).join('\n')} };`);
+        const rc = Object.assign(new window.Formatter(), { isHtml: () => false, getLineBreaks: () => 0 });
+        window.console.log = () => {};
+
+        for (const text of [
+            'Agenda: 1. intro',
+            'Agenda:demo',
+            'note:https://a.com',
+            'https://a.com/x see this',
+            'https:',
+        ]) {
+            assert.equal(rc.formatMsg(text), text);
+        }
+        for (const url of ['https://a.com/x', 'HTTP://localhost:3010/a?b=c', 'mailto:me@a.com', 'tel:+39123']) {
+            assert.match(rc.formatMsg(url), /^<a href=/);
+        }
+        assert.match(rc.formatMsg(GIF_URL), /^<img src=/);
     });
 });

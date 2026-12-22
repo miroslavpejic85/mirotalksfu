@@ -10,7 +10,7 @@ const { JSDOM } = require('jsdom');
 
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
 const clientSource = read('public', 'js', 'RoomClient.js');
-const storeSource = read('public', 'js', 'WaitingMessages.js');
+const storeSource = read('public', 'js', 'WaitingMessages.js') + read('public', 'js', 'ChatHistory.js');
 const serverSource = read('app', 'src', 'Server.js');
 const messageHandlerSource = serverSource.slice(
     serverSource.indexOf("        socket.on('message',"),
@@ -26,7 +26,7 @@ function extract(signature, end = '\n    }\n') {
 const METHODS = [
     'cleanMessage()',
     'async sendMessage()',
-    "appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '')",
+    "appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '', createdAt = 0)",
     'updateChatRecipientsCount(chatPeersCount)',
     'getChatMessageElement(msgId)',
     'getWaitingMessageId(message)',
@@ -38,8 +38,14 @@ const METHODS = [
     'removeChatMessageElement(msgEl)',
     'isOwnRelayedChatMessage(fromId, toId, msgId)',
     'applyChatMessageEdit(msgEl, peerMsg)',
-    'markChatMessageEdited(msgEl)',
-    "collectMessages(time, from, msg, toId = 'all', toName = 'all', msgId = '')",
+    'markChatMessageEdited(msgEl, date = new Date())',
+    'collectMessages(message)',
+    'setWaitingId(msgEl, waitingId)',
+    'getChatMessageEntry(msgEl)',
+    'saveChatHistory()',
+    'restoreChatHistory(sessionId)',
+    'restoreChatMessage(message)',
+    "applyReactionToElement(msgEl, emoji, peerName, action = 'add')",
 ].map((signature) => extract(signature));
 
 // A room running the real server 'message' handler
@@ -71,14 +77,16 @@ function createRoom() {
     return { room, members, connect };
 }
 
-function createClient({ room, members, connect }, id, name, storage = {}, lobby = false) {
+function createClient({ room, members, connect }, id, name, storage = {}, lobby = false, tab = {}) {
     const dom = new JSDOM(
         `<ul id="participantsList"><li class="active" data-to-id="all" data-to-name="all"></li></ul>
-         <textarea id="chatMessage"></textarea><ul id="chatPublicMessages"></ul>`,
+         <textarea id="chatMessage"></textarea><ul id="chatPublicMessages"></ul>
+         <ul id="chatPrivateMessages"></ul><ul id="chatGPTMessages"></ul>`,
         { runScripts: 'outside-only', url: 'https://localhost' }
     );
     const { window } = dom;
     Object.entries(storage).forEach(([key, value]) => window.localStorage.setItem(key, value));
+    Object.entries(tab).forEach(([key, value]) => window.sessionStorage.setItem(key, value));
     const notices = [];
     Object.assign(window, {
         CSS: { escape: (s) => s },
@@ -98,6 +106,9 @@ function createClient({ room, members, connect }, id, name, storage = {}, lobby 
         var getId = (id) => document.getElementById(id);
         var chatMessage = getId('chatMessage');
         var chatPublicMessages = getId('chatPublicMessages');
+        var chatPrivateMessages = getId('chatPrivateMessages');
+        var chatGPTMessages = getId('chatGPTMessages');
+        var renderRoomTemplate = () => '<span class="reaction-count">1</span>';
         window.WaitingMessages = WaitingMessages;
         window.Client = class { ${METHODS.join('\n')} ${extract('handleMessage = (data) =>', '\n    };\n')} };
     `);
@@ -124,6 +135,9 @@ function createClient({ room, members, connect }, id, name, storage = {}, lobby 
         sanitizeHtml: (s) => s,
         formatMsg: (s) => s,
         processMessage: (s) => s,
+        processAIMessage: (s) => s,
+        highlightCodeBlocks() {},
+        streamMessage: (el, s) => (el.innerHTML = `streaming ${s}`),
         isValidAvatarURL: () => false,
         getChatImageOnlyUrl: () => null,
         setMsgAvatar() {},
@@ -143,7 +157,7 @@ function createClient({ room, members, connect }, id, name, storage = {}, lobby 
                 data.msg_id
             );
             if (data.waiting_id) {
-                rc.getChatMessageElement(data.msg_id).setAttribute('data-waiting-id', data.waiting_id);
+                rc.setWaitingId(rc.getChatMessageElement(data.msg_id), data.waiting_id);
             }
         },
     });
@@ -158,6 +172,7 @@ function createClient({ room, members, connect }, id, name, storage = {}, lobby 
         texts: () => items().map((li) => li.querySelector('[id^="message-"]').textContent),
         badges: () => items().map((li) => li.querySelector('.msg-waiting-badge')?.textContent),
         storage: () => ({ ...window.localStorage }),
+        tab: () => ({ ...window.sessionStorage }),
         write: (text) => {
             window.document.getElementById('chatMessage').value = text;
             return rc.sendMessage();
@@ -262,5 +277,123 @@ describe('chat messages written while alone in the room', () => {
         await host.write('Private');
         assert.equal(host.window.document.getElementById('chatMessage').value, 'Private');
         assert.deepEqual(host.notices, ['No participants in the room']);
+    });
+});
+
+describe('chat after a page reload', () => {
+    const CALL = 'session-1';
+    let server;
+    let alice;
+
+    const reload = (client, id, sessionId = CALL, name = client.rc.peer_name) => {
+        server.members.delete(client.rc.peer_id);
+        const reloaded = createClient(server, id, name, client.storage(), false, client.tab());
+        reloaded.rc.restoreChatHistory(sessionId);
+        reloaded.rc.restoreWaitingMessages();
+        return reloaded;
+    };
+    const receive = (client, from, msg, msgId, to = 'all') =>
+        client.rc.appendMessage('right', '', from, `${from}-1`, msg, to, to, msgId);
+
+    beforeEach(() => {
+        server = createRoom();
+        alice = createClient(server, 'alice-1', 'Alice');
+        alice.rc.restoreChatHistory(CALL);
+    });
+
+    it('shows public, private and AI messages again, with their time, edits and reactions', () => {
+        receive(alice, 'Bob', 'Link', 'Bob-1_1');
+        receive(alice, 'Bob', 'Secret', 'Bob-1_2', 'alice-1');
+        alice.rc.appendMessage('right', '', 'ChatGPT', 'alice-1', 'Answer', 'ChatGPT', 'ChatGPT');
+        alice.rc.applyChatMessageEdit(alice.items()[0], 'New link');
+        alice.rc.applyReactionToElement(alice.items()[0], 'x', 'Carl');
+        const { ts } = alice.items()[0].querySelector('.msg-time').dataset;
+
+        const back = reload(alice, 'alice-2');
+        assert.deepEqual(back.texts(), ['New link']);
+        const [message] = back.items();
+        assert.equal(message.querySelector('.msg-time').dataset.ts, ts);
+        assert.ok(message.querySelector('.msg-edited-badge'));
+        assert.equal(message.querySelector('.reaction-badge').dataset.peers, '["Carl"]');
+        const text = (id) => back.window.document.querySelector(`#${id} [id^="message-"]`).textContent;
+        assert.equal(text('chatPrivateMessages'), 'Secret');
+        assert.equal(text('chatGPTMessages'), 'Answer');
+
+        // Bob can still edit or delete it: same ids as before the reload
+        assert.equal(message.dataset.msgId, 'Bob-1_1');
+        assert.equal(message.dataset.fromId, 'Bob-1');
+        assert.deepEqual(reload(back, 'alice-3').texts(), ['New link']);
+    });
+
+    it('is not shown in another call of the same room, nor to someone else using the tab', () => {
+        receive(alice, 'Bob', 'Hello', 'Bob-1_1');
+        assert.deepEqual(reload(alice, 'carl-1', CALL, 'Carl').texts(), []);
+        const nextCall = reload(alice, 'alice-2', 'session-2');
+        assert.deepEqual(nextCall.texts(), []);
+        assert.deepEqual(nextCall.tab(), {});
+    });
+
+    it('comes back when the call ended because I was alone while reloading or reconnecting', () => {
+        const gif = '<img src="https://example.com/a.gif" width="200px">';
+        const link = '<a href="https://example.com/" target="_blank">https://example.com/</a>';
+        const contents = (client) => client.items().map((li) => li.querySelector('[id^="message-"]').innerHTML);
+        receive(alice, 'Bob', gif, 'Bob-1_1');
+        receive(alice, 'Bob', link, 'Bob-1_2');
+
+        alice.rc.chatStore.keepForReconnection();
+        const reconnected = reload(alice, 'alice-2', 'session-2');
+        assert.deepEqual(contents(reconnected), [gif, link]);
+
+        const reloaded = createClient(server, 'alice-3', 'Alice', {}, false, reconnected.tab());
+        reloaded.window.performance.getEntriesByType = () => [{ type: 'reload' }];
+        reloaded.rc.restoreChatHistory('session-3');
+        assert.deepEqual(contents(reloaded), [gif, link]);
+
+        // Coming back later through the link is a new call
+        assert.deepEqual(reload(reloaded, 'alice-4', 'session-4').texts(), []);
+    });
+
+    it('does not bring back deleted messages, including AI ones without a message id', () => {
+        receive(alice, 'Bob', 'Hello', 'Bob-1_1');
+        alice.rc.appendMessage('right', '', 'ChatGPT', 'alice-1', 'Answer', 'ChatGPT', 'ChatGPT');
+        [...alice.window.document.querySelectorAll('li[id^="msg-"]')].forEach((el) =>
+            alice.rc.removeChatMessageElement(el)
+        );
+        assert.deepEqual(alice.tab(), {});
+    });
+
+    it('keeps my waiting messages in place and not twice, for me and for who already has them', async () => {
+        const host = createClient(server, 'host-1', 'Host');
+        host.rc.restoreChatHistory(CALL);
+        await host.write('Agenda');
+        await announceJoin(host, alice);
+        receive(host, 'Alice', 'Thanks', 'Alice-1_1');
+
+        const hostBack = reload(host, 'host-2');
+        assert.deepEqual(hostBack.texts(), ['Agenda', 'Thanks']);
+        assert.deepEqual(hostBack.badges(), ['Shared with everyone who joins', undefined]);
+        assert.ok(hostBack.items()[0].dataset.msgId.startsWith('host-2_'));
+
+        const aliceBack = reload(alice, 'alice-2');
+        await announceJoin(hostBack, aliceBack);
+        assert.deepEqual(aliceBack.texts(), ['Agenda']);
+        assert.equal(aliceBack.items()[0].dataset.fromId, 'host-2');
+    });
+
+    it('keeps only the newest messages, and fewer when the storage is full', () => {
+        for (let i = 0; i < 205; i++) receive(alice, 'Bob', `m${i}`, `Bob-1_${i}`);
+        const texts = reload(alice, 'alice-2').texts();
+        assert.equal(texts.length, 200);
+        assert.equal(texts.at(-1), 'm204');
+
+        const { setItem } = alice.window.Storage.prototype;
+        alice.window.Storage.prototype.setItem = function (key, value) {
+            if (value.length > 20000) throw new Error('QuotaExceededError');
+            setItem.call(this, key, value);
+        };
+        receive(alice, 'Bob', 'last', 'Bob-1_last');
+        const fewer = reload(alice, 'alice-3').texts();
+        assert.ok(fewer.length > 0 && fewer.length < 200);
+        assert.equal(fewer.at(-1), 'last');
     });
 });

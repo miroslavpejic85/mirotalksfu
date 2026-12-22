@@ -515,6 +515,7 @@ class RoomClient {
         this.chatGPTTimeout = 120000;
         this.deepSeekTimeout = 120000;
         this.chatMessages = [];
+        this.chatStore = null; // copy of chatMessages in this tab, restored after a page reload
         this.leftMsgAvatar = null;
         this.rightMsgAvatar = null;
 
@@ -1208,6 +1209,7 @@ class RoomClient {
         }
 
         this.refreshParticipantsCount();
+        this.restoreChatHistory(room.sessionId);
         this.restoreWaitingMessages();
 
         console.log('07.2 Participants Count ---->', participantsCount);
@@ -2779,6 +2781,7 @@ class RoomClient {
     refreshBrowser() {
         this.updatePeerInfoInLocalStorage({ ...this.peer_info, ...this.reconnectMediaState });
         const reconnectDirectJoinURL = this.getReconnectDirectJoinURL();
+        this.chatStore?.keepForReconnection();
         setTimeout(() => {
             runRoomExit(() => {
                 isExiting = true;
@@ -8508,6 +8511,10 @@ class RoomClient {
             this.chatCenter();
             this.sound('open');
             this.showPeerAboutAndMessages(this.chatPeerId, this.chatPeerName, this.chatPeerAvatar);
+            if (this.isChatScrollPending) {
+                this.isChatScrollPending = false;
+                requestAnimationFrame(() => (chatHistory.scrollTop = chatHistory.scrollHeight));
+            }
         }
         isParticipantsListOpen = !isParticipantsListOpen;
         this.isChatOpen = !this.isChatOpen;
@@ -9547,18 +9554,29 @@ class RoomClient {
     showWaitingMessage(message) {
         const msgId = this.getWaitingMessageId(message);
         this.setMsgAvatar('left', this.peer_name, this.peer_avatar);
-        this.appendMessage('left', this.leftMsgAvatar, this.peer_name, this.peer_id, message.msg, 'all', 'all', msgId);
+        const msgEl = this.appendMessage(
+            'left',
+            this.leftMsgAvatar,
+            this.peer_name,
+            this.peer_id,
+            message.msg,
+            'all',
+            'all',
+            msgId,
+            message.createdAt
+        );
         this.chatMessageRaw.set(msgId, message.raw ?? message.msg);
-
-        const msgEl = this.getChatMessageElement(msgId);
-        if (!msgEl) return;
-        msgEl.setAttribute('data-waiting-id', message.id);
-        const timeEl = msgEl.querySelector('.msg-time');
-        if (timeEl) {
-            timeEl.dataset.ts = message.createdAt;
-            timeEl.textContent = this.getTimeNow(new Date(message.createdAt));
-        }
+        this.setWaitingId(msgEl, message.id);
         this.updateWaitingMessageStatus(message);
+        return msgEl;
+    }
+
+    setWaitingId(msgEl, waitingId) {
+        if (!msgEl) return;
+        msgEl.setAttribute('data-waiting-id', waitingId);
+        const entry = this.getChatMessageEntry(msgEl);
+        if (entry) entry.waitingId = waitingId;
+        this.saveChatHistory();
     }
 
     updateWaitingMessageStatus(message) {
@@ -9578,7 +9596,10 @@ class RoomClient {
     }
 
     restoreWaitingMessages() {
-        this.waitingMessages.list().forEach((message) => this.showWaitingMessage(message));
+        this.waitingMessages
+            .list()
+            .filter((message) => !this.getChatMessageElement(this.getWaitingMessageId(message)))
+            .forEach((message) => this.showWaitingMessage(message));
         if (this.chatRecipientsCount) this.deliverWaitingMessages();
     }
 
@@ -9611,11 +9632,63 @@ class RoomClient {
         if (!msgEl) return this.showMessage(data);
 
         // Already received, the author reloaded the page: follow the new ids so edit/delete keep working
-        const entry = this.chatMessages.find((m) => m.msgId === msgEl.getAttribute('data-msg-id'));
-        if (entry) entry.msgId = data.msg_id;
+        const entry = this.getChatMessageEntry(msgEl);
+        if (entry) Object.assign(entry, { msgId: data.msg_id, fromId: data.peer_id });
         msgEl.setAttribute('data-msg-id', data.msg_id);
         msgEl.setAttribute('data-from-id', data.peer_id);
+        this.saveChatHistory();
         if (entry && entry.msg !== filterXSS(data.peer_msg)) this.applyChatMessageEdit(msgEl, data.peer_msg);
+    }
+
+    // ####################################################
+    // CHAT HISTORY AFTER A PAGE RELOAD
+    // ####################################################
+
+    getChatMessageEntry(msgEl) {
+        return this.chatMessages.find((m) => m.elementId === msgEl.id);
+    }
+
+    saveChatHistory() {
+        if (this.chatStore && !this.isRestoringChat) this.chatStore.save(this.chatMessages);
+    }
+
+    // My messages keep the previous peer id: they can no longer be edited or deleted for everyone
+    restoreChatHistory(sessionId) {
+        this.chatStore = new ChatHistory(this.room_id, filterXSS(this.peer_name), sessionId);
+        this.isRestoringChat = true;
+        try {
+            this.chatStore.load().forEach((message) => this.restoreChatMessage(message));
+        } catch (err) {
+            console.error('Failed to restore the chat', err);
+        }
+        this.isRestoringChat = false;
+        this.saveChatHistory();
+        this.isChatScrollPending = this.chatMessages.length > 0; // can't scroll while the chat is closed
+    }
+
+    restoreChatMessage(message) {
+        const { side, img, from, fromId, msg, toId, toName, msgId, ts, waitingId, edited, reactions } = message;
+
+        // My message still delivered to who joins: shown with its current id and text
+        const waitingMessage = side === 'left' && this.waitingMessages.get(waitingId);
+
+        let msgEl;
+        if (waitingMessage) {
+            msgEl = this.showWaitingMessage(waitingMessage);
+        } else {
+            this.setMsgAvatar(side, from);
+            const avatar = img || (side === 'left' ? this.leftMsgAvatar : this.rightMsgAvatar);
+            msgEl = this.appendMessage(side, avatar, from, fromId, msg, toId, toName, msgId, ts);
+            if (waitingId) this.setWaitingId(msgEl, waitingId);
+        }
+
+        if (edited) {
+            this.getChatMessageEntry(msgEl).edited = edited;
+            this.markChatMessageEdited(msgEl, new Date(edited));
+        }
+        Object.entries(reactions || {}).forEach(([emoji, peers]) =>
+            peers.forEach((peerName) => this.applyReactionToElement(msgEl, emoji, peerName))
+        );
     }
 
     sendMessageTo(to_peer_id, to_peer_name) {
@@ -9662,7 +9735,7 @@ class RoomClient {
             data.to_peer_name,
             data.msg_id
         );
-        if (data.waiting_id) this.getChatMessageElement(data.msg_id)?.setAttribute('data-waiting-id', data.waiting_id);
+        if (data.waiting_id) this.setWaitingId(this.getChatMessageElement(data.msg_id), data.waiting_id);
 
         if (!this.showChatOnMessage) {
             this.userLog('info', `💬 New message from: ${data.peer_name}`, 'top-end');
@@ -9745,7 +9818,8 @@ class RoomClient {
         avatar === 'left' ? (this.leftMsgAvatar = avatarImg) : (this.rightMsgAvatar = avatarImg);
     }
 
-    appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '') {
+    // createdAt: set only for messages shown again after a page reload
+    appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '', createdAt = 0) {
         const getSide = filterXSS(side);
         // img is always internally computed (isValidAvatarURL / genAvatarSvg / genGravatar) and is
         // set via setAttribute — no XSS risk. filterXSS must NOT be applied here because it encodes
@@ -9762,7 +9836,7 @@ class RoomClient {
         const getToId = filterXSS(toId);
         const getToName = filterXSS(toName);
         const getMsgId = filterXSS(msgId || '');
-        const now = new Date();
+        const now = createdAt ? new Date(createdAt) : new Date();
         const time = this.getTimeNow(now);
         const timeSpan = `<span class="msg-time" data-ts="${now.getTime()}">${time}</span>`;
 
@@ -9859,7 +9933,19 @@ class RoomClient {
             </li>
         `;
 
-        this.collectMessages(time, getFromName, getMsg, getToId, getToName, getMsgId);
+        this.collectMessages({
+            elementId: `msg-${chatMessagesId}`,
+            ts: now.getTime(),
+            time,
+            side: getSide,
+            img: getImg.startsWith('data:') ? '' : getImg, // generated from the name, no need to keep it
+            from: getFromName,
+            fromId: getFromId,
+            msg: getMsg,
+            toId: getToId,
+            toName: getToName,
+            msgId: getMsgId,
+        });
 
         console.log('Append message to:', { to_id: getToId, to_name: getToName });
 
@@ -9886,7 +9972,10 @@ class RoomClient {
 
         const message = getId(`message-${chatMessagesId}`);
         if (message) {
-            if (['ChatGPT', 'DeepSeek'].includes(getFromName)) {
+            if (['ChatGPT', 'DeepSeek'].includes(getFromName) && createdAt) {
+                message.innerHTML = this.processAIMessage(getMsg);
+                this.highlightCodeBlocks(message);
+            } else if (['ChatGPT', 'DeepSeek'].includes(getFromName)) {
                 // Stream the message for ChatGPT or DeepSeek
                 this.streamMessage(message, getMsg, 100);
             } else {
@@ -9909,6 +9998,8 @@ class RoomClient {
         chatMessagesId++;
         // Update empty chat notice after adding a message
         updateChatEmptyNotice();
+
+        return message?.closest('li');
     }
 
     toggleReactionPicker(msgListId) {
@@ -10010,6 +10101,15 @@ class RoomClient {
                 }
             }
         }
+        const entry = this.getChatMessageEntry(msgEl);
+        if (!entry) return;
+        entry.reactions = Object.fromEntries(
+            [...reactionsEl.querySelectorAll('.reaction-badge')].map((badge) => [
+                badge.getAttribute('data-emoji'),
+                JSON.parse(badge.getAttribute('data-peers') || '[]'),
+            ])
+        );
+        this.saveChatHistory();
     }
 
     handleChatReaction = (dataObject) => {
@@ -10285,10 +10385,9 @@ class RoomClient {
         const msgId = msgEl.getAttribute('data-msg-id') || '';
         this.waitingMessages.remove(msgEl.getAttribute('data-waiting-id'));
         msgEl.remove();
-        if (msgId) {
-            this.chatMessages = this.chatMessages.filter((m) => m.msgId !== msgId);
-            this.chatMessageRaw.delete(msgId);
-        }
+        this.chatMessages = this.chatMessages.filter((m) => m.elementId !== msgEl.id);
+        this.chatMessageRaw.delete(msgId);
+        this.saveChatHistory();
         updateChatEmptyNotice();
     }
 
@@ -10393,17 +10492,17 @@ class RoomClient {
         const speechBtn = msgEl.querySelector('button[id^="msg-speech-"]');
         if (speechBtn) speechBtn.style.display = this.getChatImageOnlyUrl(textEl) ? 'none' : '';
 
-        const msgId = msgEl.getAttribute('data-msg-id') || '';
-        const entry = msgId ? this.chatMessages.find((m) => m.msgId === msgId) : null;
+        const entry = this.getChatMessageEntry(msgEl);
         if (entry) {
             entry.msg = getMsg;
-            entry.edited = true;
+            entry.edited = Date.now();
+            this.saveChatHistory();
         }
 
         this.markChatMessageEdited(msgEl);
     }
 
-    markChatMessageEdited(msgEl) {
+    markChatMessageEdited(msgEl, date = new Date()) {
         const timeEl = msgEl.querySelector('.message-data-time');
         if (!timeEl) return;
         const label = window.i18n?.t('edited', 'labels') || 'edited';
@@ -10414,7 +10513,7 @@ class RoomClient {
             badge.textContent = label;
             timeEl.appendChild(badge);
         }
-        badge.title = `${label} ${this.getTimeNow()}`;
+        badge.title = `${label} ${this.getTimeNow(date)}`;
     }
 
     handleEditChatMessage = (data) => {
@@ -10468,7 +10567,7 @@ class RoomClient {
         const message = filterXSS(msg);
         if (message.trim().length == 0) return;
         if (this.isHtml(message)) return this.sanitizeHtml(message);
-        if (this.isValidHttpURL(message)) {
+        if (this.isValidHttpURL(message) || /^(mailto|tel):\S+$/i.test(message)) {
             if (this.isImageURL(message)) return this.getImage(message);
             //if (this.isVideoTypeSupported(message)) return this.getIframe(message);
             return this.getLink(message);
@@ -10506,7 +10605,9 @@ class RoomClient {
         return false;
     }
 
+    // new URL() alone also accepts plain text like "Agenda: intro" (any "word:" is a valid scheme)
     isValidHttpURL(input) {
+        if (!/^https?:\/\/\S+$/i.test(input)) return false;
         try {
             new URL(input);
             return true;
@@ -10613,15 +10714,9 @@ class RoomClient {
         }
     }
 
-    collectMessages(time, from, msg, toId = 'all', toName = 'all', msgId = '') {
-        this.chatMessages.push({
-            time: time,
-            from: from,
-            msg: msg,
-            toId: toId,
-            toName: toName,
-            msgId: msgId,
-        });
+    collectMessages(message) {
+        this.chatMessages.push(message);
+        this.saveChatHistory();
     }
 
     speechMessage(newMsg = true, from, msg) {
@@ -10719,6 +10814,7 @@ class RoomClient {
                 removeAllChildNodes(chatPublicMessages);
                 removeAllChildNodes(chatPrivateMessages);
                 this.chatMessages = [];
+                this.saveChatHistory();
                 this.chatMessageRaw.clear();
                 this.waitingMessages.clear();
                 this.chatGPTContext = [];
