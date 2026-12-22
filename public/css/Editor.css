@@ -1,6 +1,5 @@
 .editor-container {
-    --editor-accent: var(--room-switch-accent, #4678f9);
-    --editor-toolbar-surface: rgba(18, 18, 21, 0.88);
+    --editor-accent: var(--state-on);
     --editor-control-surface: rgba(255, 255, 255, 0.06);
     z-index: 5;
     position: absolute;
@@ -11,7 +10,7 @@
     height: var(--editor-container-height);
     border: var(--border);
     border-radius: 10px;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     box-shadow: var(--box-shadow);
     overflow-x: hidden;
     overflow-y: auto;
@@ -62,13 +61,9 @@
     padding: 5px 6px;
     margin-bottom: 6px;
     width: 100%;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    background: var(--editor-toolbar-surface);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
-    backdrop-filter: blur(14px);
     color: #ffffff;
     cursor: move;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .editor-header-title {
@@ -112,9 +107,7 @@
     gap: 2px;
     min-height: 36px;
     padding: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 8px;
-    background: var(--editor-control-surface);
 }
 
 .editor-header-btns button {
@@ -152,9 +145,8 @@
 
 .editor-header-btns button.is-active,
 .editor-header-btns button[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--editor-accent) 18%, transparent);
+    background: var(--surface-2);
     color: var(--editor-accent) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--editor-accent) 40%, transparent);
 }
 
 .editor-compact-menu {
@@ -279,15 +271,15 @@
     height: var(--editor-height) !important;
     color: white !important;
     border-radius: 0px 0px 10px 10px; /* Top-left, top-right, bottom-right, bottom-left */
-    border: var(--border) !important;
-    box-shadow: var(--box-shadow) !important;
+    border: 1px solid transparent !important;
+    background: var(--surface-1);
 }
 
 .ql-toolbar {
-    background: var(--editor-toolbar-surface, rgba(18, 18, 21, 0.88)) !important;
+    background: transparent !important;
     color: white !important;
     border-radius: 10px 10px 0px 0px; /* Top-left, top-right, bottom-right, bottom-left */
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border: 1px solid transparent !important;
     margin-top: 6px;
     padding: 8px !important;
 }
@@ -328,7 +320,7 @@
 }
 
 .editor-container .ql-snow.ql-toolbar button.ql-active {
-    background: color-mix(in srgb, var(--editor-accent) 18%, transparent) !important;
+    background: var(--surface-2) !important;
 }
 
 .editor-container .ql-snow.ql-toolbar button:hover .ql-stroke,
@@ -373,7 +365,6 @@
     border-radius: 4px !important;
     /* border: var(--border) !important; */
     background: var(--select-bg) !important;
-    box-shadow: var(--box-shadow) !important;
 }
 
 .ql-snow .ql-code-block {
@@ -404,7 +395,7 @@
     color: white;
     border: none !important;
     border-radius: 14px;
-    background: var(--body-bg);
+    background: var(--menu-bg);
     box-shadow: var(--box-shadow) !important;
 }
 

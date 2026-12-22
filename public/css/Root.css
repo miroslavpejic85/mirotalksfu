@@ -10,7 +10,7 @@
     --msger-bg: var(--surface-bg);
     --wb-width: 1920px;
     --wb-height: 1080px;
-    --wb-bg: linear-gradient(135deg, #0e0e14, #1e1e28);
+    --wb-bg: var(--surface-bg);
     --select-bg: #161622;
     --select-border-radius: 12px;
     --select-focus-color: rgba(102, 190, 255, 0.5);

@@ -1,6 +1,6 @@
 .pls-container {
-    --poll-accent: var(--room-switch-accent, #4678f9);
-    --poll-toolbar-surface: rgba(18, 18, 21, 0.88);
+    --poll-accent: var(--state-on);
+    --poll-toolbar-surface: var(--surface-1);
     --poll-control-surface: rgba(255, 255, 255, 0.06);
     z-index: 5;
     position: absolute;
@@ -14,7 +14,7 @@
     max-width: 600px;
     max-height: 700px;
     border-radius: 10px;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     border: 1px solid rgba(255, 255, 255, 0.08);
     box-shadow: var(--box-shadow);
     overflow: hidden;
@@ -60,16 +60,12 @@
     padding: 5px 6px;
     margin-bottom: 14px;
     width: 100%;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    background: var(--poll-toolbar-surface);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
-    backdrop-filter: blur(14px);
     box-sizing: border-box;
     color: #fff;
     text-align: left;
     cursor: move;
     flex: 0 0 auto;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .poll-header-title {
@@ -113,9 +109,7 @@
     gap: 2px;
     min-height: 36px;
     padding: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 8px;
-    background: var(--poll-control-surface);
 }
 
 .poll-tool-group:not(:has(> button:not(.hidden))) {
@@ -157,20 +151,16 @@
 
 .poll-header-btns button.is-active,
 .poll-header-btns button[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--poll-accent) 18%, transparent);
+    background: var(--surface-2);
     color: var(--poll-accent) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--poll-accent) 40%, transparent);
 }
 
 .poll-creation {
     flex: 0 0 auto;
     margin-bottom: 14px;
     padding: 14px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
     background: var(--poll-toolbar-surface);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-    backdrop-filter: blur(14px);
 }
 
 .form {
@@ -195,7 +185,7 @@
     width: 100%;
     height: 40px;
     padding: 0 12px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid transparent;
     border-radius: 7px;
     background: var(--poll-control-surface);
     box-sizing: border-box;
@@ -214,7 +204,6 @@
 .form input:focus {
     border-color: var(--poll-accent);
     background: rgba(255, 255, 255, 0.09);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--poll-accent) 22%, transparent);
 }
 
 .poll-options-heading {
@@ -238,9 +227,7 @@
     align-items: center;
     gap: 2px;
     padding: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 8px;
-    background: var(--poll-control-surface);
 }
 
 .poll-option-actions button,
@@ -317,9 +304,8 @@
     padding: 0 16px;
     border: none;
     border-radius: 8px;
-    background: var(--poll-accent);
-    box-shadow: 0 4px 12px color-mix(in srgb, var(--poll-accent) 30%, transparent);
-    color: var(--room-switch-ink, #fff);
+    background: var(--swal-confirm-bg, #315bd6);
+    color: var(--swal-confirm-ink, #fff);
     font-size: 0.78rem;
     font-weight: 600;
     cursor: pointer;
@@ -330,8 +316,9 @@
 }
 
 .poll-primary-btn:hover {
-    background: color-mix(in srgb, var(--poll-accent) 84%, white);
-    color: var(--room-switch-ink, #fff);
+    background: var(--swal-confirm-bg, #315bd6);
+    color: var(--swal-confirm-ink, #fff);
+    filter: brightness(1.1);
 }
 
 .poll-primary-btn:active {
@@ -355,11 +342,8 @@
     flex-direction: column;
     padding: 14px;
     margin-bottom: 10px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 10px;
     background: var(--poll-toolbar-surface);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18);
-    backdrop-filter: blur(14px);
 }
 
 .poll-question {
@@ -381,7 +365,7 @@
     display: flex;
     align-items: center;
     min-height: 40px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
+    border: 1px solid transparent;
     border-radius: 7px;
     background: var(--poll-control-surface);
     transition:
@@ -397,12 +381,10 @@
 .poll-option-row:has(input:checked) {
     border-color: color-mix(in srgb, var(--poll-accent) 52%, transparent);
     background: color-mix(in srgb, var(--poll-accent) 14%, transparent);
-    box-shadow: inset 3px 0 0 var(--poll-accent);
 }
 
 .poll-option-row:focus-within {
     border-color: var(--poll-accent);
-    box-shadow: 0 0 0 2px color-mix(in srgb, var(--poll-accent) 20%, transparent);
 }
 
 .poll-option-row input[type='radio'] {

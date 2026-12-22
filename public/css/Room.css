@@ -9730,8 +9730,8 @@ button:hover {
 --------------------------------------------------------------*/
 
 #whiteboard {
-    --wb-accent: var(--room-switch-accent, #4678f9);
-    --wb-toolbar-surface: rgba(18, 18, 21, 0.88);
+    --wb-accent: var(--state-on);
+    --wb-toolbar-surface: var(--menu-bg);
     --wb-control-surface: rgba(255, 255, 255, 0.06);
     z-index: 4;
     position: absolute;
@@ -9759,11 +9759,8 @@ button:hover {
     gap: 10px;
     min-height: 48px;
     padding: 5px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
     background: var(--wb-toolbar-surface);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
-    backdrop-filter: blur(14px);
     color: #ffffff;
     cursor: move;
 }
@@ -9846,11 +9843,8 @@ button:hover {
     align-items: center;
     gap: 2px;
     padding: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
     border-radius: 8px;
     background: var(--wb-toolbar-surface);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
-    backdrop-filter: blur(14px);
 }
 
 .whiteboard-zoom-controls button {
@@ -9943,9 +9937,7 @@ button:hover {
     gap: 2px;
     min-height: 36px;
     padding: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 8px;
-    background: var(--wb-control-surface);
 }
 
 .whiteboard-header-title button,
@@ -9983,9 +9975,8 @@ button:hover {
 
 .whiteboard-header-options button.is-active,
 .whiteboard-header-options button[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--wb-accent) 18%, transparent);
+    background: var(--surface-2);
     color: var(--wb-accent) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--wb-accent) 40%, transparent);
 }
 
 .whiteboard-color-control {
@@ -10055,7 +10046,7 @@ button:hover {
     line-height: 1.3;
 }
 .whiteboard-header-options .dropdown-menu button:hover {
-    background: var(--body-bg);
+    background: var(--surface-2);
 }
 
 .whiteboard-menu-switch {
@@ -10202,9 +10193,7 @@ button:hover {
 }
 
 .whiteboardColorPicker:hover {
-    box-shadow: 0 0 0 2px rgba(102, 190, 255, 0.18);
-    border: 2px solid #66beff;
-    transform: scale(1.12);
+    border: 2px solid var(--state-on);
 }
 .whiteboardColorPicker::-webkit-color-swatch {
     border: none;
@@ -10323,10 +10312,9 @@ button:hover {
 .wb-shortcuts-container {
     text-align: left;
     font-family: var(--font-sans);
-    background: var(--body-bg);
+    background: transparent;
     padding: 0.5rem 0.7rem;
     border-radius: 14px;
-    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.18);
     max-width: 340px;
     margin: 0 auto;
     font-size: 0.85em;
@@ -10356,7 +10344,7 @@ button:hover {
 }
 
 .wb-shortcuts-code {
-    background: var(--body-bg);
+    background: var(--surface-2);
     padding: 0.5rem 0.5rem;
     border-radius: 10px;
     white-space: pre;
@@ -10365,26 +10353,24 @@ button:hover {
     font-size: 0.8rem;
     line-height: 1.4;
     color: var(--text-color);
-    box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.13);
     filter: brightness(0.92);
 }
 
 .wb-shortcuts-text {
-    color: #66beff;
+    color: var(--state-on);
     font-weight: 600;
     font-size: 0.9rem;
     letter-spacing: 0.02em;
-    background: linear-gradient(135deg, rgba(102, 190, 255, 0.11), rgba(102, 190, 255, 0.06));
+    background: transparent;
     padding: 4px 10px;
     border-radius: 10px;
     display: inline-block;
-    box-shadow: 0 1px 4px rgba(102, 190, 255, 0.07);
 }
 
 .wb-shortcuts-list {
     list-style: none;
     padding-left: 0;
-    background: var(--body-bg);
+    background: transparent;
     border-radius: 10px;
     padding: 0.3rem 0.2rem;
     filter: brightness(0.97);
@@ -10402,20 +10388,17 @@ button:hover {
 }
 
 .wb-shortcuts-list li:hover {
-    background: rgba(0, 0, 0, 0.04);
-    border-left: 2px solid var(--border-color, #e0e0e0);
+    background: var(--surface-2);
 }
 
 /* Sticky Note Dialog Styles */
 .sticky-note-form {
     display: flex;
-    background: var(--body-bg);
+    background: transparent;
     flex-direction: column;
     gap: 1.2rem;
     padding: 1.2rem;
     border-radius: 16px;
-    box-shadow: 0 4px 16px rgba(0, 0, 0, 0.12);
-    border: 1px solid rgba(255, 215, 0, 0.18);
     max-width: 100%;
     box-sizing: border-box;
 }
@@ -10438,7 +10421,6 @@ button:hover {
     font-family: var(--font-sans);
     resize: vertical;
     transition: all 0.3s ease;
-    box-shadow: 0 2px 8px rgba(255, 215, 0, 0.08);
     box-sizing: border-box;
 }
 
@@ -11492,8 +11474,8 @@ hr {
     padding: 6px 14px;
     border: none;
     border-radius: 20px;
-    background: linear-gradient(135deg, #4caf50, #2e7d32);
-    color: #fff;
+    background: var(--swal-confirm-bg, #315bd6);
+    color: var(--swal-confirm-ink, #fff);
     font-size: 12px;
     font-weight: 600;
     font-family: 'Montserrat', sans-serif;
@@ -11503,8 +11485,7 @@ hr {
 }
 
 .breakout-toolbar-btn:hover {
-    transform: scale(1.05);
-    box-shadow: 0 2px 12px rgba(76, 175, 80, 0.4);
+    filter: brightness(1.1);
 }
 
 .breakout-toolbar-btn i {
@@ -11518,7 +11499,7 @@ hr {
     padding: 6px 14px;
     border: none;
     border-radius: 20px;
-    background: linear-gradient(135deg, #ff9800, #e65100);
+    background: #b45309;
     color: #fff;
     font-size: 12px;
     font-weight: 600;
@@ -11529,8 +11510,7 @@ hr {
 }
 
 .breakout-toolbar-help-btn:hover {
-    transform: scale(1.05);
-    box-shadow: 0 2px 12px rgba(255, 152, 0, 0.4);
+    filter: brightness(1.1);
 }
 
 .breakout-toolbar-help-btn i {
@@ -11540,9 +11520,8 @@ hr {
 /* Breakout Room Dialog */
 
 .breakout-panel {
-    --breakout-accent: var(--room-switch-accent, #4678f9);
-    --breakout-danger: #ff6b6b;
-    --breakout-toolbar-surface: rgba(18, 18, 21, 0.88);
+    --breakout-accent: var(--state-on);
+    --breakout-danger: var(--danger-text);
     --breakout-control-surface: rgba(255, 255, 255, 0.045);
     position: fixed;
     display: flex;
@@ -11557,8 +11536,6 @@ hr {
     border-radius: 18px;
     background: var(--settings-bg);
     border: var(--border);
-    backdrop-filter: blur(16px);
-    -webkit-backdrop-filter: blur(16px);
     box-shadow: var(--box-shadow);
     font-family: 'Montserrat', sans-serif;
     overflow: hidden;
@@ -11574,14 +11551,10 @@ hr {
     min-height: 48px;
     margin: 8px 8px 0;
     padding: 5px 6px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
-    border-radius: 8px;
-    background: var(--breakout-toolbar-surface);
-    box-shadow: 0 6px 20px rgba(0, 0, 0, 0.24);
-    backdrop-filter: blur(14px);
     box-sizing: border-box;
     cursor: grab;
     user-select: none;
+    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 .breakout-panel-header:active {
@@ -11632,9 +11605,7 @@ hr {
     gap: 2px;
     min-height: 36px;
     padding: 2px;
-    border: 1px solid rgba(255, 255, 255, 0.07);
     border-radius: 8px;
-    background: var(--breakout-control-surface);
 }
 
 .breakout-tool-group > button {
@@ -11672,9 +11643,8 @@ hr {
 
 #breakoutTogglePin.is-active,
 #breakoutTogglePin[aria-pressed='true'] {
-    background: color-mix(in srgb, var(--breakout-accent) 18%, transparent);
+    background: var(--surface-2);
     color: var(--breakout-accent) !important;
-    box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--breakout-accent) 40%, transparent);
 }
 
 .breakout-panel-body {
@@ -11708,7 +11678,6 @@ hr {
     min-height: 64px;
     padding: 14px 16px;
     background: rgba(255, 255, 255, 0.06);
-    box-shadow: 0 8px 24px rgba(0, 0, 0, 0.18);
 }
 
 /* Create Room Section */
@@ -11730,9 +11699,9 @@ hr {
     gap: 6px;
     min-height: 38px;
     padding: 8px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid transparent;
     border-radius: 8px;
-    background: var(--breakout-control-surface);
+    background: var(--surface-2);
     color: #fff;
     font-size: 12px;
     font-weight: 600;
@@ -11747,9 +11716,7 @@ hr {
 }
 
 .breakout-action-btn:hover {
-    background: color-mix(in srgb, var(--breakout-accent) 12%, transparent);
-    border-color: color-mix(in srgb, var(--breakout-accent) 55%, transparent);
-    color: var(--breakout-accent);
+    background: var(--surface-3);
 }
 
 /* Section Labels */
@@ -11797,7 +11764,7 @@ hr {
     justify-content: space-between;
     padding: 10px 12px;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid transparent;
     background: var(--breakout-control-surface);
     transition:
         transform 0.18s ease,
@@ -11806,7 +11773,6 @@ hr {
 }
 
 .breakout-room-card:hover {
-    border-color: rgba(255, 255, 255, 0.14);
     background: rgba(255, 255, 255, 0.06);
 }
 
@@ -11815,7 +11781,7 @@ hr {
 }
 
 .breakout-room-active {
-    border-left: 3px solid #4caf50;
+    border-left: 3px solid var(--state-on);
 }
 
 .breakout-room-info {
@@ -11858,10 +11824,10 @@ hr {
 }
 
 .breakout-room-count {
-    color: #66beff;
+    color: var(--state-on);
     font-size: 10px;
     font-weight: 600;
-    background: rgba(102, 190, 255, 0.12);
+    background: var(--surface-1);
     padding: 2px 6px;
     border-radius: 8px;
     min-width: 45px;
@@ -11967,16 +11933,16 @@ hr {
 }
 
 .breakout-launch-btn {
-    background: var(--breakout-accent);
-    border-color: var(--breakout-accent);
-    color: #fff;
+    background: var(--swal-confirm-bg, #315bd6);
+    border-color: transparent;
+    color: var(--swal-confirm-ink, #fff);
 }
 
 .breakout-launch-btn:hover {
-    background: color-mix(in srgb, var(--breakout-accent) 86%, white);
+    background: var(--swal-confirm-bg, #315bd6);
     border-color: transparent;
-    color: #fff;
-    box-shadow: 0 4px 14px color-mix(in srgb, var(--breakout-accent) 30%, transparent);
+    color: var(--swal-confirm-ink, #fff);
+    filter: brightness(1.1);
 }
 
 .breakout-auto-assign-btn {
@@ -12010,7 +11976,7 @@ hr {
     flex: 1;
     min-height: 36px;
     padding: 7px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid transparent;
     border-radius: 8px;
     background: var(--select-bg);
     color: #fff;
@@ -12038,8 +12004,8 @@ hr {
     height: 36px;
     border: none;
     border-radius: 8px;
-    background: var(--breakout-accent);
-    color: #fff;
+    background: var(--swal-confirm-bg, #315bd6);
+    color: var(--swal-confirm-ink, #fff);
     font-size: 12px;
     cursor: pointer;
     transition:
@@ -12049,8 +12015,7 @@ hr {
 }
 
 .breakout-broadcast-all-btn:hover:not(:disabled) {
-    background: color-mix(in srgb, var(--breakout-accent) 86%, white);
-    box-shadow: 0 3px 10px color-mix(in srgb, var(--breakout-accent) 30%, transparent);
+    filter: brightness(1.1);
 }
 
 .breakout-broadcast-all-btn:disabled {
@@ -12067,7 +12032,7 @@ hr {
     gap: 4px;
     padding: 7px 12px;
     min-height: 36px;
-    border: 1px solid color-mix(in srgb, var(--breakout-danger) 30%, transparent);
+    border: 1px solid transparent;
     border-radius: 8px;
     background: color-mix(in srgb, var(--breakout-danger) 12%, transparent);
     color: var(--breakout-danger);
@@ -12082,7 +12047,6 @@ hr {
 
 .breakout-end-all-btn:hover {
     background: color-mix(in srgb, var(--breakout-danger) 20%, transparent);
-    border-color: color-mix(in srgb, var(--breakout-danger) 48%, transparent);
 }
 
 /* Room Card Actions */
@@ -12100,9 +12064,9 @@ hr {
     gap: 3px;
     padding: 4px 9px;
     min-height: 30px;
-    border: 1px solid color-mix(in srgb, var(--breakout-accent) 30%, transparent);
+    border: 1px solid transparent;
     border-radius: 6px;
-    background: color-mix(in srgb, var(--breakout-accent) 14%, transparent);
+    background: color-mix(in srgb, var(--breakout-accent) 9%, transparent);
     color: var(--breakout-accent);
     font-size: 10px;
     font-weight: 600;
@@ -12115,7 +12079,6 @@ hr {
 
 .breakout-room-join-btn:hover {
     background: color-mix(in srgb, var(--breakout-accent) 24%, transparent);
-    border-color: color-mix(in srgb, var(--breakout-accent) 48%, transparent);
 }
 
 .breakout-room-remove-btn {
@@ -12173,7 +12136,7 @@ hr {
     min-height: 36px;
     padding: 7px 10px;
     margin-bottom: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid transparent;
     border-radius: 8px;
     background: var(--select-bg);
     color: #fff;
@@ -12208,7 +12171,7 @@ hr {
     justify-content: space-between;
     padding: 8px 10px;
     border-radius: 8px;
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid transparent;
     background: var(--breakout-control-surface);
     transition:
         background 0.2s,
@@ -12216,7 +12179,6 @@ hr {
 }
 
 .breakout-participant-row:hover {
-    border-color: rgba(255, 255, 255, 0.14);
     background: rgba(255, 255, 255, 0.06);
 }
 
@@ -12232,7 +12194,7 @@ hr {
     min-height: 30px;
     padding: 4px 8px;
     border-radius: 6px;
-    border: 1px solid rgba(255, 255, 255, 0.1);
+    border: 1px solid transparent;
     background: var(--select-bg);
     color: #fff;
     font-size: 11px;
@@ -12274,7 +12236,7 @@ hr {
 }
 
 .breakout-accent {
-    color: #66beff;
+    color: var(--state-on);
     font-size: 14px;
 }
 
@@ -12316,12 +12278,12 @@ hr {
     display: flex;
     align-items: center;
     gap: 5px;
-    color: #66beff;
+    color: var(--state-on);
     font-size: 13px;
     font-weight: 600;
     padding: 2px 10px;
     border-radius: 8px;
-    background: rgba(102, 190, 255, 0.1);
+    background: var(--surface-2);
 }
 
 .breakout-timer-warning {
