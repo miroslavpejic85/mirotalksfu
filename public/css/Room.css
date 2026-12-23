@@ -4568,7 +4568,8 @@ img.vb-video-thumb {
 }
 
 /* Rows: icon column + label */
-:is(.dropdown-menu, #exitMenu) :is(button:not(.device-menu-bg-card), .menu-switch-row, .device-menu-volume-row),
+:is(.dropdown-menu, #exitMenu)
+    :is(button:not(.device-menu-bg-card, .menu-segment), .menu-switch-row, .device-menu-volume-row),
 .navbar-dropdown-item {
     display: flex;
     align-items: center;
@@ -4656,6 +4657,37 @@ img.vb-video-thumb {
     margin: 0;
 }
 
+/* Few short options on one line (camera background): each one grows with its text, long translations wrap */
+.menu-segments {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 2px;
+    margin: 2px 10px 4px;
+    padding: 3px;
+    border-radius: 10px;
+    background: var(--surface-1);
+}
+
+:is(.dropdown-menu, #exitMenu) button.menu-segment {
+    flex: 1 1 auto;
+    width: auto;
+    height: auto;
+    min-height: 30px;
+    padding: 4px 10px;
+    color: #fff;
+    border-radius: 8px;
+    font-size: 0.82rem;
+    font-weight: 500;
+    line-height: 1.2;
+    text-align: center;
+    cursor: pointer;
+}
+
+:is(.dropdown-menu, #exitMenu) button.menu-segment[aria-pressed='true'] {
+    color: var(--state-on);
+    background: color-mix(in srgb, var(--state-on) 18%, transparent);
+}
+
 .dropdown-menu .device-menu-volume-row {
     cursor: default;
     user-select: none;
@@ -4706,9 +4738,14 @@ img.vb-video-thumb {
 }
 
 @media (hover: none) and (pointer: coarse) {
-    :is(.dropdown-menu, #exitMenu) :is(button:not(.device-menu-bg-card), .menu-switch-row, .device-menu-volume-row),
+    :is(.dropdown-menu, #exitMenu)
+        :is(button:not(.device-menu-bg-card, .menu-segment), .menu-switch-row, .device-menu-volume-row),
     .navbar-dropdown-item {
         min-height: 44px;
+    }
+
+    :is(.dropdown-menu, #exitMenu) button.menu-segment {
+        min-height: 40px;
     }
 }
 

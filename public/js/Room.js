@@ -8170,30 +8170,17 @@ function setupQuickDeviceSwitchDropdowns() {
         if (lastImage) await setVideoMenuBackground(null, lastImage);
     }
 
-    function appendVideoMenuBackgroundOption(sectionEl, label, selected, clickHandler) {
+    function appendVideoMenuBackgroundOption(groupEl, label, selected, clickHandler) {
         const btn = document.createElement('button');
         btn.type = 'button';
+        btn.className = 'menu-segment';
         btn.disabled = videoMenuBackgroundBusy;
-
-        if (selected) {
-            const icon = document.createElement('i');
-            icon.className = 'fas fa-check';
-            btn.appendChild(icon);
-        } else {
-            const spacer = document.createElement('span');
-            spacer.className = 'menu-icon-space';
-            btn.appendChild(spacer);
-        }
-
-        const labelSpan = document.createElement('span');
-        labelSpan.className = 'device-menu-label';
-        labelSpan.textContent = label;
-        btn.appendChild(labelSpan);
-
+        btn.setAttribute('aria-pressed', String(selected));
+        btn.textContent = label;
         btn.addEventListener('click', () => {
             if (!selected) clickHandler();
         });
-        sectionEl.appendChild(btn);
+        groupEl.appendChild(btn);
     }
 
     function appendVideoMenuBackgroundGrid(sectionEl) {
@@ -8285,12 +8272,17 @@ function setupQuickDeviceSwitchDropdowns() {
         const mode = getVideoMenuBackgroundMode();
 
         appendMenuHeader(section, 'fas fa-image', 'Background');
-        appendVideoMenuBackgroundOption(section, 'Off', mode === 'off', () => setVideoMenuBackground());
-        appendVideoMenuBackgroundOption(section, 'Blur', mode === 'blur', () => setVideoMenuBackground(20));
-        appendVideoMenuBackgroundOption(section, 'Image', mode === 'image', () => {
+        const options = document.createElement('div');
+        options.className = 'menu-segments';
+        options.setAttribute('role', 'group');
+        options.setAttribute('aria-label', 'Background');
+        appendVideoMenuBackgroundOption(options, 'Off', mode === 'off', () => setVideoMenuBackground());
+        appendVideoMenuBackgroundOption(options, 'Blur', mode === 'blur', () => setVideoMenuBackground(20));
+        appendVideoMenuBackgroundOption(options, 'Image', mode === 'image', () => {
             videoMenuBackgroundImagePicker = true;
             buildVideoMenu();
         });
+        section.appendChild(options);
 
         if (mode === 'image') appendVideoMenuBackgroundGrid(section);
 
