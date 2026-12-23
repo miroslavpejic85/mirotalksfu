@@ -2301,19 +2301,22 @@ img.vb-video-thumb {
     position: absolute;
     padding: var(--settings-pad);
     width: min(960px, calc(100% - 48px));
-    min-height: min(480px, 98vh);
-    max-height: 98vh;
+    /* Fixed height: the panel doesn't resize between tabs, only the navigation and the tab content scroll */
+    height: min(800px, 98vh);
     /* dvh = visible height: on mobile/tablet browsers vh ignores the URL bar, which pushed the header off-screen */
-    min-height: min(480px, 98dvh);
-    max-height: 98dvh;
+    height: min(800px, 98dvh);
     background: var(--room-panel-raised);
     box-shadow: var(--room-shadow);
     border: 1px solid var(--room-border);
     border-radius: 16px;
-    overflow-y: auto; /* Single overflow handling */
-    overflow-x: hidden;
+    overflow: hidden;
     display: flex;
     flex-direction: column;
+}
+
+/* `.show` forces display: block, which would let the content outgrow the panel instead of scrolling */
+#mySettings.show {
+    display: flex !important;
 }
 
 #mySettings hr {
@@ -2334,8 +2337,6 @@ img.vb-video-thumb {
     #mySettings {
         width: 100%;
         height: 100dvh;
-        max-height: 100dvh;
-        min-height: auto;
         --settings-pad: 8px;
         border: none;
         border-radius: 0;
@@ -2349,16 +2350,13 @@ img.vb-video-thumb {
     display: flex;
     align-items: center;
     justify-content: flex-end;
-    /* Stay reachable (close button) while the panel scrolls on short screens.
-       It spans the panel's top padding so it sticks flush, with nothing scrolling above it */
-    position: sticky;
+    position: relative;
     z-index: 4;
-    top: calc(-1 * var(--settings-pad));
+    flex: 0 0 auto;
     height: calc(36px + var(--settings-pad));
     padding: calc(var(--settings-pad) - 4px) 2px 8px;
     margin: calc(-1 * var(--settings-pad)) -4px 8px;
     border-bottom: 1px solid var(--room-border);
-    background: var(--room-panel-raised);
     cursor: move;
 }
 
@@ -2656,29 +2654,45 @@ img.vb-video-thumb {
 
 /* SIP phone: cards */
 #tabSipPhone .sip-card {
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 12px;
+    margin-block: 16px;
+    padding: 16px;
+    border-radius: 14px;
     background: var(--surface-1);
+}
+
+/* The card already provides the frame, so the tables inside go flat */
+#tabSipPhone .sip-card .settingsTable {
+    border-radius: 0;
+    background: transparent;
+}
+
+#tabSipPhone .sip-card .settingsTable td:first-child {
+    padding-inline-start: 0;
+}
+
+#tabSipPhone .sip-card .settingsTable td:last-child {
+    padding-inline-end: 0;
 }
 
 #tabSipPhone .sip-card-title {
     display: flex;
     align-items: center;
     gap: 8px;
-    color: var(--fg-1);
+    color: color-mix(in srgb, var(--fg-1) 80%, transparent);
+    font-size: 0.85rem;
     font-weight: 700;
 }
 
 #tabSipPhone .sip-card-title > i {
     margin: 0;
     padding: 0;
-    color: var(--room-accent);
+    color: inherit;
 }
 
 #tabSipPhone .sip-card-title > p {
     margin: 0;
     padding: 0;
+    color: inherit;
     font-weight: 700;
 }
 
@@ -2965,9 +2979,9 @@ img.vb-video-thumb {
 }
 
 .profile-card {
-    margin-bottom: 12px;
-    padding: 14px;
-    border-radius: 12px;
+    margin-bottom: 16px;
+    padding: 16px;
+    border-radius: 14px;
     background: var(--surface-1);
 }
 
@@ -3648,7 +3662,7 @@ img.vb-video-thumb {
     width: fit-content !important;
     max-width: 100%;
     min-width: 0;
-    flex: 0 0 auto;
+    flex: 0 1 auto;
     display: flex;
     flex-direction: column;
     align-items: flex-start;
@@ -4856,13 +4870,13 @@ img.vb-video-thumb {
     overflow-x: hidden;
     overflow-y: auto;
     gap: 2px;
-    border-radius: 12px;
+    border-inline-end: 1px solid var(--room-border);
     width: max-content;
     min-width: 180px;
     max-width: 42%;
     flex: 0 0 auto;
     background: transparent;
-    min-height: 480px;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     scrollbar-gutter: stable both-edges;
@@ -5129,6 +5143,13 @@ img.vb-video-thumb {
     margin-top: 10px;
 }
 
+/* Wide cards: keep the selects compact instead of stretching them across the panel */
+@media screen and (min-width: 831px) {
+    #mySettings .settings-field > :is(select, .select-with-icon, .speaker-select-row) {
+        max-width: 340px;
+    }
+}
+
 /* Layout selects: the selected option's layout icon sits inside the select, on its leading edge */
 #mySettings .settings-field > .select-with-icon {
     position: relative;
@@ -5242,13 +5263,10 @@ img.vb-video-thumb {
     width: auto;
     min-width: 0;
     flex: 1 1 0;
-    overflow: hidden;
-    /* `clip` keeps the rounded corners without making this a scroll container, so sticky children follow #mySettings */
-    overflow: clip;
-    display: flex;
-    flex-direction: column;
-    margin-left: 10px;
-    border-radius: 12px;
+    overflow-x: hidden;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    margin-inline-start: 10px;
     background: transparent;
 }
 
@@ -5256,12 +5274,6 @@ img.vb-video-thumb {
     .mySettingsMain {
         position: relative;
         display: block;
-        flex: 1 1 auto;
-        min-height: 0;
-        height: 100%;
-    }
-    #mySettingsHeader {
-        justify-content: flex-end;
     }
     #mySettingsTitle {
         margin-inline-start: 52px; /* clears the navigation toggle */
@@ -5365,8 +5377,8 @@ img.vb-video-thumb {
     }
     .tabActions {
         width: 100%;
+        height: 100%;
         margin: 0;
-        overflow: visible;
     }
 
     .tabcontent > * + * {
@@ -5566,13 +5578,6 @@ img.vb-video-thumb {
     outline: 2px solid var(--room-accent);
     outline-offset: 2px;
     border-color: var(--room-accent);
-}
-
-.network-graph-panel {
-    margin-top: 12px;
-    padding: 12px;
-    border-radius: 12px;
-    background: var(--surface-1);
 }
 
 .network-quality-badge {

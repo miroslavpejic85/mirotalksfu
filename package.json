@@ -1,6 +1,6 @@
 {
     "name": "mirotalksfu",
-    "version": "3.1.00",
+    "version": "3.1.10",
     "description": "WebRTC SFU browser-based video calls",
     "main": "Server.js",
     "scripts": {
@@ -99,7 +99,7 @@
         "mediasoup-client": "3.29.0",
         "mime-types": "^3.0.2",
         "nodemailer": "^10.6.10",
-        "openai": "^7.82.0",
+        "openai": "^7.82.1",
         "qs": "6.17.2",
         "sanitize-filename": "^1.6.5",
         "sdp": "^4.0.0",

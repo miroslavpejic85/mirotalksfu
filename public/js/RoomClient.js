@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.00
+ * @version 3.1.10
  *
  */
 
@@ -7163,7 +7163,9 @@ class RoomClient {
             tablinks[i].setAttribute('aria-selected', 'false');
             tablinks[i].tabIndex = -1;
         }
-        this.getId(tabName).style.display = 'block';
+        const activeTab = this.getId(tabName);
+        activeTab.style.display = 'block';
+        activeTab.parentElement.scrollTop = 0;
         evt.currentTarget.classList.add('active');
         evt.currentTarget.setAttribute('aria-selected', 'true');
         evt.currentTarget.tabIndex = 0;

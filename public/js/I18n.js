@@ -492,8 +492,7 @@
         if (!container || document.getElementById('i18nModeSelect')) return;
 
         const section = document.createElement('div');
-        section.className = 'notranslate';
-        section.style.cssText = 'margin-top:8px;';
+        section.className = 'settings-field notranslate';
 
         const title = document.createElement('div');
         title.className = 'title';
@@ -508,7 +507,6 @@
         const modeSelect = document.createElement('select');
         modeSelect.id = 'i18nModeSelect';
         modeSelect.className = 'form-select text-light bg-dark notranslate';
-        modeSelect.style.cssText = 'max-width:280px;margin-top:4px;';
         const autoOption = document.createElement('option');
         autoOption.value = 'auto';
         autoOption.textContent =
@@ -543,7 +541,7 @@
             if (!applied) modeSelect.value = state.mode;
         });
 
-        container.appendChild(section);
+        (container.querySelector('.settings-card') || container).appendChild(section);
     }
 
     // In-room language picker (human-translated languages + English). Switches live without reload.
@@ -553,7 +551,6 @@
         const select = document.createElement('select');
         select.id = 'i18nLanguageSelect';
         select.className = 'form-select text-light bg-dark notranslate';
-        select.style.cssText = 'max-width:280px;margin-top:4px;';
 
         let matched = false;
         for (const code of Object.keys(LANG_DISPLAY)) {
