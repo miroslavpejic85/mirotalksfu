@@ -108,6 +108,14 @@
     color: #f87171;
 }
 
+.people-list .chat-list > li.assistant-disabled {
+    opacity: 0.55;
+}
+
+.people-list .chat-list > li.assistant-disabled .online {
+    color: inherit;
+}
+
 /* WHIP ingest peers are listed for moderation only, they can't be chatted with */
 .people-list .chat-list > li.participant-whip,
 .people-list .chat-list > li.participant-whip:hover {

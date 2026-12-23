@@ -269,6 +269,8 @@ function scanJs(file) {
     while ((m = helperRe.exec(src))) add('labels', unescapeJs(m[2]));
     const menuOptionRe = /appendVideoMenuBackgroundOption\([^,]*,\s*(['"])((?:\\.|(?!\1).)*)\1/g;
     while ((m = menuOptionRe.exec(src))) add('labels', unescapeJs(m[2]));
+    const participantStatusRe = /renderParticipantStatus\(\s*(['"])((?:\\.|(?!\1).)*)\1/g;
+    while ((m = participantStatusRe.exec(src))) add('labels', unescapeJs(m[2]));
     const textNodeRe = /createTextNode\(\s*(['"])((?:\\.|(?!\1).)*)\1/g;
     while ((m = textNodeRe.exec(src))) add('labels', unescapeJs(m[2]));
     const textContentRe = /\.(?:textContent|innerText)\s*=\s*(['"])((?:\\.|(?!\1).)*)\1\s*;/g;

@@ -1096,6 +1096,7 @@ class RoomClient {
                 if (this._moderator.video_cant_unhide) hide(tabVirtualBackgroundBtn);
                 if (this._moderator.video_cant_unhide) hide(tabVideoEffectsBtn);
                 updateDevicesNavLabel();
+                this.refreshAIChats();
             }
             // Handle Follow Me state for late joiners
             if (room.followMe && room.followMe.enabled && !isPresenter) {
@@ -17567,6 +17568,11 @@ class RoomClient {
                 this._moderator.screen_annotations_cant_draw = data.status;
                 if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
             }
+            // The server refuses the AI chats to everyone, the presenter included
+            if (['chat_cant_chatgpt', 'chat_cant_deep_seek'].includes(data.type)) {
+                this._moderator[data.type] = data.status;
+                this.refreshAIChats();
+            }
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModerator', moderator);
         }
@@ -17574,9 +17580,48 @@ class RoomClient {
 
     updateRoomModeratorALL(data) {
         if (!isRulesActive || isPresenter) {
+            this._moderator.chat_cant_chatgpt = data.chat_cant_chatgpt;
+            this._moderator.chat_cant_deep_seek = data.chat_cant_deep_seek;
+            this.refreshAIChats();
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModeratorALL', moderator);
         }
+    }
+
+    isAIChatDisabled(peer_id) {
+        if (peer_id === 'ChatGPT') return !!this._moderator.chat_cant_chatgpt;
+        if (peer_id === 'DeepSeek') return !!this._moderator.chat_cant_deep_seek;
+        return false;
+    }
+
+    refreshAIChats() {
+        this.leaveDisabledAIChat();
+        if (isParticipantsListOpen) getRoomParticipants();
+    }
+
+    leaveDisabledAIChat() {
+        if (!this.isAIChatDisabled(this.chatPeerId)) return;
+
+        // What is being typed for the assistant must not continue in the public chat
+        chatMessage.blur();
+
+        if (this.isChatOpen && !this._moderator.chat_cant_publicly) {
+            return this.showPeerAboutAndMessages('all', 'all');
+        }
+
+        if (this.isChatOpen) this.toggleChat(true);
+
+        // Chat closed: select Everyone without marking its messages as read
+        this.stopChatTyping();
+        this.switchChatDraft('all');
+        this.chatPeerId = 'all';
+        this.chatPeerName = 'all';
+        this.chatPeerAvatar = '';
+        isChatGPTOn = false;
+        isDeepSeekOn = false;
+        this.hidePeerMessages();
+        this.setChatAbout({ label: 'Chat', name: 'Everyone', avatar: image.all, isPublic: true });
+        elemDisplay('chatPublicMessages', true);
     }
 
     getModeratorData(data) {
@@ -17640,7 +17685,13 @@ class RoomClient {
                 break;
             case 'chat_cant_chatgpt':
                 this._moderator.chat_cant_chatgpt = data.status;
+                this.refreshAIChats();
                 rc.roomMessage('chat_cant_chatgpt', data.status);
+                break;
+            case 'chat_cant_deep_seek':
+                this._moderator.chat_cant_deep_seek = data.status;
+                this.refreshAIChats();
+                rc.roomMessage('chat_cant_deep_seek', data.status);
                 break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
@@ -17666,6 +17717,7 @@ class RoomClient {
         this._moderator = data;
         if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
         this.updateShareMediaControls();
+        this.refreshAIChats();
         console.log('Update Room Moderator data all', this._moderator);
         // Reflect the full moderator state on the switches so every presenter stays aligned
         if (typeof loadModeratorDataFromRoom === 'function') loadModeratorDataFromRoom();
@@ -18989,7 +19041,7 @@ class RoomClient {
             {
                 delay: 2000,
                 action: () => {
-                    if (this.chatGPTEnabled && VideoAI.useChatGPT) {
+                    if (this.chatGPTEnabled && VideoAI.useChatGPT && isChatGPTOn) {
                         chatMessage.value = 'Hello!';
                         this.sendMessage();
                     } else {
@@ -19045,6 +19097,7 @@ class RoomClient {
                 if (!isChatGPTOn) {
                     if (!this.isChatOpen) this.toggleChat();
                     this.showPeerAboutAndMessages('ChatGPT', 'ChatGPT');
+                    if (!isChatGPTOn) return; // disabled by the moderator: don't send it to the open chat
                 }
                 chatMessage.value = transcript;
                 this.sendMessage();

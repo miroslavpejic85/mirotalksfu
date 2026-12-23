@@ -10705,41 +10705,52 @@ function getParticipantsList(peers) {
         });
     }
 
+    // Disabled by the moderator: hidden to guests, marked as disabled to who can enable it again
+    const canModerateAI = !isRulesActive || isPresenter;
+    const isChatGPTDisabled = rc.isAIChatDisabled('ChatGPT');
+    const isDeepSeekDisabled = rc.isAIChatDisabled('DeepSeek');
+
+    function renderAssistantStatus(isDisabled) {
+        return isDisabled
+            ? renderParticipantStatus('Disabled for everyone')
+            : renderParticipantStatus('Private assistant replies');
+    }
+
     const chatGPT = BUTTONS.chat.chatGPT !== undefined ? BUTTONS.chat.chatGPT : true;
 
     // CHAT-GPT
-    if (chatGPT) {
+    if (chatGPT && (!isChatGPTDisabled || canModerateAI)) {
         const chatgpt_active = rc.chatPeerName === 'ChatGPT' ? ' active' : '';
 
         li = renderParticipantItem({
             itemId: 'ChatGPT',
             toId: 'ChatGPT',
             toName: 'ChatGPT',
-            itemClass: `clearfix${chatgpt_active}`,
+            itemClass: `clearfix${chatgpt_active}${isChatGPTDisabled ? ' assistant-disabled' : ''}`,
             onClick: "rc.showPeerAboutAndMessages(this.id, 'ChatGPT', '', event)",
             avatarSrc: image.chatgpt,
             name: 'ChatGPT',
             nameSuffix: ' <span class="chat-peer-badge assistant-green">Assistant</span>',
-            statusHtml: renderParticipantStatus('Private assistant replies'),
+            statusHtml: renderAssistantStatus(isChatGPTDisabled),
         });
     }
 
     const deepSeek = BUTTONS.chat.deepSeek !== undefined ? BUTTONS.chat.deepSeek : true;
 
     // DEEP-SEEK
-    if (deepSeek) {
+    if (deepSeek && (!isDeepSeekDisabled || canModerateAI)) {
         const deepSeek_active = rc.chatPeerName === 'DeepSeek' ? ' active' : '';
 
         li += renderParticipantItem({
             itemId: 'DeepSeek',
             toId: 'DeepSeek',
             toName: 'DeepSeek',
-            itemClass: `clearfix${deepSeek_active}`,
+            itemClass: `clearfix${deepSeek_active}${isDeepSeekDisabled ? ' assistant-disabled' : ''}`,
             onClick: "rc.showPeerAboutAndMessages(this.id, 'DeepSeek', '', event)",
             avatarSrc: image.deepSeek,
             name: 'DeepSeek',
             nameSuffix: ' <span class="chat-peer-badge assistant">Assistant</span>',
-            statusHtml: renderParticipantStatus('Private assistant replies'),
+            statusHtml: renderAssistantStatus(isDeepSeekDisabled),
         });
     }
 
