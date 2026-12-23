@@ -19,6 +19,7 @@ const joinRoomBtn = document.getElementById('joinRoomButton');
 const customizeRoomBtn = document.getElementById('customizeRoomButton');
 const joinLastLabel = document.getElementById('joinLastLabel');
 
+const heroImage = document.getElementById('heroImage');
 const topSponsors = document.getElementById('topSponsors');
 const landingAbout = document.getElementById('about');
 const faq = document.getElementById('faq');
@@ -78,6 +79,7 @@ let BRAND = {
             'webrtc, miro, mediasoup, mediasoup-client, self hosted, voip, sip, real-time communications, chat, messaging, meet, webrtc stun, webrtc turn, webrtc p2p, webrtc sfu, video meeting, video chat, video conference, multi video chat, multi video conference, peer to peer, p2p, sfu, rtc, alternative to, zoom, microsoft teams, google meet, jitsi, meeting',
     },
     html: {
+        heroImage: true,
         topSponsors: true,
         landingAbout: true,
         faq: true,
@@ -274,6 +276,7 @@ function mergeBrand(current, updated) {
 
 // BRAND check
 function checkBrand() {
+    !BRAND.html.heroImage && elementDisplay(heroImage, false);
     !BRAND.html.topSponsors && elementDisplay(topSponsors, false);
     !BRAND.html.landingAbout && elementDisplay(landingAbout, false);
     !BRAND.html.landingAbout && elementDisplay(navAboutLink, false);
