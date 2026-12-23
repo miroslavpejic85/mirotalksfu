@@ -643,15 +643,9 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     display: none !important;
     position: fixed;
     z-index: 9999;
-    box-sizing: border-box;
     width: max-content;
     min-width: min(180px, calc(100vw - 16px));
     max-width: calc(100vw - 16px);
-    background: var(--menu-bg);
-    border-radius: 10px;
-    border: var(--border);
-    padding: 6px;
-    box-shadow: var(--box-shadow);
     max-height: calc(100vh - 16px);
     overflow-y: auto;
 }
@@ -662,18 +656,6 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
 
 .navbar-dropdown-item {
     display: flex !important;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    border-radius: 8px;
-    color: #fff;
-    font-size: 0.85rem;
-    cursor: pointer;
-    transition: background 0.15s ease;
-}
-
-.navbar-dropdown-item:hover {
-    background: rgba(255, 255, 255, 0.1);
 }
 
 /* On/off toggles (pin, focus, PiP, privacy): gray highlight plus a checkmark, so "on" doesn't read as hover */
@@ -699,11 +681,12 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     pointer-events: none;
     background: none !important;
     border: none !important;
-    color: #fff !important;
-    font-size: 1rem !important;
+    color: inherit !important;
+    font-size: 0.9rem !important;
     padding: 0 !important;
     margin: 0 !important;
-    min-width: 20px !important;
+    width: 18px !important;
+    min-width: 18px !important;
     min-height: auto !important;
     flex-shrink: 0;
     border-radius: 0 !important;
@@ -725,11 +708,9 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
 }
 
 .navbar-dropdown-control > i {
-    flex-shrink: 0;
-    min-width: 20px;
-    font-size: 1rem;
+    flex: 0 0 18px;
+    font-size: 0.9rem;
     text-align: center;
-    box-sizing: content-box;
 }
 
 .navbar-dropdown-control input[type='range'] {

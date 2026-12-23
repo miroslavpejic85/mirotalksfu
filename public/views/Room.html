@@ -525,11 +525,10 @@
                         <button id="raiseHandRoomReactionsBtn" class="hidden" type="button" aria-pressed="false">
                             <i class="fas fa-face-smile" aria-hidden="true"></i> Room Reactions
                         </button>
-                        <div id="raiseHandGestureRow" class="device-menu-toggle-row hidden">
-                            <label class="title" for="raiseHandGestureSwitch">
-                                <i class="fas fa-hand-paper" aria-hidden="true"></i>Raise hand by gesture
-                            </label>
-                            <div class="form-check form-switch form-switch-md title">
+                        <div id="raiseHandGestureRow" class="menu-switch-row hidden">
+                            <i class="fas fa-hand-paper" aria-hidden="true"></i>
+                            <label for="raiseHandGestureSwitch">Raise hand by gesture</label>
+                            <div class="form-check form-switch form-switch-md">
                                 <input
                                     id="raiseHandGestureSwitch"
                                     class="form-check-input gesture-hand-raise-switch"
@@ -766,7 +765,7 @@
                     <button id="exitLeaveBtn" type="button">
                         <i class="fas fa-sign-out-alt" aria-hidden="true"></i> Leave room
                     </button>
-                    <button id="exitLeaveAllBtn" class="hidden" type="button">
+                    <button id="exitLeaveAllBtn" class="menu-danger hidden" type="button">
                         <i class="fas fa-power-off" aria-hidden="true"></i> End room for all
                     </button>
                 </div>
@@ -3890,8 +3889,9 @@
                             <i class="fas fa-ellipsis-vertical"></i>
                         </button>
                         <div class="dropdown-menu text-start" aria-labelledby="whiteboardDropDownMenu">
-                            <label id="whiteboardParticipantNamesControl" class="whiteboard-menu-switch hidden">
-                                <span><i class="fas fa-user-tag"></i> Participant names</span>
+                            <div id="whiteboardParticipantNamesControl" class="menu-switch-row hidden">
+                                <i class="fas fa-user-tag"></i>
+                                <label for="whiteboardParticipantNamesSwitch">Participant names</label>
                                 <span class="form-check form-switch form-switch-md">
                                     <input
                                         id="whiteboardParticipantNamesSwitch"
@@ -3901,7 +3901,7 @@
                                         aria-label="Show participant names on the whiteboard"
                                     />
                                 </span>
-                            </label>
+                            </div>
                             <button class="whiteboard-narrow-action" data-panel-action-target="whiteboardGhostButton">
                                 <i class="fas fa-circle-half-stroke"></i> Toggle background
                             </button>
@@ -3947,7 +3947,9 @@
                                 <i class="fas fa-object-ungroup"></i> Ungroup selection
                             </button>
                             <button id="whiteboardSaveBtn"><i class="fas fa-save"></i> Save</button>
-                            <button id="whiteboardCleanBtn"><i class="fas fa-trash"></i> Clear</button>
+                            <button id="whiteboardCleanBtn" class="menu-danger">
+                                <i class="fas fa-trash"></i> Clear
+                            </button>
                             <button id="whiteboardShortcutsBtn"><i class="fas fa-keyboard"></i> Shortcuts</button>
                         </div>
                     </div>
@@ -4169,6 +4171,7 @@
                                             type="button"
                                             id="chatDropDownMenu"
                                             data-bs-toggle="dropdown"
+                                            data-bs-display="static"
                                             aria-expanded="false"
                                             aria-label="Chat menu"
                                         >
@@ -4176,12 +4179,9 @@
                                         </button>
                                         <ul class="dropdown-menu text-start" aria-labelledby="chatDropDownMenu">
                                             <li>
-                                                <hr />
-                                                <div class="transcription-switch-row">
+                                                <div class="menu-switch-row">
                                                     <i class="fa-solid fa-eye"></i>
-                                                    <label class="transcription-switch-label" for="showChatOnMsg"
-                                                        >Show on msg</label
-                                                    >
+                                                    <label for="showChatOnMsg">Show on msg</label>
                                                     <div class="form-check form-switch form-switch-md">
                                                         <input
                                                             class="form-check-input"
@@ -4193,11 +4193,9 @@
                                                 </div>
                                             </li>
                                             <li id="speechMsgDiv">
-                                                <div class="transcription-switch-row">
+                                                <div class="menu-switch-row">
                                                     <i class="fas fa-volume-high"></i>
-                                                    <label class="transcription-switch-label" for="speechIncomingMsg"
-                                                        >Speech msg</label
-                                                    >
+                                                    <label for="speechIncomingMsg">Speech msg</label>
                                                     <div class="form-check form-switch form-switch-md">
                                                         <input
                                                             class="form-check-input"
@@ -4208,11 +4206,9 @@
                                                 </div>
                                             </li>
                                             <li>
-                                                <div class="transcription-switch-row">
+                                                <div class="menu-switch-row">
                                                     <i class="fas fa-clock"></i>
-                                                    <label class="transcription-switch-label" for="chatTime12h"
-                                                        >12-hour time</label
-                                                    >
+                                                    <label for="chatTime12h">12-hour time</label>
                                                     <div class="form-check form-switch form-switch-md">
                                                         <input
                                                             class="form-check-input"
@@ -4224,17 +4220,17 @@
                                                 <hr />
                                             </li>
                                             <li>
-                                                <button id="chatGhostButton" class="btn-sm">
+                                                <button id="chatGhostButton">
                                                     <i class="fas fa-circle-half-stroke"></i> Toggle bg
                                                 </button>
                                             </li>
                                             <li>
-                                                <button id="chatSaveButton" class="btn-sm">
+                                                <button id="chatSaveButton">
                                                     <i class="fas fa-save"></i> Save messages
                                                 </button>
                                             </li>
                                             <li>
-                                                <button id="chatCleanButton" class="btn-sm">
+                                                <button id="chatCleanButton" class="menu-danger">
                                                     <i class="fas fa-trash"></i> Clear messages
                                                 </button>
                                             </li>
@@ -4671,7 +4667,7 @@
                             <button data-panel-action-target="editorSaveBtn">
                                 <i class="fas fa-floppy-disk"></i> Save
                             </button>
-                            <button data-panel-action-target="editorCleanBtn">
+                            <button class="menu-danger" data-panel-action-target="editorCleanBtn">
                                 <i class="fas fa-trash"></i> Clear
                             </button>
                         </div>
@@ -4718,6 +4714,7 @@
                                     type="button"
                                     id="transcriptionDropDownMenu"
                                     data-bs-toggle="dropdown"
+                                    data-bs-display="static"
                                     aria-expanded="false"
                                     aria-label="Transcription menu"
                                 >
@@ -4725,12 +4722,9 @@
                                 </button>
                                 <ul class="dropdown-menu text-start" aria-labelledby="transcriptionDropDownMenu">
                                     <li>
-                                        <hr />
-                                        <div class="transcription-switch-row">
+                                        <div class="menu-switch-row">
                                             <i class="fa-solid fa-eye"></i>
-                                            <label class="transcription-switch-label" for="transcriptShowOnMsg"
-                                                >Show on msg</label
-                                            >
+                                            <label for="transcriptShowOnMsg">Show on msg</label>
                                             <div class="form-check form-switch form-switch-md">
                                                 <input
                                                     class="form-check-input"
@@ -4742,11 +4736,9 @@
                                         </div>
                                     </li>
                                     <li>
-                                        <div class="transcription-switch-row">
+                                        <div class="menu-switch-row">
                                             <i class="fa-solid fa-share-nodes"></i>
-                                            <label class="transcription-switch-label" for="transcriptSendToAll"
-                                                >Send to all</label
-                                            >
+                                            <label for="transcriptSendToAll">Send to all</label>
                                             <div class="form-check form-switch form-switch-md">
                                                 <input
                                                     class="form-check-input"
@@ -4759,11 +4751,9 @@
                                         <hr />
                                     </li>
                                     <li id="transcriptWhisperLi" class="hidden">
-                                        <div class="transcription-switch-row">
+                                        <div class="menu-switch-row">
                                             <i class="fa-solid fa-wand-magic-sparkles"></i>
-                                            <label class="transcription-switch-label" for="transcriptWhisperMode"
-                                                >Whisper mode</label
-                                            >
+                                            <label for="transcriptWhisperMode">Whisper mode</label>
                                             <div class="form-check form-switch form-switch-md">
                                                 <input
                                                     class="form-check-input"
@@ -4776,20 +4766,20 @@
                                     </li>
                                     <li>
                                         <button id="transcriptionGhostBtn">
-                                            <i class="fas fa-circle-half-stroke"></i>&nbsp;Toggle bg
+                                            <i class="fas fa-circle-half-stroke"></i> Toggle bg
                                         </button>
                                     </li>
                                     <li id="transcriptionAllLi" class="hidden">
                                         <button id="transcriptionAllBtn">
-                                            <i class="fas fa-play"></i>&nbsp;Start for all
+                                            <i class="fas fa-play"></i> Start for all
                                         </button>
                                     </li>
                                     <li>
-                                        <button id="transcriptionSaveBtn"><i class="fas fa-save"></i>&nbsp;Save</button>
+                                        <button id="transcriptionSaveBtn"><i class="fas fa-save"></i> Save</button>
                                     </li>
                                     <li>
-                                        <button id="transcriptionCleanBtn">
-                                            <i class="fas fa-trash"></i>&nbsp;Clear
+                                        <button id="transcriptionCleanBtn" class="menu-danger">
+                                            <i class="fas fa-trash"></i> Clear
                                         </button>
                                     </li>
                                 </ul>

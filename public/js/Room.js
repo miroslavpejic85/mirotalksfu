@@ -4741,9 +4741,10 @@ function handleButtons() {
     whiteboardCleanBtn.onclick = () => {
         confirmClearBoard();
     };
-    whiteboardParticipantNamesControl.onclick = (event) => {
-        event.stopPropagation();
-    };
+    // Switching something on or off keeps the menu open, also when clicking its label
+    document.querySelectorAll('.menu-switch-row').forEach((row) => {
+        row.onclick = (event) => event.stopPropagation();
+    });
     whiteboardParticipantNamesSwitch.onchange = (event) => {
         if (!isPresenter) return setWhiteboardParticipantNames(wbShowParticipantNames);
         const status = event.currentTarget.checked;
@@ -8001,23 +8002,20 @@ function setupQuickDeviceSwitchDropdowns() {
         menuEl.appendChild(divider);
     }
 
-    function appendMenuToggle(menuEl, id, labelText, sourceControl, changeHandler = null, iconClass = null) {
+    function appendMenuToggle(menuEl, id, labelText, iconClass, sourceControl, changeHandler = null) {
         const toggleRow = document.createElement('div');
-        toggleRow.className = 'device-menu-toggle-row';
+        toggleRow.className = 'menu-switch-row';
+
+        const icon = document.createElement('i');
+        icon.className = iconClass;
+        icon.setAttribute('aria-hidden', 'true');
 
         const label = document.createElement('label');
-        label.className = 'title';
         label.htmlFor = id;
-        if (iconClass) {
-            const icon = document.createElement('i');
-            icon.className = iconClass;
-            icon.setAttribute('aria-hidden', 'true');
-            label.appendChild(icon);
-        }
-        label.appendChild(document.createTextNode(labelText));
+        label.textContent = labelText;
 
         const switchDiv = document.createElement('div');
-        switchDiv.className = 'form-check form-switch form-switch-md title';
+        switchDiv.className = 'form-check form-switch form-switch-md';
 
         const checkbox = document.createElement('input');
         checkbox.id = id;
@@ -8034,6 +8032,7 @@ function setupQuickDeviceSwitchDropdowns() {
         });
 
         switchDiv.appendChild(checkbox);
+        toggleRow.appendChild(icon);
         toggleRow.appendChild(label);
         toggleRow.appendChild(switchDiv);
         menuEl.appendChild(toggleRow);
@@ -8053,7 +8052,6 @@ function setupQuickDeviceSwitchDropdowns() {
 
         const btn = document.createElement('button');
         btn.type = 'button';
-        btn.className = 'device-menu-action-btn';
         const icon = document.createElement('i');
         icon.className = iconClass;
         btn.appendChild(icon);
@@ -8092,14 +8090,13 @@ function setupQuickDeviceSwitchDropdowns() {
                 btn.appendChild(icon);
             } else {
                 const spacer = document.createElement('span');
-                spacer.style.display = 'inline-block';
-                spacer.style.width = '1.25em';
+                spacer.className = 'menu-icon-space';
                 btn.appendChild(spacer);
             }
 
             const labelSpan = document.createElement('span');
             labelSpan.className = 'device-menu-label';
-            labelSpan.textContent = isSelected ? ` ${label}` : label;
+            labelSpan.textContent = label;
             btn.appendChild(labelSpan);
 
             // Live audio input level meter (microphones only)
@@ -8184,14 +8181,13 @@ function setupQuickDeviceSwitchDropdowns() {
             btn.appendChild(icon);
         } else {
             const spacer = document.createElement('span');
-            spacer.style.display = 'inline-block';
-            spacer.style.width = '1.25em';
+            spacer.className = 'menu-icon-space';
             btn.appendChild(spacer);
         }
 
         const labelSpan = document.createElement('span');
         labelSpan.className = 'device-menu-label';
-        labelSpan.textContent = selected ? ` ${label}` : label;
+        labelSpan.textContent = label;
         btn.appendChild(labelSpan);
 
         btn.addEventListener('click', () => {
@@ -8319,13 +8315,13 @@ function setupQuickDeviceSwitchDropdowns() {
                 videoMenu,
                 'deviceMenuAutoFraming',
                 'Auto framing',
+                'fas fa-expand',
                 !!videoEffects.autoFraming,
                 async (enabled) => {
                     await getVideoEffectsPanel()?.setAutoFraming(enabled);
                     const menuSwitch = getId('deviceMenuAutoFraming');
                     if (menuSwitch) menuSwitch.checked = !!videoEffects.autoFraming;
-                },
-                'fas fa-expand'
+                }
             );
         }
         if (showGestureHandRaise) {
@@ -8333,9 +8329,9 @@ function setupQuickDeviceSwitchDropdowns() {
                 videoMenu,
                 'deviceMenuGestureHandRaise',
                 'Raise hand by gesture',
+                'fas fa-hand-paper',
                 gestureHandRaiseEnabled,
-                (enabled) => setGestureHandRaise(enabled),
-                'fas fa-hand-paper'
+                (enabled) => setGestureHandRaise(enabled)
             );
             getId('deviceMenuGestureHandRaise')?.classList.add('gesture-hand-raise-switch');
         }
@@ -8352,7 +8348,6 @@ function setupQuickDeviceSwitchDropdowns() {
         if (isVirtualBackgroundAvailable() && !visualEffectsMerged) {
             const virtualBgBtn = document.createElement('button');
             virtualBgBtn.type = 'button';
-            virtualBgBtn.className = 'device-menu-action-btn';
             const virtualBgIcon = document.createElement('i');
             virtualBgIcon.className = 'fas fa-image';
             virtualBgBtn.appendChild(virtualBgIcon);
@@ -8370,7 +8365,6 @@ function setupQuickDeviceSwitchDropdowns() {
         if (isVideoEffectsAvailable() && !rc.getModerator().video_cant_unhide) {
             const effectsBtn = document.createElement('button');
             effectsBtn.type = 'button';
-            effectsBtn.className = 'device-menu-action-btn';
             const effectsIcon = document.createElement('i');
             effectsIcon.className = 'fas fa-wand-magic-sparkles';
             effectsBtn.appendChild(effectsIcon);
@@ -8385,7 +8379,6 @@ function setupQuickDeviceSwitchDropdowns() {
         // Add settings button
         const settingsBtn = document.createElement('button');
         settingsBtn.type = 'button';
-        settingsBtn.className = 'device-menu-action-btn';
         const settingsIcon = document.createElement('i');
         settingsIcon.className = 'fas fa-cog';
         settingsBtn.appendChild(settingsIcon);
@@ -8411,7 +8404,6 @@ function setupQuickDeviceSwitchDropdowns() {
             appendMenuDivider(videoMenu);
             const videoAIBtn = document.createElement('button');
             videoAIBtn.type = 'button';
-            videoAIBtn.className = 'device-menu-action-btn';
             const videoAIIcon = document.createElement('i');
             videoAIIcon.className = 'fas fa-robot';
             videoAIBtn.appendChild(videoAIIcon);
@@ -8447,19 +8439,32 @@ function setupQuickDeviceSwitchDropdowns() {
 
         if (showNoiseSuppression || showPushToTalk || showDominantSpeakerFocus) {
             appendMenuDivider(audioMenu);
-            appendMenuHeader(audioMenu, 'fas fa-ear-listen', 'Microphone Controls');
+            appendMenuHeader(audioMenu, 'fas fa-sliders', 'Microphone Controls');
 
             if (showNoiseSuppression) {
-                appendMenuToggle(audioMenu, 'deviceMenuNoiseSuppression', 'Noise cancellation', switchNoiseSuppression);
+                appendMenuToggle(
+                    audioMenu,
+                    'deviceMenuNoiseSuppression',
+                    'Noise cancellation',
+                    'fas fa-ear-listen',
+                    switchNoiseSuppression
+                );
             }
             if (showPushToTalk) {
-                appendMenuToggle(audioMenu, 'deviceMenuPushToTalk', 'Push to talk', switchPushToTalk);
+                appendMenuToggle(
+                    audioMenu,
+                    'deviceMenuPushToTalk',
+                    'Push to talk',
+                    'fas fa-hand-pointer',
+                    switchPushToTalk
+                );
             }
             if (showDominantSpeakerFocus) {
                 appendMenuToggle(
                     audioMenu,
                     'deviceMenuDominantSpeakerFocus',
                     'Speaker Focus',
+                    'fas fa-eye',
                     switchDominantSpeakerFocus
                 );
             }
@@ -8518,7 +8523,6 @@ function setupQuickDeviceSwitchDropdowns() {
         // Test speaker button
         const testBtn = document.createElement('button');
         testBtn.type = 'button';
-        testBtn.className = 'device-menu-action-btn';
         const testIcon = document.createElement('i');
         testIcon.className = 'fa-solid fa-circle-play';
         testBtn.appendChild(testIcon);
@@ -8532,7 +8536,6 @@ function setupQuickDeviceSwitchDropdowns() {
         // Settings button
         const settingsBtn = document.createElement('button');
         settingsBtn.type = 'button';
-        settingsBtn.className = 'device-menu-action-btn';
         const settingsIcon = document.createElement('i');
         settingsIcon.className = 'fas fa-cog';
         settingsBtn.appendChild(settingsIcon);
@@ -10318,7 +10321,7 @@ function whiteboardAction(data, emit = true) {
             if (!isPresenter) {
                 elemDisplay('whiteboardTitle', true, 'flex');
                 elemDisplay('whiteboardOptions', true, 'flex');
-                elemDisplay('whiteboardButton', true);
+                elemDisplay('whiteboardButton', true, 'flex');
                 wbDrawing(true);
                 wbIsLock = false;
             }
@@ -10823,7 +10826,7 @@ function getParticipantsList(peers) {
             publicMenuItems += renderParticipantMenuGroup('Danger zone');
             publicMenuItems += renderParticipantMenuItem(
                 renderParticipantActionButton({
-                    buttonClass: 'btn-sm ml5 participant-action-danger',
+                    buttonClass: 'btn-sm ml5 menu-danger',
                     buttonId: 'ejectAllButton',
                     onClick: `rc.peerAction('me','${socket.id}','eject',true,true)`,
                     iconHtml: _PEER.ejectPeer,
@@ -10964,7 +10967,7 @@ function getParticipantsList(peers) {
             if (canModerate && BUTTONS.participantsList.ejectButton) {
                 menuItems += renderParticipantMenuItem(
                     renderParticipantActionButton({
-                        buttonClass: 'btn-sm ml5 participant-action-danger',
+                        buttonClass: 'btn-sm ml5 menu-danger',
                         buttonId: `${peer_id}___pEject`,
                         onClick: `rc.peerAction('me','${peer_id}','eject')`,
                         iconHtml: peer_eject,
@@ -10975,7 +10978,7 @@ function getParticipantsList(peers) {
             if (canModerate && BUTTONS.participantsList.banButton) {
                 menuItems += renderParticipantMenuItem(
                     renderParticipantActionButton({
-                        buttonClass: 'btn-sm ml5 participant-action-danger',
+                        buttonClass: 'btn-sm ml5 menu-danger',
                         buttonId: `${peer_id}___pBan`,
                         onClick: `rc.peerAction('me','${peer_id}','ban')`,
                         iconHtml: peer_ban,
@@ -11105,7 +11108,7 @@ function getParticipantsList(peers) {
                 if (BUTTONS.participantsList.ejectButton) {
                     menuItems += renderParticipantMenuItem(
                         renderParticipantActionButton({
-                            buttonClass: 'btn-sm ml5 participant-action-danger',
+                            buttonClass: 'btn-sm ml5 menu-danger',
                             buttonId: `${peer_id}___pEject`,
                             onClick: `rc.peerAction('me','${peer_id}','eject')`,
                             iconHtml: peer_eject,
@@ -11116,7 +11119,7 @@ function getParticipantsList(peers) {
                 if (BUTTONS.participantsList.banButton) {
                     menuItems += renderParticipantMenuItem(
                         renderParticipantActionButton({
-                            buttonClass: 'btn-sm ml5 participant-action-danger',
+                            buttonClass: 'btn-sm ml5 menu-danger',
                             buttonId: `${peer_id}___pBan`,
                             onClick: `rc.peerAction('me','${peer_id}','ban')`,
                             iconHtml: peer_ban,

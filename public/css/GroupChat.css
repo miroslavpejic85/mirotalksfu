@@ -205,19 +205,6 @@
     background: color-mix(in srgb, var(--state-on) 85%, white);
 }
 
-.chat-action-icon-btns .participant-list-dropdown-menu button {
-    width: 95%;
-    height: auto;
-    justify-content: flex-start;
-    padding: 9px 12px;
-    background: transparent;
-    font-size: 0.8rem;
-}
-
-.chat-action-icon-btns .participant-list-dropdown-menu button:hover {
-    background: rgba(255, 255, 255, 0.08);
-}
-
 /* avatar | name and status | actions menu, then the media buttons below the name */
 .people-list .chat-list > li {
     display: grid;
@@ -364,10 +351,6 @@
 .people-list .dropdown {
     position: relative;
     z-index: 31;
-}
-
-.people-list .dropdown-menu {
-    z-index: 1085 !important;
 }
 
 .people-list .status {
@@ -528,18 +511,6 @@
 
 .chat-menu-tools .dropdown-toggle::after {
     display: none;
-}
-
-.chat-menu-tools .dropdown-menu {
-    width: 320px;
-    min-width: 0;
-    max-width: calc(100vw - 16px);
-}
-
-.chat-menu-tools .dropdown-menu button {
-    box-sizing: border-box;
-    width: 100%;
-    min-width: 0;
 }
 
 @container chat-panel (max-width: 420px) {

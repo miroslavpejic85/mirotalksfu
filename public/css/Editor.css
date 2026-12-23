@@ -174,26 +174,13 @@
 }
 
 .editor-compact-menu .dropdown-menu {
-    width: 190px;
-    max-width: calc(100vw - 16px);
-    padding: 8px;
-    box-sizing: border-box;
+    width: max-content;
+    min-width: 190px;
+    max-width: calc(100cqw - 16px);
 }
 
-.editor-compact-menu .dropdown-menu button {
-    display: flex;
-    align-items: center;
-    justify-content: flex-start;
-    width: 100%;
-    min-width: 0;
-    height: auto;
-    min-height: 38px;
-    padding: 9px 10px;
-    gap: 8px;
-    white-space: nowrap;
-}
-
-.editor-compact-menu .dropdown-menu .editor-narrow-action {
+/* Shown only once the header has no room for their button */
+#editorRoom .dropdown-menu button.editor-narrow-action {
     display: none;
 }
 
@@ -282,7 +269,7 @@
         display: none !important;
     }
 
-    .editor-compact-menu .dropdown-menu .editor-narrow-action {
+    #editorRoom .dropdown-menu button.editor-narrow-action {
         display: flex;
     }
 }

@@ -4599,7 +4599,7 @@ class RoomClient {
                     );
                 BUTTONS.producerVideo.videoMirrorButton &&
                     myDropdownContent.appendChild(
-                        this.createDropdownItem(mv, 'Mirror', myDropdownContent, null, () =>
+                        this.createDropdownItem(mv, 'Mirror', myDropdownContent, false, () =>
                             elem.classList.contains('mirror')
                         )
                     );
@@ -5535,7 +5535,7 @@ class RoomClient {
                     eVc.appendChild(this.createDropdownItem(hg, 'Hide from grid', eVc));
                 BUTTONS.consumerVideo.videoMirrorButton &&
                     eVc.appendChild(
-                        this.createDropdownItem(mv, 'Mirror', eVc, null, () => elem.classList.contains('mirror'))
+                        this.createDropdownItem(mv, 'Mirror', eVc, false, () => elem.classList.contains('mirror'))
                     );
                 BUTTONS.consumerVideo.fullScreenButton &&
                     this.isVideoFullScreenSupported &&
@@ -5561,9 +5561,9 @@ class RoomClient {
                     canInteract &&
                     eVc.appendChild(this.createDropdownItem(sv, 'Send Video/Audio', eVc));
                 BUTTONS.consumerVideo.ejectButton &&
-                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'var(--danger-text)'));
+                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, true));
                 BUTTONS.consumerVideo.banButton &&
-                    eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'var(--danger-text)'));
+                    eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, true));
 
                 eDiv.appendChild(eBtn);
                 document.body.appendChild(eVc);
@@ -6000,9 +6000,8 @@ class RoomClient {
                 canInteract &&
                 eVc.appendChild(this.createDropdownItem(sv, 'Send Video/Audio', eVc));
             BUTTONS.videoOff.ejectButton &&
-                eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'var(--danger-text)'));
-            BUTTONS.videoOff.banButton &&
-                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'var(--danger-text)'));
+                eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, true));
+            BUTTONS.videoOff.banButton && eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, true));
         }
 
         eDiv.appendChild(eBtn);
@@ -8056,7 +8055,7 @@ class RoomClient {
     // DROPDOWN MENU HELPERS
     // ####################################################
 
-    createDropdownItem(btnEl, label, dropdownContent, color, isActive) {
+    createDropdownItem(btnEl, label, dropdownContent, isDanger = false, isActive = null) {
         const item = document.createElement('div');
         item.className = 'navbar-dropdown-item';
         if (typeof isActive === 'function') item._isActive = isActive;
@@ -8066,10 +8065,7 @@ class RoomClient {
         caption.__i18nSrc = label;
         span.appendChild(caption);
         item.appendChild(span);
-        if (color) {
-            btnEl.style.setProperty('color', color, 'important');
-            span.style.setProperty('color', color, 'important');
-        }
+        item.classList.toggle('menu-danger', isDanger);
         let dispatching = false;
         item.addEventListener('click', (e) => {
             if (dispatching) return;
@@ -8094,7 +8090,7 @@ class RoomClient {
             proxyButton,
             label,
             dropdownContent,
-            null,
+            false,
             () => sourceButton.style.color === 'var(--state-on)'
         );
     }
@@ -16135,13 +16131,13 @@ class RoomClient {
                 canModerate && BUTTONS.consumerVideo.ejectButton,
                 () => {
                     const ko = this.createButton(`${prefix}kickOut`, html.kickOut);
-                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'var(--danger-text)'));
+                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, true));
                     this.handleKO(ko.id, remotePeerId);
                 }
             );
             this.reconcilePresenterMenuItem(eVc, `${prefix}ban`, canModerate && BUTTONS.consumerVideo.banButton, () => {
                 const ban = this.createButton(`${prefix}ban`, html.ban);
-                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'var(--danger-text)'));
+                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, true));
                 this.handleBAN(ban.id, remotePeerId);
             });
         });
@@ -16170,13 +16166,13 @@ class RoomClient {
                 canModerate && BUTTONS.videoOff.ejectButton,
                 () => {
                     const ko = this.createButton(`${prefix}kickOut`, html.kickOut);
-                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, 'var(--danger-text)'));
+                    eVc.appendChild(this.createDropdownItem(ko, 'Eject participant', eVc, true));
                     this.handleKO(ko.id, peerId);
                 }
             );
             this.reconcilePresenterMenuItem(eVc, `${prefix}ban`, canModerate && BUTTONS.videoOff.banButton, () => {
                 const ban = this.createButton(`${prefix}ban`, html.ban);
-                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, 'var(--danger-text)'));
+                eVc.appendChild(this.createDropdownItem(ban, 'Ban participant', eVc, true));
                 this.handleBAN(ban.id, peerId);
             });
             this.reconcilePresenterMenuItem(

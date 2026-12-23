@@ -1403,54 +1403,6 @@ img.vb-video-thumb {
     right: 0;
     min-width: 220px;
     z-index: 9999;
-    border: 1px solid var(--room-border) !important;
-    border-radius: 12px !important;
-    background: var(--menu-bg) !important;
-    box-shadow: var(--room-shadow);
-    padding: 6px;
-    text-align: left;
-}
-
-#bottomButtons #exitMenu button {
-    display: flex;
-    width: 100%;
-    height: auto;
-    align-items: center;
-    justify-content: flex-start;
-    text-align: left;
-    padding: 10px 16px;
-    font-size: 0.9rem;
-    border-radius: 8px;
-    background: transparent;
-    color: #fff;
-    transition:
-        color var(--motion-fast) ease,
-        background-color var(--motion-fast) ease;
-}
-
-#bottomButtons #exitMenu button:hover {
-    padding-left: 16px;
-    background: var(--surface-2) !important;
-    transform: none;
-}
-
-#bottomButtons #exitMenu button i {
-    width: 20px;
-    min-width: 20px;
-    text-align: center;
-    margin-right: 10px;
-    font-size: 1.1em;
-}
-
-#bottomButtons #exitMenu .red {
-    color: #dc3545 !important;
-}
-
-#bottomButtons #exitLeaveAllBtn {
-    margin-top: 4px;
-    border-top: 1px solid var(--room-border) !important;
-    border-radius: 0 0 8px 8px;
-    color: #ff5c69;
 }
 
 #bottomButtons #exitLeaveAllBtn:hover,
@@ -1516,12 +1468,7 @@ img.vb-video-thumb {
 #bottomButtons .split-btn .dropdown-menu {
     z-index: 9999;
     position: absolute;
-    padding: 10px 5px;
     max-height: calc(100vh - 96px);
-    border: 1px solid var(--room-border) !important;
-    border-radius: 12px !important;
-    background: var(--menu-bg) !important;
-    box-shadow: var(--room-shadow);
 }
 
 #bottomButtons .dropup .dropdown-menu {
@@ -1546,37 +1493,10 @@ img.vb-video-thumb {
     box-sizing: border-box;
     overflow-x: hidden;
     overflow-y: auto;
+    width: max-content;
     min-width: 190px !important;
     max-width: calc(100vw - 24px);
     max-height: calc(100vh - 96px);
-    padding: 8px 6px;
-    border: 1px solid var(--room-border) !important;
-    border-radius: 12px !important;
-    background: var(--menu-bg) !important;
-    box-shadow: var(--room-shadow);
-}
-
-#bottomButtons #participantViewMenu button {
-    display: flex;
-    box-sizing: border-box;
-    width: 100%;
-    height: 35px;
-    min-width: 0;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    color: #fff;
-    text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transform: none;
-}
-
-#bottomButtons #participantViewMenu button i {
-    width: 18px;
-    min-width: 18px;
-    text-align: center;
 }
 
 #bottomButtons #participantViewMenu button.active {
@@ -1592,24 +1512,6 @@ img.vb-video-thumb {
     margin-left: auto;
     padding-left: 8px;
     font-weight: 600;
-}
-
-#bottomButtons #participantViewMenu .participant-view-divider {
-    height: 1px;
-    margin: 6px 4px;
-    background: var(--room-border);
-}
-
-#bottomButtons #participantViewMenu .participant-view-section {
-    margin: 0;
-    padding: 4px 16px 6px;
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 0.75rem;
-    text-transform: uppercase;
-    letter-spacing: 0.04em;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
 }
 
 /* Participant view layout icons: white SVG backgrounds (Safari mis-paints currentColor + mask icons dark) */
@@ -1669,28 +1571,13 @@ img.vb-video-thumb {
     transform: rotate(90deg);
 }
 
-/* Override bottomButtons button rule for dropdown menu items */
-#bottomButtons .dropdown-menu button {
-    width: auto;
-    font-size: 0.8em;
-    padding: 8px 16px;
-    border-radius: 8px;
-    background: none;
-    transition:
-        color var(--motion-fast) ease,
-        background-color var(--motion-fast) ease;
-}
-
-/* Quick device picker dropdown menu: keep items left-aligned and avoid wrapping */
+/* Quick device picker: long device names are cut */
 #bottomButtons #startAudioDeviceMenu,
 #bottomButtons #startVideoDeviceMenu {
     min-width: 280px !important;
     /* Lock to intrinsic content width so Safari does not re-fit the menu on hover. */
     width: max-content !important;
-    max-width: calc(100vw - 24px) !important;
-    text-align: left;
-    border: var(--border) !important;
-    padding: 8px 6px;
+    max-width: min(360px, calc(100vw - 24px)) !important;
 }
 
 #bottomButtons #settingsExtraMenu {
@@ -1699,9 +1586,6 @@ img.vb-video-thumb {
        shrink-to-fit fixed menu on hover repaint. Chrome already keeps it stable. */
     width: max-content !important;
     max-width: calc(100vw - 24px) !important;
-    text-align: left;
-    border: var(--border) !important;
-    padding: 8px 6px;
 }
 
 #bottomButtons #participantsActionsMenu,
@@ -1709,57 +1593,6 @@ img.vb-video-thumb {
     min-width: 210px !important;
     width: max-content !important;
     max-width: calc(100vw - 24px) !important;
-    padding: 8px 6px;
-}
-
-#bottomButtons #participantsActionsMenu button,
-#bottomButtons #raiseHandReactionsMenu button {
-    display: flex;
-    width: 100%;
-    height: 35px;
-    align-items: center;
-    justify-content: flex-start;
-    gap: 10px;
-    white-space: nowrap;
-}
-
-#bottomButtons #participantsActionsMenu button i,
-#bottomButtons #raiseHandReactionsMenu button i {
-    width: 18px;
-    text-align: center;
-}
-
-/* Raise hand by gesture quick switch, separated from Room Reactions when both are shown */
-#bottomButtons #raiseHandReactionsMenu .device-menu-toggle-row {
-    padding: 6px 12px 6px 17px;
-    font-size: 0.8em;
-}
-
-/* Line the label up with the Room Reactions button text */
-#bottomButtons #raiseHandReactionsMenu .device-menu-toggle-row label {
-    gap: 18px;
-}
-
-#bottomButtons #raiseHandRoomReactionsBtn:not(.hidden) + .device-menu-toggle-row {
-    margin-top: 6px;
-    padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-#bottomButtons #settingsExtraMenu .extra-menu-group {
-    font-size: 0.7rem;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    color: rgba(255, 255, 255, 0.55);
-    padding: 10px 16px 4px;
-    pointer-events: none;
-    user-select: none;
-}
-
-#bottomButtons #settingsExtraMenu .extra-menu-divider {
-    height: 1px;
-    background: rgba(255, 255, 255, 0.08);
-    margin: 6px 12px;
 }
 
 /* Mobile: keep toolbar dropdowns inside the viewport and scrollable. */
@@ -1780,8 +1613,6 @@ img.vb-video-thumb {
         overflow-y: auto;
         max-height: calc(100vh - 100px);
         max-height: calc(100dvh - 100px);
-        border-radius: var(--border-radius);
-        box-shadow: var(--box-shadow);
     }
 
     #bottomButtons #startAudioDeviceMenu,
@@ -1797,76 +1628,6 @@ img.vb-video-thumb {
     }
 }
 
-/* Audio device dropdown: section headers + divider (Microphones / Speakers / Camera) */
-#bottomButtons #startAudioDeviceMenu .device-menu-header,
-#bottomButtons #startVideoDeviceMenu .device-menu-header {
-    display: flex;
-    align-items: center;
-    gap: 7px;
-    padding: 12px 10px 6px;
-    color: rgba(255, 255, 255, 0.52);
-    font-size: 0.68rem;
-    font-weight: 700;
-    line-height: 1.2;
-    text-transform: uppercase;
-    user-select: none;
-    pointer-events: none;
-}
-
-#bottomButtons #startAudioDeviceMenu .device-menu-header i,
-#bottomButtons #startVideoDeviceMenu .device-menu-header i {
-    width: 14px;
-    text-align: center;
-    font-size: 0.8rem;
-    opacity: 0.8;
-}
-
-#bottomButtons #startAudioDeviceMenu .device-menu-divider,
-#bottomButtons #startVideoDeviceMenu .device-menu-divider {
-    height: 1px;
-    margin: 7px 10px;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-#bottomButtons #startAudioDeviceMenu button,
-#bottomButtons #startVideoDeviceMenu button,
-#bottomButtons #settingsExtraMenu button,
-#bottomButtons #participantViewMenu button {
-    display: flex;
-    width: 100%;
-    height: 35px;
-    align-items: center;
-    justify-content: flex-start;
-    text-align: left;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    transform: none !important;
-    transition: padding 0.2s ease;
-}
-
-#bottomButtons #startAudioDeviceMenu button,
-#bottomButtons #startVideoDeviceMenu button {
-    height: 38px;
-    padding-right: 12px;
-    padding-left: 12px;
-}
-
-#bottomButtons #settingsExtraMenu button:hover {
-    padding-left: 16px;
-    padding-right: 10px;
-    background: var(--surface-2) !important;
-}
-
-#bottomButtons #settingsExtraMenu button i {
-    width: 20px;
-    min-width: 20px;
-    text-align: center;
-    margin-right: 10px;
-    font-size: 1.1em;
-    display: inline-block;
-}
-
 /* Toolbar buttons show their label only once moved into the settings extra menu (compact screens). */
 .toolbar-overflow-label {
     display: none;
@@ -1874,61 +1635,6 @@ img.vb-video-thumb {
 
 #settingsExtraMenu .toolbar-overflow-label {
     display: inline;
-}
-
-/* Action buttons in device menu */
-#bottomButtons #startAudioDeviceMenu .device-menu-action-btn,
-#bottomButtons #startVideoDeviceMenu .device-menu-action-btn,
-#bottomButtons #settingsExtraMenu .device-menu-action-btn {
-    background: transparent;
-    border: 1px solid var(--border-color);
-    color: #fff;
-    font-weight: 500;
-    gap: 8px;
-    transition: all 0.2s ease;
-}
-
-#bottomButtons #startAudioDeviceMenu .device-menu-action-btn:hover,
-#bottomButtons #startVideoDeviceMenu .device-menu-action-btn:hover,
-#bottomButtons #settingsExtraMenu .device-menu-action-btn:hover {
-    background: var(--surface-2) !important;
-    border-color: var(--btns-color);
-    transform: translateY(-1px) !important;
-}
-
-#bottomButtons #startAudioDeviceMenu .device-menu-action-btn i,
-#bottomButtons #startVideoDeviceMenu .device-menu-action-btn i,
-#bottomButtons #settingsExtraMenu .device-menu-action-btn i {
-    width: 18px;
-    text-align: center;
-}
-
-/* Noise cancellation toggle row in audio device menu */
-.device-menu-toggle-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    padding: 6px 12px;
-    margin: 0;
-    color: #fff;
-    font-size: 0.9rem;
-    user-select: none;
-}
-
-.device-menu-toggle-row p {
-    margin: 0;
-}
-
-.device-menu-toggle-row label {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.device-menu-toggle-row label i {
-    width: 18px;
-    text-align: center;
 }
 
 /* Background image picker inside the video device menu */
@@ -2115,8 +1821,7 @@ img.vb-video-thumb {
     transform: none;
 }
 
-#bottomButtons button:focus-visible,
-#bottomButtons .dropdown-menu button:focus-visible {
+#bottomButtons button:focus-visible {
     outline: 2px solid var(--room-accent);
     outline-offset: 2px;
 }
@@ -4838,65 +4543,173 @@ img.vb-video-thumb {
 }
 
 /*--------------------------------------------------------------
-# Dropdown menu
+# Menus: one look for the toolbar, chat, transcription, participants, whiteboard, editor, tile and exit menus
 --------------------------------------------------------------*/
 
 .dropdown-menu {
     position: fixed;
-    /* max-height: 300px; */
-    border: 1px solid var(--room-border) !important;
-    border-radius: 12px !important;
-    background: var(--menu-bg) !important;
-    box-shadow: var(--room-shadow);
-    overflow-y: auto;
     overflow-x: hidden;
-    padding: 6px 0;
+    overflow-y: auto;
 }
 
-.dropdown-menu button {
-    min-width: 240px;
-    padding: 8px 16px;
+/* #exitMenu inside :is() gives the whole list an id's weight: over bootstrap (linked after this file)
+   and over the big round buttons of #bottomButtons, without !important */
+:is(.dropdown-menu, .navbar-dropdown-content, #exitMenu) {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 6px;
+    list-style: none;
+    text-align: start;
+    color: #fff;
+    border: 1px solid var(--room-border);
+    border-radius: 12px;
+    background: var(--menu-bg);
+    box-shadow: var(--room-shadow);
+}
+
+/* Rows: icon column + label */
+:is(.dropdown-menu, #exitMenu) :is(button:not(.device-menu-bg-card), .menu-switch-row, .device-menu-volume-row),
+.navbar-dropdown-item {
+    display: flex;
     align-items: center;
     justify-content: flex-start;
-    font-size: 0.8em;
-    text-align: left;
-    border: none;
-    background: none;
-    cursor: pointer;
+    gap: 10px;
+    box-sizing: border-box;
+    width: 100%;
+    min-width: 0;
+    height: auto;
+    min-height: 36px;
+    margin: 0;
+    padding: 7px 10px;
+    color: #fff;
+    background: transparent;
+    border: 1px solid transparent;
     border-radius: 8px;
-    transition:
-        color var(--motion-fast) ease,
-        background-color var(--motion-fast) ease;
+    font-size: 0.85rem;
+    font-weight: 500;
+    line-height: 1.3;
+    text-align: start;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    cursor: pointer;
+    transition: background-color var(--motion-fast) ease;
 }
 
-.dropdown-menu button:hover {
-    background: var(--room-control-hover) !important;
-    color: #ffffff;
-    padding-left: 16px;
+:is(.dropdown-menu, #exitMenu) :is(button:not(.device-menu-bg-card, :disabled), .menu-switch-row):hover,
+.navbar-dropdown-item:hover {
+    background: var(--surface-2);
 }
 
-.dropdown-menu button i,
-.dropdown-menu button svg {
-    margin-right: 8px;
+:is(.dropdown-menu, #exitMenu) button:not(.device-menu-bg-card):focus-visible {
+    outline: 2px solid var(--room-accent);
+    outline-offset: -2px;
 }
 
-.dropdown-menu li {
-    padding: 2px 8px;
+:is(.dropdown-menu, #exitMenu) button:not(.device-menu-bg-card):disabled {
+    opacity: 0.6;
+    cursor: default;
 }
 
-.dropdown-menu li:hover {
-    background: transparent;
+:is(.dropdown-menu, #exitMenu)
+    :is(button:not(.device-menu-bg-card), .menu-switch-row, .device-menu-volume-row, .device-menu-header)
+    > :is(i, svg, .menu-icon-space, .participant-action-icon) {
+    flex: 0 0 18px;
+    width: 18px;
+    margin: 0;
+    font-size: 0.9rem;
+    text-align: center;
 }
 
-.dropdown-menu li button {
-    background: transparent;
+/* Here a slashed or red icon names an action or something off: it does not mean muted */
+:is(.dropdown-menu, #exitMenu) :is(.fa-microphone-slash, .fa-video-slash, .participant-action-icon > .red) {
+    color: inherit !important;
 }
 
-.dropdown-menu hr {
-    border: none;
+/* Only for what cannot be undone */
+:is(.dropdown-menu, #exitMenu) button.menu-danger.menu-danger,
+.navbar-dropdown-item.menu-danger {
+    color: var(--danger-text);
+}
+
+:is(.dropdown-menu, #exitMenu) button.menu-danger.menu-danger:hover,
+.navbar-dropdown-item.menu-danger:hover {
+    background: color-mix(in srgb, var(--danger-text) 16%, transparent);
+}
+
+/* The switch is taller than the text: same row height as the others */
+:is(.dropdown-menu, #exitMenu) .menu-switch-row.menu-switch-row {
+    padding-block: 2px;
+    cursor: default;
+}
+
+.menu-switch-row > label {
+    display: flex;
+    flex: 1 1 auto;
+    align-items: center;
+    align-self: stretch;
+    min-width: 0;
+    cursor: pointer;
+}
+
+.menu-switch-row > .form-check {
+    flex: 0 0 auto;
+    margin: 0;
+}
+
+.dropdown-menu .device-menu-volume-row {
+    cursor: default;
+    user-select: none;
+}
+
+.dropdown-menu :is(.device-menu-header, .participant-view-section, .participant-menu-group-label) {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    margin: 0;
+    padding: 8px 10px 6px;
+    color: rgba(255, 255, 255, 0.55);
+    font-size: 0.68rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    line-height: 1.2;
+    text-transform: uppercase;
+    pointer-events: none;
+    user-select: none;
+}
+
+.dropdown-menu :is(.device-menu-divider, .participant-view-divider, hr) {
     height: 1px;
-    background: rgba(255, 255, 255, 0.08);
-    margin: 6px 12px;
+    margin: 6px 10px;
+    border: 0;
+    background: rgba(255, 255, 255, 0.1) !important; /* over the global white hr */
+    opacity: 1;
+}
+
+/* Chat and transcription: anchored to the panel header, not to the button (data-bs-display="static"),
+   so a narrow docked panel does not cut the menu */
+:is(.chat-menu-tools, .transcription-menu-tools) .dropdown {
+    position: static;
+}
+
+:is(.chat-menu-tools, .transcription-menu-tools) .dropdown-menu.dropdown-menu {
+    top: calc(100% - 6px);
+    right: 12px;
+    left: auto;
+    width: min(272px, calc(100% - 24px));
+    min-width: 0;
+    max-height: calc(100dvh - 72px);
+}
+
+/* Its header already has a margin */
+.transcription-menu-tools .dropdown-menu.dropdown-menu {
+    right: 2px;
+}
+
+@media (hover: none) and (pointer: coarse) {
+    :is(.dropdown-menu, #exitMenu) :is(button:not(.device-menu-bg-card), .menu-switch-row, .device-menu-volume-row),
+    .navbar-dropdown-item {
+        min-height: 44px;
+    }
 }
 
 .dropdown-toggle {
@@ -4938,76 +4751,26 @@ img.vb-video-thumb {
     outline: none;
 }
 
-/* Fixed width so every participant menu (and every row in it) is the same size */
-/* !important: bootstrap.min.css is linked after this file and resets .dropdown-menu */
-.participant-list-dropdown-menu {
-    width: 240px !important;
-    min-width: 0 !important;
-    max-width: calc(100vw - 30px) !important;
-    max-height: min(70vh, 520px) !important;
-    padding: 8px 8px 12px !important;
-    z-index: 1085 !important;
+/* Fixed width so every participant menu is the same size */
+.dropdown-menu.participant-list-dropdown-menu {
+    width: 280px;
+    min-width: 0;
+    max-width: calc(100vw - 30px);
+    max-height: min(70vh, 520px);
+    z-index: 1085;
 }
 
-.participant-list-dropdown-menu li {
-    padding: 0 !important;
-}
-
-/* `width: 100%` + `min-width: 0` make every row span the menu's content box exactly, instead of
-   shrinking to its label or overflowing via the generic `.dropdown-menu button { min-width: 240px }` */
-.participant-list-dropdown-menu button {
-    display: flex !important;
-    box-sizing: border-box;
-    width: 95% !important;
-    min-width: 0 !important;
-    max-width: 100%;
-    gap: 10px;
-    padding: 9px 12px;
-    border-radius: 10px;
-    color: #fff;
-}
-
-/* Keep the row stable on hover instead of shifting its text */
-.participant-list-dropdown-menu button:hover {
-    padding-left: 12px;
-}
-
-.participant-list-dropdown-menu .participant-action-icon {
+.dropdown-menu .participant-action-icon {
     display: inline-flex;
-    align-items: center;
     justify-content: center;
-    flex: 0 0 18px;
-    width: 18px;
-    opacity: 0.9;
-}
-
-.participant-list-dropdown-menu .participant-action-icon i,
-.participant-list-dropdown-menu .participant-action-icon svg {
-    margin-right: 0;
-}
-
-.participant-list-dropdown-menu .participant-action-label {
-    flex: 1 1 auto;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.participant-list-dropdown-menu .participant-action-danger {
-    color: #ff8080;
-}
-
-.participant-list-dropdown-menu .participant-action-danger:hover {
-    background: rgba(255, 82, 82, 0.16);
-    color: #ff5252;
 }
 
 .participant-list-dropdown-menu .participant-menu-header {
     display: flex;
     align-items: center;
     gap: 10px;
-    margin: -8px -8px 6px;
-    padding: 12px 14px !important;
+    margin: -6px -6px 6px;
+    padding: 12px 14px;
     background: rgba(255, 255, 255, 0.04);
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
@@ -5023,7 +4786,7 @@ img.vb-video-thumb {
 
 .participant-menu-header-title {
     color: #fff;
-    font-size: 0.82em;
+    font-size: 0.85rem;
     font-weight: 600;
     letter-spacing: 0.01em;
     overflow: hidden;
@@ -5031,21 +4794,10 @@ img.vb-video-thumb {
     white-space: nowrap;
 }
 
-.participant-menu-group-label {
-    margin: 8px 6px 4px;
-    padding: 18px 6px 4px !important;
-    border-top: 1px solid rgba(255, 255, 255, 0.07);
-    color: rgba(255, 255, 255, 0.45);
-    font-size: 0.7em;
-    font-weight: 700;
-    letter-spacing: 0.08em;
-    text-transform: uppercase;
-}
-
-.participant-menu-header + .participant-menu-group-label {
-    margin-top: 0;
-    padding-top: 4px !important;
-    border-top: none;
+.dropdown-menu li:not(.participant-menu-header) + .participant-menu-group-label {
+    margin-top: 6px;
+    padding-top: 14px;
+    border-top: 1px solid rgba(255, 255, 255, 0.1);
 }
 
 .participant-list-dropdown-slot,
@@ -7021,15 +6773,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     color: #fff;
 }
 
-.device-menu-volume-row {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 6px 12px;
-    color: #fff;
-    user-select: none;
-}
-
 /*--------------------------------------------------------------
 # Settings Room Lobby
 --------------------------------------------------------------*/
@@ -7199,12 +6942,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 
 .transcription-menu-tools .dropdown-toggle::after {
     display: none;
-}
-
-.transcription-menu-tools .dropdown-menu {
-    width: 320px;
-    min-width: 0;
-    max-width: calc(100vw - 16px);
 }
 
 @container transcription (max-width: 360px) {
@@ -7462,43 +7199,6 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 /*--------------------------------------------------------------
 # Transcription switch rows (dropdown menu)
 --------------------------------------------------------------*/
-
-.transcription-switch-row {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    padding: 5px 15px;
-    gap: 10px;
-    color: #fff;
-    white-space: nowrap;
-    border-radius: 8px;
-    transition: background 0.2s ease;
-}
-
-.transcription-switch-row:hover {
-    background: rgba(255, 255, 255, 0.06);
-}
-
-.transcription-switch-row i {
-    font-size: 1rem;
-    width: 20px;
-    text-align: center;
-    flex-shrink: 0;
-}
-
-.transcription-switch-label {
-    flex: 1;
-    font-size: 0.85rem;
-    line-height: 1.25;
-    white-space: normal;
-    cursor: default;
-}
-
-.transcription-switch-row .form-check {
-    margin: 0;
-    padding: 0;
-    flex-shrink: 0;
-}
 
 /*--------------------------------------------------------------
 # Transcription room popup
@@ -8644,11 +8344,6 @@ button:hover {
     color: var(--state-on) !important;
 }
 
-/* Voice commands off is not a muted microphone */
-#speechRecIcon.fa-microphone-slash {
-    color: inherit !important;
-}
-
 .green {
     color: rgb(0, 255, 71) !important;
 }
@@ -9645,6 +9340,7 @@ button:hover {
 
 .whiteboard-canvas-area {
     position: relative;
+    isolation: isolate; /* its zoom buttons and labels stay under the header menu */
 }
 
 .whiteboard-participant-labels {
@@ -9897,56 +9593,14 @@ button:hover {
 }
 
 .whiteboard-header-options .dropdown-menu {
-    max-height: var(--wb-height) !important;
-    width: 264px;
+    width: max-content;
+    min-width: 230px;
     max-width: calc(100vw - 16px);
-    padding: 8px;
-    box-sizing: border-box;
+    max-height: calc(var(--wb-height) - 60px);
 }
 
-.whiteboard-header-options .dropdown-menu button {
-    justify-content: flex-start;
-    gap: 8px;
-    width: 100%;
-    min-width: 0;
-    height: auto;
-    min-height: 36px;
-    padding: 9px 10px;
-    white-space: nowrap;
-    line-height: 1.3;
-}
-.whiteboard-header-options .dropdown-menu button:hover {
-    background: var(--surface-2);
-}
-
-.whiteboard-menu-switch {
-    display: flex;
-    align-items: center;
-    justify-content: space-between;
-    gap: 16px;
-    min-width: 210px;
-    padding: 8px 12px;
-    color: #fff;
-    font-size: 0.8rem;
-    cursor: pointer;
-}
-
-.whiteboard-menu-switch > span:first-child {
-    display: inline-flex;
-    align-items: center;
-    gap: 8px;
-}
-
-.whiteboard-menu-switch .form-check-input {
-    flex: 0 0 auto;
-    margin: 0;
-}
-
-.whiteboard-header-options .dropdown-menu .whiteboard-compact-action {
-    display: none;
-}
-
-.whiteboard-header-options .dropdown-menu .whiteboard-narrow-action {
+/* Shown only once the header has no room for their button */
+#whiteboard .dropdown-menu button:is(.whiteboard-compact-action, .whiteboard-narrow-action) {
     display: none;
 }
 
@@ -9972,7 +9626,7 @@ button:hover {
         display: none !important;
     }
 
-    .whiteboard-header-options .dropdown-menu .whiteboard-compact-action {
+    #whiteboard .dropdown-menu button.whiteboard-compact-action {
         display: flex;
     }
 }
@@ -9982,7 +9636,7 @@ button:hover {
         display: none !important;
     }
 
-    .whiteboard-header-options .dropdown-menu .whiteboard-narrow-action {
+    #whiteboard .dropdown-menu button.whiteboard-narrow-action {
         display: flex;
     }
 }
