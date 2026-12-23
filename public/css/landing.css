@@ -1956,6 +1956,11 @@ main {
         transform: perspective(1000px) rotateY(45deg);
     }
 
+    /* Landing.js adds is-loaded: if it never runs, show the content anyway */
+    .has-animations:not(.is-loaded) [class*='reveal-'] {
+        animation: landingFailsafe 0.5s ease 4s forwards;
+    }
+
     .has-animations.is-loaded [class*='reveal-'] {
         transition:
             opacity 1s cubic-bezier(0.39, 0.575, 0.565, 1),
@@ -3881,36 +3886,9 @@ html:has(.sticky-header) {
     transform: translateY(0) scale(0.98);
 }
 
-/* Meeting picture: beside the title on wide screens, below the join box on small ones */
-.hero-stage {
-    position: relative;
-}
-
 /* Wide enough for "Real-time video calls.", too narrow to break the line inside "Real-time" */
 .landing-page .hero-title {
     max-width: 11em;
-}
-
-.landing-page .hero-figure {
-    display: block;
-    isolation: isolate;
-    width: calc(100% - 32px);
-    max-width: 620px;
-    margin: 32px auto 0;
-    filter: none;
-}
-
-.landing-page .hero-figure img {
-    display: block;
-    width: 100%;
-    height: auto;
-    filter: drop-shadow(0 24px 40px rgba(0, 0, 0, 0.45));
-}
-
-.landing-page .hero-figure::before,
-.landing-page .hero-figure::after {
-    z-index: -1;
-    opacity: 0.6;
 }
 
 @media (min-width: 641px) {
@@ -3923,10 +3901,6 @@ html:has(.sticky-header) {
 @media (max-width: 1023px) {
     .landing-page .hero-inner {
         min-height: 0;
-    }
-
-    .landing-page .hero-figure::after {
-        display: none;
     }
 }
 
@@ -3943,35 +3917,9 @@ html:has(.sticky-header) {
     }
 }
 
-@media (min-width: 1024px) {
-    .landing-page .hero-figure {
-        position: absolute;
-        top: 64px;
-        margin: 0;
-        left: calc(50% + 12px);
-        z-index: 1;
-        width: calc(50vw - 28px);
-        max-width: 600px;
-    }
-
-    .hero-stage:has(.hero-figure:not([style*='none'])) .hero-copy {
-        width: min(50%, 510px);
-    }
-}
-
-@media (min-width: 1200px) {
-    .landing-page .hero-figure {
-        left: calc(50% - 24px);
-    }
-}
-
 @media (min-width: 1024px) and (max-height: 820px) {
     .landing-page .hero-inner {
         min-height: 360px;
-    }
-
-    .landing-page .hero-figure {
-        top: 24px;
     }
 }
 
