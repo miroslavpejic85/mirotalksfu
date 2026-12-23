@@ -803,7 +803,7 @@ async function initClient() {
         setTippy('switchShowCameraOffParticipants', 'Show participants with the camera off in the grid', 'right');
         setTippy('switchShare', "Show 'Share Room' popup on join", 'right');
         setTippy('switchKeepButtonsVisible', 'Keep buttons always visible', 'right');
-        setTippy('switchKeepVideoButtonsVisible', 'Keep video buttons always visible', 'right');
+        setTippy('switchKeepVideoButtonsVisible', 'Always show video controls', 'right');
         setTippy('switchKeepAwake', 'Prevent sleep while the meeting is visible, even with the camera on', 'right');
         setTippy('switchChatPin', 'Auto pin chat when opened', 'right');
         setTippy('copyRoomUrlBtn', 'Share room link', 'left');

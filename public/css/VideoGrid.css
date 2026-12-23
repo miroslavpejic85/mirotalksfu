@@ -281,7 +281,7 @@
 }
 
 /* Video Menu Bar */
-/* "Keep video buttons visible": show the bar on every tile instead of only on hover */
+/* "Always show video controls": show the bar on every tile instead of only on hover */
 body.keep-video-buttons-visible .videoMenuBar.hidden {
     display: flex !important;
 }
