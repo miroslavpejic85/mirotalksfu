@@ -3891,10 +3891,10 @@ html:has(.sticky-header) {
     max-width: 11em;
 }
 
+/* Keep the hero figure's top illustration clear of the header nav. */
 @media (min-width: 641px) {
-    .landing-page .hero-copy {
-        width: 100%;
-        padding-right: 0;
+    .landing-page .hero-figure {
+        transform: translateY(48px);
     }
 }
 
