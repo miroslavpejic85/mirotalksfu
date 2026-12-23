@@ -8328,7 +8328,7 @@ function setupQuickDeviceSwitchDropdowns() {
             appendMenuToggle(
                 videoMenu,
                 'deviceMenuGestureHandRaise',
-                'Raise hand by gesture',
+                'Hand raise gesture',
                 'fas fa-hand-paper',
                 gestureHandRaiseEnabled,
                 (enabled) => setGestureHandRaise(enabled)
