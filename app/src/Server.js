@@ -4935,6 +4935,10 @@ function startServer() {
 
             if (!data.broadcast && !room.canSeePeer(socket.id, data.peer_id)) return;
 
+            if (data.broadcast && room.isBroadcastGuest(socket.id)) return;
+
+            room.fileTargets.set(socket.id, data.broadcast ? 'all' : data.peer_id);
+
             log.debug('Send File Info', data);
 
             data.broadcast ? room.broadCast(socket.id, 'fileInfo', data) : room.sendTo(data.peer_id, 'fileInfo', data);
@@ -4961,6 +4965,8 @@ function startServer() {
 
             if (!data.broadcast && !room.canSeePeer(socket.id, data.peer_id)) return;
 
+            if (data.broadcast && room.isBroadcastGuest(socket.id)) return;
+
             data.broadcast ? room.broadCast(socket.id, 'file', data) : room.sendTo(data.peer_id, 'file', data);
         });
 
@@ -4980,6 +4986,15 @@ function startServer() {
             data.sender_id = socket.id;
             data.peer_name = peer.peer_name;
 
+            const target = room.fileTargets.get(socket.id);
+            room.fileTargets.delete(socket.id);
+
+            // A broadcast guest must not interrupt the files the presenters are sending to others
+            if (room.isBroadcastGuest(socket.id) && target !== 'all') {
+                if (target) room.sendTo(target, 'fileAbort', data);
+                return;
+            }
+
             room.broadCast(socket.id, 'fileAbort', data);
         });
 
@@ -4998,6 +5013,14 @@ function startServer() {
 
             data.sender_id = socket.id;
             data.peer_name = peer.peer_name;
+
+            // A broadcast guest can stop only a file sent privately to them, not the one sent to everyone
+            if (room.isBroadcastGuest(socket.id)) {
+                for (const [sender_id, target] of room.fileTargets) {
+                    if (target === socket.id) room.sendTo(sender_id, 'receiveFileAbort', data);
+                }
+                return;
+            }
 
             room.broadCast(socket.id, 'receiveFileAbort', data);
         });

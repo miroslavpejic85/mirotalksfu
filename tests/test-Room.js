@@ -136,6 +136,12 @@ describe('test-Room', () => {
             json.recordingPeers.map(({ peer_id }) => peer_id).should.deepEqual(['other']);
         });
 
+        it('limits only the guests of a broadcast', () => {
+            makeRoom(true).isBroadcastGuest('guest').should.be.true();
+            makeRoom(true).isBroadcastGuest('cohost').should.be.false();
+            makeRoom(false).isBroadcastGuest('guest').should.be.false();
+        });
+
         it('follows role changes', () => {
             const room = makeRoom(true);
             room.peers.get('other').peer_presenter = true;

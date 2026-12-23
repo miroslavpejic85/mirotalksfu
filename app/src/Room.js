@@ -38,6 +38,7 @@ module.exports = class Room {
         this.activeSpeakerObserver = null;
         // ##########################
         this._isBroadcasting = false;
+        this.fileTargets = new Map(); // sender peer_id -> receiver peer_id, or 'all'
         // ##########################
         this._isLocked = false;
         this._isLobbyEnabled = false;
@@ -946,6 +947,7 @@ module.exports = class Room {
         peer.close();
 
         this.routerPool?.releasePeer(socket_id);
+        this.fileTargets?.delete(socket_id);
 
         this.delPeer(peer);
 
@@ -982,6 +984,11 @@ module.exports = class Room {
             this.peers.get(viewer_id)?.peer_presenter === true ||
             this.peers.get(peer_id)?.peer_presenter === true
         );
+    }
+
+    // Security: in broadcast mode guests can't address the whole room with files, only the presenters
+    isBroadcastGuest(peer_id) {
+        return this._isBroadcasting && this.peers.get(peer_id)?.peer_presenter !== true;
     }
 
     // Privacy: in broadcast mode only the presenters (and the peer itself) see a raised hand

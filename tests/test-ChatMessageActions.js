@@ -112,7 +112,7 @@ describe('chat message actions', () => {
     it('turns only real addresses into links, not text like "Agenda: intro"', () => {
         const { window } = setup();
         const methods = [
-            'formatMsg(msg)',
+            'formatMsg(msg, useMarkdown = isChatMarkdownOn)',
             'isValidHttpURL(input)',
             'isImageURL(input)',
             'getLink(input)',

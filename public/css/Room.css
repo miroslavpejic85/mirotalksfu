@@ -8316,7 +8316,8 @@ select.select-with-icon.select-icon-provider {
     background-image: var(--select-icon-provider), var(--select-icon-chevron);
 }
 
-.hidden {
+.hidden,
+.broadcast-limited {
     display: none !important;
 }
 

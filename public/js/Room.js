@@ -7689,6 +7689,7 @@ function updateSettingsExtraGroups() {
                 btn &&
                 settingsExtraMenu.contains(btn) &&
                 !btn.classList.contains('hidden') &&
+                !btn.classList.contains('broadcast-limited') &&
                 btn.style.display !== 'none'
             );
         });
@@ -11190,22 +11191,25 @@ function getParticipantsList(peers) {
                 menuItems += pinMenuItem;
                 menuItems += hideFromGridMenuItem;
 
+                if (BUTTONS.participantsList.sendFileButton || !isBroadcastingEnabled) {
+                    menuItems += renderParticipantMenuGroup('Share');
+                }
+
+                // Broadcast guests only see the presenters here, so they can send files to them
+                if (BUTTONS.participantsList.sendFileButton) {
+                    menuItems += renderParticipantMenuItem(
+                        renderParticipantActionButton({
+                            buttonClass: 'btn-sm ml5',
+                            buttonId: `${peer_id}___shareFile`,
+                            onClick: `rc.selectFileToShare('${peer_id}', false, ${JSON.stringify(peer_name)})`,
+                            iconHtml: peer_sendFile,
+                            label: 'Share file',
+                        })
+                    );
+                }
+
                 // NO ROOM BROADCASTING
                 if (!isBroadcastingEnabled) {
-                    menuItems += renderParticipantMenuGroup('Share');
-
-                    if (BUTTONS.participantsList.sendFileButton) {
-                        menuItems += renderParticipantMenuItem(
-                            renderParticipantActionButton({
-                                buttonClass: 'btn-sm ml5',
-                                buttonId: `${peer_id}___shareFile`,
-                                onClick: `rc.selectFileToShare('${peer_id}', false, ${JSON.stringify(peer_name)})`,
-                                iconHtml: peer_sendFile,
-                                label: 'Share file',
-                            })
-                        );
-                    }
-
                     menuItems += renderParticipantMenuItem(
                         renderParticipantActionButton({
                             buttonClass: 'btn-sm ml5',

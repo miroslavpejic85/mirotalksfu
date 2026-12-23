@@ -15,7 +15,13 @@ const fileSource = serverSource.slice(
 describe('Socket.IO file transfer sender identity', () => {
     function setup() {
         const handlers = {};
-        const room = { broadCast: sinon.spy(), sendTo: sinon.spy(), canSeePeer: sinon.stub().returns(true) };
+        const room = {
+            broadCast: sinon.spy(),
+            sendTo: sinon.spy(),
+            canSeePeer: sinon.stub().returns(true),
+            isBroadcastGuest: sinon.stub().returns(false),
+            fileTargets: new Map(),
+        };
         const peer = { peer_name: 'Bob', peer_avatar: 'https://example.com/bob.png' };
         const socket = {
             id: 'bob-id',
@@ -124,5 +130,62 @@ describe('Socket.IO file transfer sender identity', () => {
         handlers.file({ peer_id: 'carol-id', broadcast: false, fileData: 'x' });
 
         assert.equal(room.sendTo.callCount, 0);
+    });
+
+    describe('broadcast guest', () => {
+        function setupGuest() {
+            const context = setup();
+            context.room.isBroadcastGuest.returns(true);
+            return context;
+        }
+
+        it('can send files to a presenter but not to everyone', () => {
+            const { handlers, room } = setupGuest();
+
+            handlers.fileInfo({ peer_id: 'all', broadcast: true, fileName: 'a.txt' });
+            handlers.file({ peer_id: 'all', broadcast: true, fileData: 'x' });
+            assert.equal(room.broadCast.callCount, 0);
+            assert.equal(room.sendTo.callCount, 0);
+
+            handlers.fileInfo({ peer_id: 'host-id', broadcast: false, fileName: 'a.txt' });
+            handlers.file({ peer_id: 'host-id', broadcast: false, fileData: 'x' });
+            assert.deepEqual(
+                room.sendTo.args.map(([target, action]) => [target, action]),
+                [
+                    ['host-id', 'fileInfo'],
+                    ['host-id', 'file'],
+                ]
+            );
+        });
+
+        it('aborts only their own transfer', () => {
+            const { handlers, room } = setupGuest();
+
+            handlers.fileAbort({ peer_name: 'Bob' });
+            assert.equal(room.sendTo.callCount, 0);
+
+            handlers.fileInfo({ peer_id: 'host-id', broadcast: false, fileName: 'a.txt' });
+            handlers.fileAbort({ peer_name: 'Bob' });
+            assert.deepEqual(room.sendTo.lastCall.args.slice(0, 2), ['host-id', 'fileAbort']);
+            assert.equal(room.broadCast.callCount, 0);
+        });
+
+        it('stops a public transfer started before the broadcast', () => {
+            const { handlers, room } = setup();
+            handlers.fileInfo({ peer_id: 'bob-id', broadcast: true, fileName: 'a.txt' });
+            room.isBroadcastGuest.returns(true);
+            handlers.fileAbort({ peer_name: 'Bob' });
+            assert.equal(room.broadCast.lastCall.args[1], 'fileAbort');
+        });
+
+        it('cannot stop the file a presenter sends to everyone, only the one sent to them', () => {
+            const { handlers, room } = setupGuest();
+            room.fileTargets.set('host-id', 'all').set('cohost-id', 'bob-id');
+
+            handlers.receiveFileAbort({ peer_name: 'Bob' });
+            assert.equal(room.broadCast.callCount, 0);
+            assert.equal(room.sendTo.callCount, 1);
+            assert.deepEqual(room.sendTo.firstCall.args.slice(0, 2), ['cohost-id', 'receiveFileAbort']);
+        });
     });
 });

@@ -134,6 +134,7 @@ function createClient({ room, members, connect }, id, name, storage = {}, lobby 
         getTimeNow: () => '12:00',
         sanitizeHtml: (s) => s,
         formatMsg: (s) => s,
+        isPublicChatLimited: () => false,
         processMessage: (s) => s,
         processAIMessage: (s) => s,
         highlightCodeBlocks() {},

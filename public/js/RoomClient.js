@@ -1025,6 +1025,7 @@ class RoomClient {
             // ###################################################################################################
             isBroadcastingEnabled = isPresenter && !room.broadcasting ? isBroadcastingEnabled : room.broadcasting;
             console.log('07.1 ----> ROOM BROADCASTING', isBroadcastingEnabled);
+            this.updateBroadcastGuestTools();
             // ###################################################################################################
 
             if (BUTTONS.settings.tabRecording) {
@@ -2143,6 +2144,7 @@ class RoomClient {
             isBroadcastingEnabled = data.room_broadcasting;
             updateParticipantViewButtonVisibility();
             this.updateShareMediaControls();
+            this.updateBroadcastGuestTools();
             this.syncBroadcastPeers();
         }
         this.roomAction(action, false);
@@ -9238,6 +9240,41 @@ class RoomClient {
         this.handleCmd(cmd);
     }
 
+    // ####################################################
+    // BROADCAST GUESTS: LIMITED CHAT AND SHARING TOOLS
+    // ####################################################
+
+    isBroadcastGuest() {
+        return isBroadcastingEnabled && !isPresenter;
+    }
+
+    // Broadcast guests write only plain text and emoji to everyone, the other tools are for the private chats
+    isPublicChatLimited(peer_id) {
+        return peer_id === 'all' && this.isBroadcastGuest();
+    }
+
+    warnPublicShareLimited() {
+        this.userLog('warning', 'Only hosts can share files and images with everyone', 'top-end', 6000);
+    }
+
+    updateBroadcastGuestTools() {
+        const isGuest = this.isBroadcastGuest();
+        const isLimited = this.isPublicChatLimited(this.chatPeerId);
+        const isPrivateChat = !['all', 'ChatGPT', 'DeepSeek'].includes(this.chatPeerId);
+        const limit = (id, limited) => this.getId(id)?.classList.toggle('broadcast-limited', limited);
+
+        limit('fileShareButton', isGuest);
+        limit('fileShareExtraButton', isGuest);
+        limit('shareMediaExtraButton', isGuest);
+        limit('fileShareChatButton', isGuest && !isPrivateChat);
+        limit('chatMarkdownButton', isLimited);
+        limit('chatGifButton', isLimited);
+
+        if (!isLimited) return;
+        if (this.isChatGifOpen) this.setChatGifOpen(false);
+        if (isChatMarkdownOn) this.getId('chatMarkdownButton')?.click();
+    }
+
     toggleChatTranslate() {
         this.setChatTranslateOpen(!this.isChatTranslateOpen);
     }
@@ -9476,6 +9513,9 @@ class RoomClient {
         const peer_msg = this.formatMsg(chatMessage.value);
         if (!peer_msg) {
             return this.cleanMessage();
+        }
+        if (this.isPublicChatLimited(this.chatPeerId) && this.getChatImageOnlyUrl(peer_msg)) {
+            return this.warnPublicShareLimited();
         }
         this.peer_name = filterXSS(this.peer_name);
 
@@ -10705,8 +10745,10 @@ class RoomClient {
             const newText = filterXSS(result.value);
             if (newText === currentText) return;
 
-            const peer_msg = this.formatMsg(newText);
+            const isLimited = this.isPublicChatLimited(toId);
+            const peer_msg = this.formatMsg(newText, isChatMarkdownOn && !isLimited);
             if (!peer_msg) return;
+            if (isLimited && this.getChatImageOnlyUrl(peer_msg)) return this.warnPublicShareLimited();
 
             this.socket.emit('editChatMessage', { msg_id: msgId, to_peer_id: toId, peer_msg });
             this.chatMessageRaw.set(msgId, newText);
@@ -10798,7 +10840,7 @@ class RoomClient {
         return this.isValidHttpURL(src) ? src : '';
     }
 
-    formatMsg(msg) {
+    formatMsg(msg, useMarkdown = isChatMarkdownOn) {
         const message = filterXSS(msg);
         if (message.trim().length == 0) return;
         if (this.isHtml(message)) return this.sanitizeHtml(message);
@@ -10807,7 +10849,7 @@ class RoomClient {
             //if (this.isVideoTypeSupported(message)) return this.getIframe(message);
             return this.getLink(message);
         }
-        if (isChatMarkdownOn) return marked.parse(message);
+        if (useMarkdown) return marked.parse(message);
         if (isChatPasteTxt && this.getLineBreaks(message) > 1) {
             isChatPasteTxt = false;
             return this.getPre(message);
@@ -13396,6 +13438,8 @@ class RoomClient {
     }
 
     async selectFileToShare(peer_id, broadcast = false, peer_name = 'all') {
+        if (broadcast && this.isBroadcastGuest()) return this.warnPublicShareLimited();
+
         this.sound('open');
 
         const file = await this.openFilePickerModal({
@@ -13410,6 +13454,8 @@ class RoomClient {
     }
 
     sendFileInformations(file, peer_id, broadcast = false, peer_name = 'all') {
+        if (broadcast && this.isBroadcastGuest()) return this.warnPublicShareLimited();
+
         if (this.isFileReaderRunning()) {
             return this.userLog('warning', 'File transfer in progress. Please wait until it completes', 'top-end');
         }
@@ -13527,6 +13573,12 @@ class RoomClient {
         this.fileReader.addEventListener('load', (e) => {
             if (!this.sendInProgress) return;
 
+            // The host switched to broadcast during the transfer: the server refuses the remaining chunks
+            if (broadcast && this.isBroadcastGuest()) {
+                this.stopSendingFile();
+                return this.warnPublicShareLimited();
+            }
+
             let data = {
                 peer_id: peer_id,
                 broadcast: broadcast,
@@ -13561,12 +13613,14 @@ class RoomClient {
     abortFileTransfer() {
         if (this.isFileReaderRunning()) {
             this.fileReader.abort();
-            sendFileDiv.style.display = 'none';
-            this.sendInProgress = false;
-            this.socket.emit('fileAbort', {
-                peer_name: this.peer_name,
-            });
+            this.stopSendingFile();
         }
+    }
+
+    stopSendingFile() {
+        sendFileDiv.style.display = 'none';
+        this.sendInProgress = false;
+        this.socket.emit('fileAbort', { peer_name: this.peer_name });
     }
 
     abortReceiveFileTransfer() {
@@ -16018,6 +16072,7 @@ class RoomClient {
             // is preserved instead of being reset to this peer's local defaults.
             handleRules(is_presenter, false);
             this.updateShareMediaControls();
+            this.updateBroadcastGuestTools();
             // Existing remote tiles were built with the previous role's flags; add/remove the
             // presenter-only moderation items so their menus reflect the new role.
             this.refreshRemoteVideoMenus();
@@ -17420,6 +17475,7 @@ class RoomClient {
         this.chatPeerId = peer_id;
         this.chatPeerName = peer_name;
         this.chatPeerAvatar = peer_avatar;
+        this.updateBroadcastGuestTools();
         this.renderChatTyping();
 
         const participant = this.getId(peer_id);
