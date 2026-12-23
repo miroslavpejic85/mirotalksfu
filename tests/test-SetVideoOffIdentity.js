@@ -15,7 +15,7 @@ const handlerSource = serverSource.slice(
 describe('Socket.IO setVideoOff relay', () => {
     function setup() {
         const handlers = {};
-        const room = { broadCast: sinon.spy() };
+        const room = { broadCastPeerInfo: sinon.spy() };
         const peer = {
             peer_name: 'Host',
             peer_info: {
@@ -57,8 +57,9 @@ describe('Socket.IO setVideoOff relay', () => {
         });
 
         assert.ok(peer.updatePeerInfo.calledWith({ type: 'video', status: false }));
-        assert.equal(room.broadCast.callCount, 1);
-        const [from, action, data] = room.broadCast.firstCall.args;
+        assert.equal(room.broadCastPeerInfo.callCount, 1);
+        const [from, action, buildData] = room.broadCastPeerInfo.firstCall.args;
+        const data = buildData(peer.peer_info);
         assert.equal(from, 'host-id');
         assert.equal(action, 'setVideoOff');
         assert.equal(data.peer_token, undefined);

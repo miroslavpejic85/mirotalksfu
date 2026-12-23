@@ -185,7 +185,8 @@ module.exports = class Room {
     // ROOM INFO
     // ####################################################
 
-    toJson() {
+    // viewer_id: the peer receiving the snapshot, raised hands it may not see are masked
+    toJson(viewer_id = null) {
         return {
             id: this.id,
             sessionId: this.sessionId,
@@ -230,7 +231,11 @@ module.exports = class Room {
             thereIsPolls: this.thereIsPolls(),
             shareMediaData: this.getShareMediaData(),
             dominantSpeaker: this.activeSpeakerObserverEnabled,
-            peers: JSON.stringify([...this.peers]),
+            peers: JSON.stringify(
+                viewer_id
+                    ? [...this.peers].map(([id, peer]) => [id, this.getPeerForViewer(viewer_id, id, peer)])
+                    : [...this.peers]
+            ),
             peersCount: this.getPeersCount(),
             maxParticipants: this.maxParticipants,
             maxParticipantsReached: this.peers.size > this.maxParticipants,
@@ -849,7 +854,7 @@ module.exports = class Room {
         this.peers.forEach((peer, peerId) => {
             // Skip the requesting peer's own producers to prevent self-consumption (echo)
             if (peerId === socket_id) return;
-            const { peer_name, peer_info } = peer;
+            const { peer_name, peer_info } = this.getPeerForViewer(socket_id, peerId, peer);
             peer.producers.forEach((producer) => {
                 const textAnnotations =
                     producer.appData.mediaType === 'screenType'
@@ -955,6 +960,16 @@ module.exports = class Room {
 
     getPresenterPeers() {
         return Array.from(this.peers.values()).filter((peer) => peer.peer_presenter);
+    }
+
+    // Privacy: in broadcast mode only the presenters (and the peer itself) see a raised hand
+    canSeeRaisedHand(viewer_id, peer_id) {
+        return !this._isBroadcasting || viewer_id === peer_id || this.peers.get(viewer_id)?.peer_presenter === true;
+    }
+
+    getPeerForViewer(viewer_id, peer_id, peer) {
+        if (!peer.peer_info?.peer_hand || this.canSeeRaisedHand(viewer_id, peer_id)) return peer;
+        return { ...peer, peer_hand: false, peer_info: { ...peer.peer_info, peer_hand: false } };
     }
 
     getLobbyPeers() {
@@ -1196,7 +1211,7 @@ module.exports = class Room {
         }
 
         const peer = this.getPeer(socket_id);
-        const { peer_name, peer_info } = peer;
+        const { peer_name } = peer;
 
         if (!peer.hasTransport(producerTransportId)) {
             throw new Error(`Transport with ID ${producerTransportId} not found for peer ${socket_id}`);
@@ -1239,7 +1254,7 @@ module.exports = class Room {
             throw new Error(`Producer transport with ID ${producerTransportId} not found for peer ${peer_name}`);
         }
 
-        this.broadCast(socket_id, 'newProducers', [
+        this.broadCastPeerInfo(socket_id, 'newProducers', (peer_info) => [
             {
                 producer_id: id,
                 producer_socket_id: socket_id,
@@ -1423,7 +1438,7 @@ module.exports = class Room {
         }
 
         const peer = this.getPeer(socket_id);
-        const { peer_name, peer_info } = peer;
+        const { peer_name } = peer;
 
         if (!peer.hasTransport(transportId)) {
             throw new Error(`Transport with ID ${transportId} not found for peer ${socket_id}`);
@@ -1446,13 +1461,13 @@ module.exports = class Room {
         }
 
         // Notify other peers about the new data producer
-        this.broadCast(socket_id, 'newDataProducer', {
+        this.broadCastPeerInfo(socket_id, 'newDataProducer', (peer_info) => ({
             dataProducerId: dataProducer.id,
             peer_id: socket_id,
             peer_name: peer_name,
             peer_info: peer_info,
             label: dataProducer.label,
-        });
+        }));
 
         log.debug('DataProducer created successfully', {
             transportId,
@@ -1559,7 +1574,7 @@ module.exports = class Room {
         const dataProducerList = [];
         this.peers.forEach((peer, peerId) => {
             if (peerId === socket_id) return;
-            const { peer_name, peer_info } = peer;
+            const { peer_name, peer_info } = this.getPeerForViewer(socket_id, peerId, peer);
             peer.dataProducers.forEach((dataProducer) => {
                 dataProducerList.push({
                     dataProducerId: dataProducer.id,
@@ -1685,6 +1700,21 @@ module.exports = class Room {
     broadCast(socket_id, action, data) {
         for (let otherID of this.getAdmittedPeerIds().filter((id) => id !== socket_id)) {
             this.send(otherID, action, data);
+        }
+    }
+
+    // Broadcast data carrying the sender's peer_info, as each recipient may see it
+    broadCastPeerInfo(socket_id, action, buildData) {
+        const peer = this.peers.get(socket_id);
+        if (!peer) return;
+        for (const otherID of this.getAdmittedPeerIds().filter((id) => id !== socket_id)) {
+            this.send(otherID, action, buildData(this.getPeerForViewer(otherID, socket_id, peer).peer_info));
+        }
+    }
+
+    broadCastRaisedHand(socket_id, action, data) {
+        for (const otherID of this.getAdmittedPeerIds().filter((id) => id !== socket_id)) {
+            if (this.canSeeRaisedHand(otherID, socket_id)) this.send(otherID, action, data);
         }
     }
 

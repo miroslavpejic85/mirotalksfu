@@ -15,7 +15,7 @@ const updatePeerInfoSource = serverSource.slice(
 describe('Socket.IO updatePeerInfo security', () => {
     function setup() {
         const handlers = {};
-        const room = { broadCast: sinon.spy() };
+        const room = { broadCast: sinon.spy(), broadCastRaisedHand: sinon.spy() };
         const peer = { updatePeerInfo: sinon.spy() };
         const log = { warn: sinon.spy(), debug: sinon.spy() };
         const socket = {
@@ -51,6 +51,16 @@ describe('Socket.IO updatePeerInfo security', () => {
             assert.equal(state.log.warn.firstCall.args[1].type, type);
         });
     }
+
+    it('relays raised hands only through the viewer-aware broadcast', () => {
+        const state = setup();
+        const payload = { type: 'hand', status: true, broadcast: true };
+
+        state.handlers.updatePeerInfo(payload);
+
+        assert.equal(state.room.broadCast.callCount, 0);
+        assert.deepEqual(state.room.broadCastRaisedHand.firstCall.args, ['peer-1', 'updatePeerInfo', payload]);
+    });
 
     it('allows safe peer info updates and broadcasts them', () => {
         const state = setup();

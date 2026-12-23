@@ -34,6 +34,64 @@ describe('test-Room', () => {
         });
     });
 
+    describe('raised hands', () => {
+        const makeRoom = (broadcasting) => {
+            const makePeer = (peer_presenter, peer_hand = false) => ({
+                peer_presenter,
+                peer_hand,
+                peer_info: { peer_presenter, peer_hand },
+                producers: new Map([['p', { id: 'p', appData: { mediaType: 'audioType' } }]]),
+            });
+            const room = Object.create(Room.prototype);
+            room._isBroadcasting = broadcasting;
+            room.videoDrawingPermissions = new Map();
+            room.peers = new Map([
+                ['guest', makePeer(false, true)],
+                ['host', makePeer(true)],
+                ['other', makePeer(false)],
+            ]);
+            room.sent = [];
+            room.send = (peer_id, action, data) => room.sent.push({ peer_id, data });
+            return room;
+        };
+        const handInProducers = (room, viewer) =>
+            room.getProducerListForPeer(viewer).find((p) => p.producer_socket_id === 'guest').peer_info.peer_hand;
+
+        it('notifies everyone in a standard meeting', () => {
+            const room = makeRoom(false);
+            room.broadCastRaisedHand('guest', 'updatePeerInfo', {});
+            room.sent.map((s) => s.peer_id).should.deepEqual(['host', 'other']);
+            handInProducers(room, 'other').should.be.true();
+        });
+
+        it('notifies only presenters in broadcast mode', () => {
+            const room = makeRoom(true);
+            room.broadCastRaisedHand('guest', 'updatePeerInfo', {});
+            room.sent.map((s) => s.peer_id).should.deepEqual(['host']);
+        });
+
+        it('masks the hand from other guests in broadcast mode snapshots', () => {
+            const room = makeRoom(true);
+            const handFor = (viewer) => {
+                const { peer_hand, peer_info } = room.getPeerForViewer(viewer, 'guest', room.peers.get('guest'));
+                return [peer_hand, peer_info.peer_hand];
+            };
+            handFor('host').should.deepEqual([true, true]);
+            handFor('guest').should.deepEqual([true, true]);
+            handFor('other').should.deepEqual([false, false]);
+            handFor('not-in-room').should.deepEqual([false, false]);
+            handInProducers(room, 'other').should.be.false();
+            handInProducers(room, 'host').should.be.true();
+
+            room.broadCastPeerInfo('guest', 'setVideoOff', (peer_info) => peer_info.peer_hand);
+            room.sent.should.deepEqual([
+                { peer_id: 'host', data: true },
+                { peer_id: 'other', data: false },
+            ]);
+            room.peers.get('guest').peer_info.peer_hand.should.be.true();
+        });
+    });
+
     describe('breakout room display names', () => {
         const makeRoom = () => {
             const room = Object.create(Room.prototype);

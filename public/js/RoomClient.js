@@ -2150,6 +2150,7 @@ class RoomClient {
             isBroadcastingEnabled = data.room_broadcasting;
             updateParticipantViewButtonVisibility();
             this.updateShareMediaControls();
+            this.syncRaisedHands();
         }
         this.roomAction(action, false);
     };
@@ -16023,6 +16024,7 @@ class RoomClient {
             // Existing remote tiles were built with the previous role's flags; add/remove the
             // presenter-only moderation items so their menus reflect the new role.
             this.refreshRemoteVideoMenus();
+            this.syncRaisedHands();
             this.userLog(
                 'info',
                 is_presenter
@@ -18022,6 +18024,21 @@ class RoomClient {
             }
         }
         if (isParticipantsListOpen) getRoomParticipants();
+    }
+
+    // The server masks raised hands from broadcasting guests: realign the tiles when the mode or my role changes
+    async syncRaisedHands() {
+        try {
+            const peers = await getRoomPeers();
+            for (const [peer_id, { peer_info }] of peers) {
+                document.querySelectorAll(`[id="${CSS.escape(peer_id)}__hand"]`).forEach((hand) => {
+                    hand.style.display = peer_info.peer_hand ? 'inline-flex' : 'none';
+                });
+            }
+            if (isParticipantsListOpen) getRoomParticipants();
+        } catch (error) {
+            console.error('Failed to sync raised hands', error);
+        }
     }
 
     checkPeerInfoStatus(peer_info) {

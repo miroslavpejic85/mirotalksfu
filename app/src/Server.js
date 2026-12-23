@@ -3443,7 +3443,7 @@ function startServer() {
                 notifyMainRoomBreakoutCountChanged(socket.room_id);
             }
 
-            const roomJson = room.toJson();
+            const roomJson = room.toJson(socket.id);
 
             // Same for the /rtmp streamer page (camera/screen -> RTMP).
             if (rtmpEnabled && rtmpCfg?.fromStream) {
@@ -4277,8 +4277,6 @@ function startServer() {
             // Clients render lobby avatars: never relay a client supplied one (stored peers are sanitized)
             delete data.peer_avatar;
 
-            data.room = room.toJson();
-
             log.debug('Room lobby', {
                 peer_id: data.peer_id,
                 peer_name: data.peer_name,
@@ -4293,7 +4291,7 @@ function startServer() {
             const send_to_pears_id = pears_id.concat(room.getPresenterPeers().map((peer) => peer.id));
 
             for (const peer_id of send_to_pears_id) {
-                room.sendTo(peer_id, 'roomLobby', data);
+                room.sendTo(peer_id, 'roomLobby', { ...data, room: room.toJson(peer_id) });
             }
 
             if (data.lobby_status === 'accept') {
@@ -4708,7 +4706,9 @@ function startServer() {
 
             if (data.broadcast) {
                 log.debug('updatePeerInfo broadcast data');
-                room.broadCast(socket.id, 'updatePeerInfo', data);
+                data.type === 'hand'
+                    ? room.broadCastRaisedHand(socket.id, 'updatePeerInfo', data)
+                    : room.broadCast(socket.id, 'updatePeerInfo', data);
             }
         });
 
@@ -4905,7 +4905,7 @@ function startServer() {
 
             log.debug('Send Room Info to', peer_name);
 
-            cb(room.toJson());
+            cb(room.toJson(socket.id));
         });
 
         socket.on('fileInfo', (dataObject) => {
@@ -5597,7 +5597,7 @@ function startServer() {
 
             // Security: relay the server-side peer_info (token-free, identity bound to this socket),
             // never the client payload, which may carry peer_token or a forged identity
-            room.broadCast(socket.id, 'setVideoOff', { ...peer.peer_info, peer_id: socket.id });
+            room.broadCastPeerInfo(socket.id, 'setVideoOff', (peer_info) => ({ ...peer_info, peer_id: socket.id }));
         });
 
         socket.on('recordingAction', async (dataObject) => {
