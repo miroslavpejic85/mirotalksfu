@@ -130,7 +130,6 @@ const icons = {
     pen: '<i class="fas fa-pen"></i>',
     youtube: '<i class="fab fa-youtube"></i>',
     times: '<i class="fas fa-times"></i>',
-    statusCircle: (status) => `<i class="fa fa-circle ${status}"></i>`,
     robot: '<i class="fas fa-robot"></i>',
 };
 
@@ -17392,43 +17391,12 @@ class RoomClient {
         this.chatPeerAvatar = peer_avatar;
         this.renderChatTyping();
 
-        const chatAbout = this.getId('chatAbout');
         const participant = this.getId(peer_id);
         const participantsList = this.getId('participantsList');
         const chatPrivateMessages = this.getId('chatPrivateMessages');
         const messagePrivateListItems = chatPrivateMessages.getElementsByTagName('li');
         const participantsListItems = participantsList.getElementsByTagName('li');
         const avatarImg = getParticipantAvatar(peer_name, peer_avatar);
-
-        const generateChatAboutHTML = (imgSrc, title, status = 'online', participants = '', category = '') => {
-            const isSensitiveChat = !['all', 'ChatGPT', 'DeepSeek'].includes(peer_id) && title.length > 15;
-            const truncatedTitle = isSensitiveChat ? `${title.substring(0, 10)}*****` : title;
-            const categoryHTML = category ? `<span class="chat-header-category">${category}</span>` : '';
-            const statusText =
-                category === 'AI ASSISTANT'
-                    ? 'Assistant replies are visible only to you'
-                    : peer_id === 'all'
-                      ? `Everyone in room ${participants}`
-                      : `${status}`;
-            return `
-                <a data-toggle="modal" data-target="#view_info">
-                    <img alt="avatar" />
-                </a>
-                <div class="chat-about">
-                    ${categoryHTML}
-                    <h6 class="mb-0">${truncatedTitle}</h6>
-                    <span class="status">
-                        ${icons.statusCircle(status)} ${statusText}
-                    </span>
-                </div>
-            `;
-        };
-
-        // The avatar may be peer supplied: set it as a DOM attribute, never inside the HTML string
-        const setChatAbout = (imgSrc, ...args) => {
-            chatAbout.innerHTML = generateChatAboutHTML(imgSrc, ...args);
-            chatAbout.querySelector('img')?.setAttribute('src', imgSrc);
-        };
 
         // CURRENT SELECTED PEER
         for (let i = 0; i < participantsListItems.length; i++) {
@@ -17460,7 +17428,7 @@ class RoomClient {
                     return userLog('warning', 'The moderator does not allow you to chat with ChatGPT', 'top-end', 6000);
                 }
                 isChatGPTOn = true;
-                setChatAbout(image.chatgpt, 'ChatGPT', 'online', '', 'AI ASSISTANT');
+                this.setChatAbout({ label: 'AI assistant', name: 'ChatGPT', avatar: image.chatgpt });
                 this.getId('chatGPTMessages').style.display = 'block';
                 break;
             case 'DeepSeek':
@@ -17473,21 +17441,21 @@ class RoomClient {
                     );
                 }
                 isDeepSeekOn = true;
-                setChatAbout(image.deepSeek, 'DeepSeek', 'online', '', 'AI ASSISTANT');
+                this.setChatAbout({ label: 'AI assistant', name: 'DeepSeek', avatar: image.deepSeek });
                 this.getId('deepSeekMessages').style.display = 'block';
                 break;
             case 'all':
                 if (this._moderator.chat_cant_publicly) {
                     return userLog('warning', 'The moderator does not allow you to chat publicly', 'top-end', 6000);
                 }
-                setChatAbout(image.all, 'Public chat', 'online', participantsCount);
+                this.setChatAbout({ label: 'Chat', name: 'Everyone', avatar: image.all, isPublic: true });
                 this.getId('chatPublicMessages').style.display = 'block';
                 break;
             default:
                 if (this._moderator.chat_cant_privately) {
                     return userLog('warning', 'The moderator does not allow you to chat privately', 'top-end', 6000);
                 }
-                setChatAbout(avatarImg, peer_name);
+                this.setChatAbout({ label: 'Private chat', name: peer_name, avatar: avatarImg, isPeer: true });
                 chatPrivateMessages.style.display = 'block';
                 for (let i = 0; i < messagePrivateListItems.length; i++) {
                     const li = messagePrivateListItems[i];
@@ -17501,8 +17469,6 @@ class RoomClient {
         }
 
         // Update placeholder, and empty notice
-        const displayName = peer_id === 'all' ? 'Public chat' : peer_name;
-
         // Native (human) translation for dynamically-set strings; falls back to English when inactive.
         const t = (s) => (window.i18n && typeof window.i18n.t === 'function' ? window.i18n.t(s) : s);
 
@@ -17513,7 +17479,10 @@ class RoomClient {
         }
 
         const emptyTitle = document.querySelector('.empty-chat-title');
-        if (emptyTitle) emptyTitle.textContent = t('Start with {name}').replace('{name}', t(displayName));
+        if (emptyTitle) {
+            emptyTitle.textContent =
+                peer_id === 'all' ? t('Start Conversation') : t('Start with {name}').replace('{name}', () => peer_name);
+        }
 
         const clickedElement = event ? event.target : null;
         if (!event || (clickedElement.tagName != 'BUTTON' && clickedElement.tagName != 'I')) {
@@ -17521,6 +17490,33 @@ class RoomClient {
                 this.toggleShowParticipants();
             }
         }
+    }
+
+    /**
+     * Chat header: who receives the messages
+     * @param {object} conversation
+     * @param {string} conversation.label small text over the name
+     * @param {string} conversation.name
+     * @param {string} conversation.avatar may be peer supplied, like the name: never set them as HTML
+     * @param {boolean} conversation.isPublic
+     * @param {boolean} conversation.isPeer private chat with a participant
+     */
+    setChatAbout({ label, name, avatar, isPublic = false, isPeer = false }) {
+        const setUiText = (el, text) => {
+            const node = document.createTextNode(window.i18n?.t(text, 'labels') || text);
+            node.__i18nSrc = text; // translated again when the language changes
+            el.replaceChildren(node);
+        };
+        const chatAboutName = this.getId('chatAboutName');
+        // A participant name is not UI text: keep it out of the translations
+        chatAboutName.classList.toggle('notranslate', !isPublic);
+        chatAboutName.title = isPublic ? '' : name; // long names are cut
+        isPublic ? setUiText(chatAboutName, name) : (chatAboutName.textContent = name);
+        setUiText(this.getId('chatAboutLabel'), label);
+        this.getId('chatAboutAvatar').setAttribute('src', avatar);
+        this.getId('chatAboutLock').classList.toggle('hidden', !isPeer);
+        this.getId('chatBackBtn').classList.toggle('hidden', isPublic);
+        this.getId('chatHeader').classList.toggle('is-private', !isPublic);
     }
 
     hidePeerMessages() {

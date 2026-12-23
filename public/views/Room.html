@@ -4128,11 +4128,16 @@
                         <div class="chat-header-content">
                             <!-- CHAT ABOUT -->
                             <div id="chatAbout" class="chat-header-title text-start">
-                                <a data-toggle="modal" data-target="#view_info">
-                                    <img src="../images/all.png" alt="avatar" />
-                                </a>
+                                <button id="chatBackBtn" class="hidden" type="button" aria-label="Back to everyone">
+                                    <i class="fas fa-arrow-left"></i>
+                                </button>
+                                <img id="chatAboutAvatar" src="../images/all.png" alt="" />
                                 <div class="chat-about">
-                                    <h6 class="mb-0">Public chat</h6>
+                                    <span id="chatAboutLabel" class="chat-header-category">Chat</span>
+                                    <h6 class="mb-0">
+                                        <i id="chatAboutLock" class="fas fa-lock hidden" aria-hidden="true"></i>
+                                        <span id="chatAboutName">Everyone</span>
+                                    </h6>
                                 </div>
                             </div>
 

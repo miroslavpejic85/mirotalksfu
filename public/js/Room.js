@@ -846,6 +846,7 @@ async function initClient() {
         setTippy('chatGifButton', 'GIF', 'top');
         setTippy('chatTranslateButton', 'Translate my messages', 'top');
         setTippy('chatShowParticipantsListBtn', 'Toggle participants list', 'bottom');
+        setTippy('chatBackBtn', 'Back to everyone', 'bottom');
         setTippy('chatMarkdownButton', 'Markdown', 'top');
         setTippy('fileShareChatButton', 'Share the file', 'top');
         setTippy('chatCloseButton', 'Close', 'bottom');
@@ -4413,6 +4414,10 @@ function handleButtons() {
     };
     chatShowParticipantsListBtn.onclick = (e) => {
         rc.toggleShowParticipants(true);
+    };
+    chatBackBtn.onclick = () => {
+        rc.showPeerAboutAndMessages('all', 'all');
+        if (!isMobileDevice) chatMessage.focus();
     };
     chatShareRoomBtn.onclick = (e) => {
         // On small screens the chat panel covers the card: close it first
@@ -10882,7 +10887,6 @@ function getParticipantsList(peers) {
         console.log('PEER-INFO------->', peer_info);
         const peer_name = peer_info.peer_name;
         const peer_avatar = peer_info.peer_avatar;
-        const peer_name_limited = peer_name.length > 15 ? peer_name.substring(0, 10) + '*****' : peer_name;
         //const peer_presenter = peer_info.peer_presenter ? _PEER.presenter : _PEER.guest;
         const peer_audio = peer_info.peer_audio ? _PEER.audioOn : _PEER.audioOff;
         const peer_video = peer_info.peer_video ? _PEER.videoOn : _PEER.videoOff;
@@ -10946,7 +10950,7 @@ function getParticipantsList(peers) {
         if (socket.id !== peer_id && (peer_info.peer_whip || peer_info.peer_ipcam)) {
             // WHIP INGEST (OBS, FFmpeg...) / IP CAMERA (RTSP): media only, no chat, files or remote peer actions
             const isIpCamera = !!peer_info.peer_ipcam;
-            let menuItems = renderParticipantMenuHeader(peer_name_limited, avatarImg);
+            let menuItems = renderParticipantMenuHeader(peer_name, avatarImg);
 
             menuItems += renderParticipantMenuGroup('View');
             menuItems += pinMenuItem;
@@ -10985,7 +10989,7 @@ function getParticipantsList(peers) {
                 toName: peer_name,
                 itemClass: isIpCamera ? 'clearfix participant-whip participant-ipcam' : 'clearfix participant-whip',
                 avatarSrc: avatarImg,
-                name: peer_name_limited,
+                name: peer_name,
                 nameSuffix: isIpCamera
                     ? ' <span class="chat-peer-badge whip">CAM</span>'
                     : ' <span class="chat-peer-badge whip">WHIP</span>',
@@ -10993,14 +10997,14 @@ function getParticipantsList(peers) {
                 dropdownHtml: renderParticipantDropdown(
                     `${peer_id}-chatDropDownMenu`,
                     menuItems,
-                    `Actions for ${peer_name_limited}`
+                    `Actions for ${peer_name}`
                 ),
                 buttonsHtml: renderParticipantButtons(peer_hidden_badge),
             });
         } else if (socket.id !== peer_id) {
             // PRESENTER HAS MORE OPTIONS
             if (isRulesActive && isPresenter) {
-                let menuItems = renderParticipantMenuHeader(peer_name_limited, avatarImg);
+                let menuItems = renderParticipantMenuHeader(peer_name, avatarImg);
 
                 if (roleMenuItem) {
                     menuItems += renderParticipantMenuGroup('Role');
@@ -11122,7 +11126,7 @@ function getParticipantsList(peers) {
                 const dropdownHtml = renderParticipantDropdown(
                     `${peer_id}-chatDropDownMenu`,
                     menuItems,
-                    `Actions for ${peer_name_limited}`
+                    `Actions for ${peer_name}`
                 );
 
                 let buttons =
@@ -11156,7 +11160,7 @@ function getParticipantsList(peers) {
                     itemClass: `clearfix${peer_chat_active}`,
                     onClick: `rc.showPeerAboutAndMessages(this.id, ${JSON.stringify(peer_name)}, ${JSON.stringify(peer_avatar || '')}, event)`,
                     avatarSrc: avatarImg,
-                    name: peer_name_limited,
+                    name: peer_name,
                     nameSuffix: ` <span id="${peer_id}-unread-count" class="unread-count hidden"></span>`,
                     statusHtml: renderParticipantStatus('Private messages'),
                     dropdownHtml,
@@ -11164,7 +11168,7 @@ function getParticipantsList(peers) {
                 });
             } else {
                 // GUEST USER
-                let menuItems = renderParticipantMenuHeader(peer_name_limited, avatarImg);
+                let menuItems = renderParticipantMenuHeader(peer_name, avatarImg);
 
                 menuItems += renderParticipantMenuGroup('View');
                 menuItems += pinMenuItem;
@@ -11200,7 +11204,7 @@ function getParticipantsList(peers) {
                 const dropdownHtml = renderParticipantDropdown(
                     `${peer_id}-chatDropDownMenu`,
                     menuItems,
-                    `Actions for ${peer_name_limited}`
+                    `Actions for ${peer_name}`
                 );
 
                 let buttons =
@@ -11234,7 +11238,7 @@ function getParticipantsList(peers) {
                     itemClass: `clearfix${peer_chat_active}`,
                     onClick: `rc.showPeerAboutAndMessages(this.id, ${JSON.stringify(peer_name)}, ${JSON.stringify(peer_avatar || '')}, event)`,
                     avatarSrc: avatarImg,
-                    name: peer_name_limited,
+                    name: peer_name,
                     nameSuffix: ` <span id="${peer_id}-unread-count" class="unread-count hidden"></span>`,
                     statusHtml: renderParticipantStatus('Private messages'),
                     dropdownHtml,
