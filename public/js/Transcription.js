@@ -218,7 +218,7 @@ class Transcription {
 
         if (this.isHidden) {
             if (this.showOnMessage) {
-                this.toggle();
+                this.toggle({ isAutomatic: true });
             } else {
                 this.handleTranscriptionPopup(transcriptionData);
             }
@@ -271,15 +271,20 @@ class Transcription {
         }, duration);
     }
 
-    toggle() {
+    /**
+     * Open or close the transcription panel
+     * @param {object} options
+     * @param {boolean} options.isAutomatic opened by a new transcript: it floats if another panel is docked
+     */
+    toggle({ isAutomatic = false } = {}) {
         rc.clearAutoUnpinnedPanel('transcription');
         // a pinned panel slides away while the video grid glides back; it is hidden when done
-        const slideOut = !this.isHidden && this.isPinned && !rc.isMobileDevice && !prefersReducedMotion();
+        const slideOut = !this.isHidden && this.isPinned && rc.canSidePanelSlideOut();
         const reopened = this.cancelSlideOut();
         if (this.isHidden || reopened) {
             this.center();
             transcriptionRoom.style.display = 'block';
-            rc.sound('open');
+            if (!rc.isRestoringSidePanel) rc.sound('open');
             this.isHidden = false;
         } else {
             if (!slideOut) transcriptionRoom.style.display = 'none';
@@ -288,9 +293,11 @@ class Transcription {
 
         if (this.isPinned) this.unpinned(slideOut);
 
-        if (!rc.isMobileDevice && !this.isHidden && rc.canBePinned()) {
-            this.togglePinUnpin();
+        const isKeptFloating = isAutomatic && rc.isAnyPanelPinned();
+        if (!rc.isMobileDevice && !this.isHidden && rc.canBePinned() && !isKeptFloating) {
+            this.pinned();
         }
+        if (this.isHidden) rc.releaseSidePanel('transcription');
 
         resizeTranscriptionRoom(true);
     }
@@ -364,14 +371,9 @@ class Transcription {
     }
 
     togglePinUnpin() {
-        if (rc.isChatPinned) {
-            return userLog('info', 'Please unpin the chat that appears to be currently pinned', 'top-end');
-        }
-        if (rc.isBreakoutPinned) {
-            return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
-        }
         this.isPinned ? this.unpinned() : this.pinned();
         rc.clearAutoUnpinnedPanel('transcription');
+        if (!this.isPinned) rc.releaseSidePanel('transcription');
         rc.sound('click');
     }
 
@@ -385,6 +387,7 @@ class Transcription {
     }
 
     pinned() {
+        rc.takeSidePanel('transcription');
         animateVideoLayout();
         if (!rc.isVideoPinned) {
             rc.videoMediaContainer.style.top = 0;

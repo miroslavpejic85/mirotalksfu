@@ -13300,7 +13300,8 @@ function askBreakoutHelp() {
 }
 
 function toggleBreakoutPanel() {
-    if (!rc || !isPresenter) return;
+    // Not a presenter anymore: the open panel can still be closed
+    if (!rc || (!isPresenter && !isBreakoutPanelOpen)) return;
     const panel = getId('breakoutPanel');
     if (!panel) return;
 
@@ -13311,17 +13312,16 @@ function toggleBreakoutPanel() {
         rc.isMobileDevice ? rc.breakoutMaximize() : rc.breakoutMinimize();
         show(panel);
         refreshBreakoutPanel();
-        sound('open');
-
-        if (rc.isBreakoutPinned) rc.breakoutUnpin();
+        if (!rc.isRestoringSidePanel) sound('open');
 
         if (!rc.isMobileDevice && rc.canBePinned()) {
-            rc.toggleBreakoutPin();
+            rc.breakoutPin();
         }
     } else {
         if (rc.isBreakoutPinned) rc.breakoutUnpin();
         if (rc.isBreakoutMaximized) rc.breakoutMinimize();
         hide(panel);
+        rc.releaseSidePanel('breakout');
     }
 }
 

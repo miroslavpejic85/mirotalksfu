@@ -494,6 +494,9 @@ class RoomClient {
         this.isFollowMeActive = false;
         this.isChatPinned = false;
         this.autoUnpinnedPanel = null; // panel switched to full size because the window got too narrow
+        this.sidePanelsBehind = []; // panels replaced in the side panel, the last one comes back first
+        this.isSwappingSidePanel = false;
+        this.isRestoringSidePanel = false;
         this.chatSlideOutTimer = null;
         this.isChatMaximized = false;
         this.isToggleUnreadMsg = false;
@@ -8589,21 +8592,28 @@ class RoomClient {
         if (!fromParticipants && !BUTTONS.main.chatButton) return;
         const chatRoom = this.getId('chatRoom');
         // a pinned chat slides away while the video grid glides back; it is hidden when done
-        const slideOut = this.isChatOpen && this.isChatPinned && !this.isMobileDevice && !prefersReducedMotion();
+        const slideOut = this.isChatOpen && this.isChatPinned && this.canSidePanelSlideOut();
         if (this.cancelChatSlideOut()) {
             chatRoom.classList.add('show'); // re-opened while closing: it is still visible
         } else if (!slideOut) {
             chatRoom.classList.toggle('show');
         }
         if (!this.isChatOpen) {
-            await getRoomParticipants();
+            // Back in the side panel with its list ready: don't wait, so the video grid doesn't resize twice
+            const isListReady = this.isRestoringSidePanel && !!this.getId(this.chatPeerId);
+            const listRefresh = getRoomParticipants();
+            if (!isListReady) await listRefresh;
+            if (this.isRestoringSidePanel && this.isAnyPanelPinned()) {
+                chatRoom.classList.remove('show'); // another panel docked meanwhile
+                return;
+            }
             hide(chatMinButton);
 
             if (!this.isMobileDevice) {
                 BUTTONS.chat.chatMaxButton && show(chatMaxButton);
             }
             this.chatCenter();
-            this.sound('open');
+            if (!this.isRestoringSidePanel) this.sound('open');
             this.showPeerAboutAndMessages(this.chatPeerId, this.chatPeerName, this.chatPeerAvatar);
             if (this.isChatScrollPending) {
                 this.isChatScrollPending = false;
@@ -8633,8 +8643,9 @@ class RoomClient {
         if (this.isChatPinned) this.chatUnpin(slideOut);
 
         if (!this.isMobileDevice && this.isChatOpen && this.canChatBePinned() && isChatPinEnabled) {
-            this.toggleChatPin();
+            this.chatPin();
         }
+        if (!this.isChatOpen) this.releaseSidePanel('chat');
 
         resizeChatRoom(true);
     }
@@ -8748,17 +8759,9 @@ class RoomClient {
     }
 
     toggleChatPin() {
-        if (transcription.isPin()) {
-            return userLog('info', 'Please unpin the transcription that appears to be currently pinned', 'top-end');
-        }
-        if (this.isPollPinned) {
-            return userLog('info', 'Please unpin the poll that appears to be currently pinned', 'top-end');
-        }
-        if (this.isBreakoutPinned) {
-            return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
-        }
         this.isChatPinned ? this.chatUnpin() : this.chatPin();
         this.clearAutoUnpinnedPanel('chat');
+        if (!this.isChatPinned) this.releaseSidePanel('chat');
         this.sound('click');
     }
 
@@ -8837,6 +8840,13 @@ class RoomClient {
                     this.chatPin();
                     if (showParticipants && !this.isPlistOpen()) this.toggleShowParticipants();
                 },
+                getState: () => ({
+                    isPlistOpen: this.isPlistOpen(),
+                    isParticipantsOpen: this.isParticipantsOpen,
+                    isOpenedByParticipantsBtn: this.isChatOpenedByParticipantsBtn,
+                }),
+                close: () => this.toggleChat(true),
+                reopen: (state) => this.reopenDockedChat(state),
             },
             poll: {
                 isOpen: () => this.isPollOpen,
@@ -8847,6 +8857,8 @@ class RoomClient {
                     this.pollMaximize();
                 },
                 pin: () => this.pollPin(),
+                close: () => this.togglePoll(),
+                reopen: () => this.togglePoll(),
             },
             breakout: {
                 isOpen: () => isBreakoutPanelOpen,
@@ -8854,6 +8866,8 @@ class RoomClient {
                 canPin: () => this.canBePinned(),
                 unpin: () => this.breakoutMaximize(),
                 pin: () => this.breakoutPin(),
+                close: () => toggleBreakoutPanel(),
+                reopen: () => toggleBreakoutPanel(),
             },
             transcription: {
                 isOpen: () => !this.transcription.isHidden,
@@ -8868,8 +8882,113 @@ class RoomClient {
                     show(transcriptionMaxBtn);
                     this.transcription.pinned();
                 },
+                close: () => this.transcription.toggle(),
+                reopen: () => this.transcription.toggle(),
             },
         };
+    }
+
+    // ####################################################
+    // SIDE PANEL (CHAT, POLLS, BREAKOUT ROOMS, TRANSCRIPTION)
+    // ####################################################
+
+    // They dock on the right one at a time: docking one replaces the other, which comes back
+    // once the side panel is free again
+
+    /**
+     * Free the side panel for a panel about to dock
+     * @param {string} name see getPinnablePanels
+     */
+    takeSidePanel(name) {
+        this.sidePanelsBehind = this.sidePanelsBehind.filter((panel) => panel.name !== name);
+        const panels = this.getPinnablePanels();
+        const current = Object.keys(panels).find((key) => panels[key].isPinned());
+        if (!current || current === name) return;
+        const state = panels[current].getState?.();
+        this.isSwappingSidePanel = true;
+        try {
+            panels[current].close();
+        } finally {
+            this.isSwappingSidePanel = false;
+        }
+        this.queueSidePanel(current, state, true);
+    }
+
+    /**
+     * Bring a panel in the side panel once it is free
+     * @param {string} name
+     * @param {object} state how to show it
+     * @param {boolean} isNext before the panels already waiting
+     */
+    queueSidePanel(name, state = {}, isNext = false) {
+        if (!isNext && this.sidePanelsBehind.some((panel) => panel.name === name)) return;
+        const others = this.sidePanelsBehind.filter((panel) => panel.name !== name);
+        this.sidePanelsBehind = isNext ? [...others, { name, state }] : [{ name, state }, ...others];
+    }
+
+    /**
+     * A panel was closed or unpinned: bring back the one it replaced
+     * @param {string} name
+     */
+    async releaseSidePanel(name) {
+        if (this.isSwappingSidePanel) return;
+        this.sidePanelsBehind = this.sidePanelsBehind.filter((panel) => panel.name !== name);
+        if (this.isMobileDevice || this.isAnyPanelPinned()) return;
+        const panels = this.getPinnablePanels();
+        while (this.sidePanelsBehind.length) {
+            const { name: previous, state } = this.sidePanelsBehind.pop();
+            const panel = panels[previous];
+            // Opened meanwhile, no room for it anymore, or not a presenter anymore
+            if (panel.isOpen() || !panel.canPin() || (previous === 'breakout' && !isPresenter)) continue;
+            this.isRestoringSidePanel = true;
+            try {
+                await panel.reopen(state);
+            } finally {
+                this.isRestoringSidePanel = false;
+            }
+            return;
+        }
+    }
+
+    async reopenDockedChat(state) {
+        const { peer, isPlistOpen, isParticipantsOpen, isOpenedByParticipantsBtn } = state;
+        if (peer) {
+            this.chatPeerId = peer.id;
+            this.chatPeerName = peer.name;
+            this.chatPeerAvatar = peer.avatar;
+        }
+        await this.toggleChat(true);
+        if (!this.isChatOpen) return this.queueSidePanel('chat', state, true);
+        if (!this.isChatPinned) this.chatPin(); // docked by hand, with the chat auto pin switched off
+        if (!isPlistOpen) return;
+        if (!this.isPlistOpen()) this.toggleShowParticipants();
+        this.isParticipantsOpen = isParticipantsOpen;
+        this.isChatOpenedByParticipantsBtn = isOpenedByParticipantsBtn;
+        this.syncChatToolbarButtons();
+    }
+
+    // Closing it leaves the side panel empty: with another panel coming back there is nothing to slide away for
+    canSidePanelSlideOut() {
+        return (
+            !this.isMobileDevice &&
+            !this.isSwappingSidePanel &&
+            !this.sidePanelsBehind.length &&
+            !prefersReducedMotion()
+        );
+    }
+
+    /**
+     * New messages don't open the chat: switched off, or another panel is docked in its place
+     * @returns {boolean}
+     */
+    isChatKeptClosed() {
+        return !this.showChatOnMessage || (!this.isChatOpen && (this.isRestoringSidePanel || this.isAnyPanelPinned()));
+    }
+
+    // A message being written in the docked panel: a panel that opens by itself must not take its place
+    isWritingInSidePanel() {
+        const input = this.isChatPinned ? chatMessage : this.isBreakoutPinned ? breakoutBroadcastInput : null;
+        return !!input?.value.trim();
     }
 
     /**
@@ -8898,6 +9017,7 @@ class RoomClient {
     }
 
     chatPin() {
+        this.takeSidePanel('chat');
         animateVideoLayout();
         if (!this.isVideoPinned) {
             this.videoMediaContainerPin();
@@ -9789,7 +9909,9 @@ class RoomClient {
 
         this.clearChatTyping(data.peer_id, messagePeerId);
 
-        if (toggleChat && !this.isChatOpen && this.showChatOnMessage) {
+        const isKeptClosed = this.isChatKeptClosed();
+
+        if (toggleChat && !this.isChatOpen && !isKeptClosed) {
             // Auto-switch to the correct tab before opening the chat panel
             if (isPublicMessage) {
                 this.chatPeerId = 'all';
@@ -9816,8 +9938,14 @@ class RoomClient {
         );
         if (data.waiting_id) this.setWaitingId(this.getChatMessageElement(data.msg_id), data.waiting_id);
 
-        if (!this.showChatOnMessage) {
+        if (!this.showChatOnMessage || (toggleChat && isKeptClosed)) {
             this.userLog('info', `💬 New message from: ${data.peer_name}`, 'top-end');
+        }
+        if (toggleChat && isKeptClosed && this.showChatOnMessage) {
+            const peer = isPublicMessage
+                ? { id: 'all', name: 'all', avatar: '' }
+                : { id: data.peer_id, name: data.peer_name, avatar: data.peer_avatar || '' };
+            this.queueSidePanel('chat', { peer });
         }
 
         if (this.speechInMessages) {
@@ -10947,7 +11075,12 @@ class RoomClient {
     // POOLS
     // ##############################################
 
-    togglePoll() {
+    /**
+     * Open or close the polls panel
+     * @param {object} options
+     * @param {boolean} options.isAutomatic opened by a new poll or quiz, not by the user
+     */
+    togglePoll({ isAutomatic = false } = {}) {
         this.clearAutoUnpinnedPanel('poll');
         pollRoom.classList.toggle('show');
         if (!this.isPollOpen) {
@@ -10960,29 +11093,23 @@ class RoomClient {
                 BUTTONS.poll.pollMaxButton && show(pollMaxButton);
             }
             this.pollCenter();
-            this.sound('open');
+            if (!this.isRestoringSidePanel) this.sound('open');
         }
         this.isPollOpen = !this.isPollOpen;
 
         if (this.isPollPinned) this.pollUnpin();
 
-        if (!this.isMobileDevice && this.isPollOpen && this.canBePinned()) {
-            this.togglePollPin();
+        const isKeptFloating = isAutomatic && this.isWritingInSidePanel();
+        if (!this.isMobileDevice && this.isPollOpen && this.canBePinned() && !isKeptFloating) {
+            this.pollPin();
         }
+        if (!this.isPollOpen) this.releaseSidePanel('poll');
     }
 
     togglePollPin() {
-        if (transcription.isPin()) {
-            return userLog('info', 'Please unpin the transcription that appears to be currently pinned', 'top-end');
-        }
-        if (this.isChatPinned) {
-            return userLog('info', 'Please unpin the chat that appears to be currently pinned', 'top-end');
-        }
-        if (this.isBreakoutPinned) {
-            return userLog('info', 'Please unpin the breakout rooms that appears to be currently pinned', 'top-end');
-        }
         this.isPollPinned ? this.pollUnpin() : this.pollPin();
         this.clearAutoUnpinnedPanel('poll');
+        if (!this.isPollPinned) this.releaseSidePanel('poll');
         this.sound('click');
     }
 
@@ -10992,6 +11119,7 @@ class RoomClient {
     }
 
     pollPin() {
+        this.takeSidePanel('poll');
         animateVideoLayout();
         if (!this.isVideoPinned) {
             this.videoMediaContainerPin();
@@ -11078,17 +11206,9 @@ class RoomClient {
     // ####################################################
 
     toggleBreakoutPin() {
-        if (transcription.isPin()) {
-            return userLog('info', 'Please unpin the transcription that appears to be currently pinned', 'top-end');
-        }
-        if (this.isChatPinned) {
-            return userLog('info', 'Please unpin the chat that appears to be currently pinned', 'top-end');
-        }
-        if (this.isPollPinned) {
-            return userLog('info', 'Please unpin the poll that appears to be currently pinned', 'top-end');
-        }
         this.isBreakoutPinned ? this.breakoutUnpin() : this.breakoutPin();
         this.clearAutoUnpinnedPanel('breakout');
+        if (!this.isBreakoutPinned) this.releaseSidePanel('breakout');
         this.sound('click');
     }
 
@@ -11098,6 +11218,7 @@ class RoomClient {
     }
 
     breakoutPin() {
+        this.takeSidePanel('breakout');
         animateVideoLayout();
         if (!this.isVideoPinned) {
             this.videoMediaContainer.style.top = 0;
@@ -11296,7 +11417,7 @@ class RoomClient {
         this.pollsCount = polls.length;
 
         if (!this.isPollOpen) {
-            this.togglePoll();
+            this.togglePoll({ isAutomatic: true });
             this.setPollTab('polls');
         }
 
@@ -11546,7 +11667,7 @@ class RoomClient {
      */
     showPollPanel(tab) {
         // togglePoll plays the open sound
-        this.isPollOpen ? this.sound('message') : this.togglePoll();
+        this.isPollOpen ? this.sound('message') : this.togglePoll({ isAutomatic: true });
         this.setPollTab(tab);
     }
 
@@ -17293,7 +17414,7 @@ class RoomClient {
         this.unreadMessageCounts[peer_id] = 0;
         this.updateUnreadCountBadge(peer_id);
 
-        participant.classList.add('active');
+        participant?.classList.add('active'); // may have left: the messages can still be read
 
         isChatGPTOn = false;
         isDeepSeekOn = false;
