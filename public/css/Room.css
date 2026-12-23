@@ -4903,14 +4903,6 @@ img.vb-video-thumb {
     color: #fff !important;
 }
 
-/* Pin the kebab to the row's top-right so it never drifts with the floated content */
-.people-list .chat-list > li .dropdown {
-    position: absolute;
-    top: 8px;
-    right: 10px;
-    z-index: 31;
-}
-
 .participant-list-dropdown-toggle {
     display: inline-flex;
     align-items: center;
@@ -5020,10 +5012,7 @@ img.vb-video-thumb {
     border-bottom: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-/* Outranks `.people-list .chat-list img`, which would otherwise size/float this avatar */
-.participant-menu-header .participant-menu-header-avatar,
-.people-list .chat-list .participant-menu-header .participant-menu-header-avatar {
-    float: none;
+.participant-menu-header-avatar {
     width: 26px;
     height: 26px;
     border-radius: 50%;

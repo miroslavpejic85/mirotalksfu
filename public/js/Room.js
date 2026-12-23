@@ -6178,6 +6178,7 @@ function handleUsernameEmojiPicker() {
 function handleChatEmojiPicker() {
     const pickerOptions = {
         theme: 'dark',
+        dynamicWidth: true, // as many emoji per row as the docked or floating chat can fit
         onEmojiSelect: addEmojiToMsg,
     };
     const emojiPicker = new EmojiMart.Picker(pickerOptions);

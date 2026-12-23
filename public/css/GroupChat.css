@@ -31,28 +31,29 @@
 /* Chat app container */
 .chat-app {
     position: absolute;
-    width: 100%;
-    height: 100%;
     border-radius: 14px;
     overflow-y: auto;
     overflow-x: hidden;
     /* border: 1px solid lime; */
+    inset: 0;
 }
 
 /* Chat app people container */
 .chat-app .people-list {
     z-index: 6;
     position: absolute;
-    padding: 20px;
+    padding: 16px var(--plist-pad) 0;
     top: 0;
     left: 0;
     width: 300px;
-    height: 99%;
+    height: 100%;
     background: var(--msger-bg);
     overflow: hidden;
     display: flex;
     flex-direction: column;
     /* border: 1px solid lime; */
+    --plist-pad: 14px;
+    box-sizing: border-box;
 }
 
 /* Keep header elements pinned at top */
@@ -64,9 +65,12 @@
 .chat-app .people-list .chat-list {
     overflow-y: auto;
     overflow-x: hidden;
+    /* The scrollbar runs along the panel edge: its room is reserved, so the cards never change width */
+    scrollbar-gutter: stable;
     flex: 1;
     min-height: 0;
-    padding: 6px 4px;
+    margin-inline-end: calc(-1 * var(--plist-pad));
+    padding: 6px 6px 14px 0;
 }
 
 /* Conversations count */
@@ -214,8 +218,13 @@
     background: rgba(255, 255, 255, 0.08);
 }
 
+/* avatar | name and status | actions menu, then the media buttons below the name */
 .people-list .chat-list > li {
-    padding: 12px 15px;
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    padding: 10px 12px;
     list-style: none;
     margin-bottom: 4px;
     position: relative;
@@ -263,16 +272,15 @@
     flex: 0 0 auto;
 }
 
-.people-list .chat-list img {
-    width: 45px;
-    border-radius: 50%;
-}
-
-/* Active speaker: same color as the speaking tile ring (VideoGrid.css) */
 .people-list .chat-list > li > img {
+    width: 42px;
+    height: 42px;
+    border-radius: 50%;
+    object-fit: cover;
     transition: box-shadow 0.18s ease;
 }
 
+/* Active speaker: same color as the speaking tile ring (VideoGrid.css) */
 .people-list .chat-list > li.speaking > img {
     box-shadow: 0 0 0 2px var(--speaking-outline);
 }
@@ -336,25 +344,21 @@
     }
 }
 
-.people-list img {
-    float: left;
-    border-radius: 50%;
-}
-
 .people-list .about {
-    float: left;
-    padding-left: 8px;
-    width: 160px;
-    /* stay next to the avatar and clear of the ⋮ menu when the panel is narrow */
-    max-width: calc(100% - 70px);
+    min-width: 0;
 }
 
 .people-list .about-buttons {
-    margin-top: 35px;
-    max-height: 64px;
+    grid-column: 2 / -1;
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
-    gap: 6px;
+    gap: 4px;
+    margin-top: 4px;
+}
+
+.people-list .about-buttons > button {
+    margin: 0;
 }
 
 .people-list .dropdown {
@@ -369,12 +373,6 @@
 .people-list .status {
     color: #999;
     font-size: 13px;
-}
-
-/* Chat app people list container */
-.chat-app .chat-list {
-    height: auto;
-    /* border: 1px solid lime; */
 }
 
 /* Chat app container */
@@ -959,6 +957,14 @@
     --rgb-background: var(--menu-bg);
     --color-border-over: var(--menu-bg);
     --font-family: 'Montserrat';
+    overflow: hidden;
+    width: min(352px, calc(100% - 10px));
+}
+
+/* Fewer emoji per row in a narrow docked chat, instead of cutting them off */
+.chatEmojiPicker em-emoji-picker {
+    width: 100%;
+    max-width: 100%;
 }
 
 /* Chat GIF (KLIPY) */
@@ -1264,6 +1270,7 @@ input[type='text'] {
     font-size: 14px;
     line-height: 1.2;
     font-weight: 500;
+    min-width: 0;
 }
 
 .people-list #searchParticipantsFromList:focus {
