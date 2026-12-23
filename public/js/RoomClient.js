@@ -11088,8 +11088,8 @@ class RoomClient {
         this.clearAutoUnpinnedPanel('poll');
         pollRoom.classList.toggle('show');
         if (!this.isPollOpen) {
-            this.isPollMaximized = false;
-            pollRoom.classList.remove('is-maximized');
+            this.isPollMaximized = this.isMobileDevice; // phones: always full screen
+            pollRoom.classList.toggle('is-maximized', this.isPollMaximized);
             pollRoom.style.maxWidth = '600px';
             pollRoom.style.maxHeight = '700px';
             hide(pollMinButton);

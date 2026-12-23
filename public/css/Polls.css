@@ -25,8 +25,16 @@
     display: flex !important;
 }
 
+/* From the top corner: the close button stays reachable when the browser bars change the height */
 .pls-container.is-maximized {
+    top: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    max-width: none !important;
+    height: 100dvh;
+    max-height: none !important;
     padding: 12px;
+    border: none;
     border-radius: 0;
 }
 
@@ -437,6 +445,19 @@
 
 .poll ul li:last-child {
     border-bottom: none;
+}
+
+/* Short window (phone sideways, on-screen keyboard): the form would leave no room to the polls, scroll them together */
+@media (max-height: 600px) {
+    #pollPanePolls {
+        overflow-x: hidden;
+        overflow-y: auto;
+    }
+
+    #pollPanePolls > :is(.poll-creation, .polls) {
+        flex: 0 0 auto;
+        overflow: visible;
+    }
 }
 
 @media (max-width: 400px) {

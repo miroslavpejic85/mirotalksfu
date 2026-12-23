@@ -233,10 +233,11 @@ describe('whiteboard layout', () => {
             assert.equal(toggle(true).restores, 0);
         });
 
-        function resize(isViewportCustom, pinnedHost = null) {
+        function resize(isViewportCustom, pinnedHost = null, isMobileDevice = false) {
             const calls = [];
             const size = { width: 1000, height: 600 };
             const context = {
+                isMobileDevice,
                 wbIsViewportCustom: isViewportCustom,
                 window: { innerWidth: 1220, innerHeight: 900 },
                 getWhiteboardChromeSize: () => ({ width: 20, height: 80 }),
@@ -271,6 +272,10 @@ describe('whiteboard layout', () => {
 
         it('fills the pinned area instead of the viewport when pinned in the video layout', () => {
             assert.deepEqual(resize(false, { width: 820, height: 500 }).size, { width: 800, height: 420 });
+        });
+
+        it('fills the whole screen on phones', () => {
+            assert.deepEqual(resize(false, null, true).size, { width: 1200, height: 820 });
         });
     });
 

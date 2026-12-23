@@ -9352,6 +9352,16 @@ button:hover {
     box-sizing: border-box;
 }
 
+/* Phones, from the top corner: the close button stays reachable when the browser bars change the height */
+#whiteboard.whiteboard-fullscreen:not(.whiteboard-pinned) {
+    position: fixed;
+    top: 0 !important;
+    left: 0 !important;
+    transform: none !important;
+    border: none;
+    border-radius: 0;
+}
+
 .whiteboard-header {
     position: relative;
     z-index: 2;

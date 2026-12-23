@@ -3423,6 +3423,7 @@ function roomIsReady() {
         rc.pollMaximize();
         hide(pollTogglePin);
         hide(editorRoom__pin);
+        whiteboard.classList.add('whiteboard-fullscreen');
         hide(breakoutTogglePin);
         hide(pollMaxButton);
         hide(pollMinButton);
@@ -8725,7 +8726,7 @@ function getWhiteboardChromeSize() {
 // The popup fills the viewport (or the pinned area) and the canvas fills the popup; the view (zoom/pan) is per user
 function setupWhiteboardCanvasSize() {
     const chrome = getWhiteboardChromeSize();
-    const margin = 20;
+    const margin = isMobileDevice ? 0 : 20; // phones: full screen
     const host = wbGetPinnedHostSize();
     const popupWidth = Math.max(chrome.width + 1, host ? host.width : window.innerWidth - margin);
     const popupHeight = Math.max(chrome.height + 1, host ? host.height : window.innerHeight - margin);
