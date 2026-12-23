@@ -34,7 +34,7 @@
 
     --transcription-height: 680px;
     --transcription-width: 420px;
-    --trx-bg: linear-gradient(135deg, #0e0e14, #1e1e28);
+    --trx-bg: var(--surface-bg);
 
     --editor-container-width: 100%;
     --editor-container-height: 100%;

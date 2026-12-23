@@ -405,7 +405,7 @@ let virtualBackgroundSelectedImage;
 let virtualBackgroundTransparent;
 let virtualBackgroundLastImage;
 
-let swalBackground = 'radial-gradient(#393939, #000000)'; //'rgba(0, 0, 0, 0.7)';
+const swalBackground = 'var(--surface-bg)'; // follows the theme
 
 let rc = null;
 let producer = null;
@@ -3598,7 +3598,7 @@ async function updateMyPeerAvatarByUrl() {
             // Preview image
             const preview = document.createElement('img');
             preview.style.cssText =
-                'display:none;width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid #4caf50;margin:8px auto 4px;';
+                'display:none;width:72px;height:72px;border-radius:50%;object-fit:cover;border:2px solid var(--state-on);margin:8px auto 4px;';
             input.parentNode.insertBefore(preview, input);
 
             function updatePreview(url) {
@@ -3618,7 +3618,7 @@ async function updateMyPeerAvatarByUrl() {
                 img.title = 'Click to use this avatar';
                 img.style.cssText =
                     'width:48px;height:48px;border-radius:50%;cursor:pointer;border:2px solid transparent;transition:border-color 0.2s;object-fit:cover;background:#222;flex-shrink:0;';
-                img.addEventListener('mouseover', () => (img.style.borderColor = '#4caf50'));
+                img.addEventListener('mouseover', () => (img.style.borderColor = 'var(--state-on)'));
                 img.addEventListener('mouseout', () => (img.style.borderColor = 'transparent'));
                 img.addEventListener('click', () => {
                     input.value = url;
@@ -11593,7 +11593,7 @@ function renderDynamicThemeCards() {
 let themeMap = {
     default: {
         '--body-bg': 'linear-gradient(135deg, #0e0e14, #1e1e28)',
-        '--trx-bg': 'linear-gradient(135deg, #0e0e14, #1e1e28)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#141420',
         '--right-msg-bg': '#1a1a26',
@@ -11609,7 +11609,7 @@ let themeMap = {
     },
     dark: {
         '--body-bg': 'linear-gradient(135deg, #0d0d12, #181820)',
-        '--trx-bg': 'linear-gradient(135deg, #0d0d12, #181820)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#111118',
         '--right-msg-bg': '#1a1a22',
@@ -11625,7 +11625,7 @@ let themeMap = {
     },
     grey: {
         '--body-bg': 'linear-gradient(135deg, #1c1c24, #3a3a46)',
-        '--trx-bg': 'linear-gradient(135deg, #1c1c24, #3a3a46)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#24242e',
         '--right-msg-bg': '#32323e',
@@ -11641,7 +11641,7 @@ let themeMap = {
     },
     green: {
         '--body-bg': 'linear-gradient(135deg, #0f1d1a, #1a3830)',
-        '--trx-bg': 'linear-gradient(135deg, #0f1d1a, #1a3830)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#0d1816',
         '--right-msg-bg': '#1e2e2a',
@@ -11655,7 +11655,7 @@ let themeMap = {
     },
     blue: {
         '--body-bg': 'linear-gradient(135deg, #111827, #1e3050)',
-        '--trx-bg': 'linear-gradient(135deg, #111827, #1e3050)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#0e1420',
         '--right-msg-bg': '#1a2840',
@@ -11669,7 +11669,7 @@ let themeMap = {
     },
     red: {
         '--body-bg': 'linear-gradient(135deg, #1c1015, #332028)',
-        '--trx-bg': 'linear-gradient(135deg, #1c1015, #332028)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#180e12',
         '--right-msg-bg': '#2a1c22',
@@ -11683,7 +11683,7 @@ let themeMap = {
     },
     purple: {
         '--body-bg': 'linear-gradient(135deg, #18102a, #2e2045)',
-        '--trx-bg': 'linear-gradient(135deg, #18102a, #2e2045)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#140e22',
         '--right-msg-bg': '#261c3a',
@@ -11697,7 +11697,7 @@ let themeMap = {
     },
     orange: {
         '--body-bg': 'linear-gradient(135deg, #1c1510, #3a2a1a)',
-        '--trx-bg': 'linear-gradient(135deg, #1c1510, #3a2a1a)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#18120e',
         '--right-msg-bg': '#302218',
@@ -11711,7 +11711,7 @@ let themeMap = {
     },
     pink: {
         '--body-bg': 'linear-gradient(135deg, #1c1018, #382030)',
-        '--trx-bg': 'linear-gradient(135deg, #1c1018, #382030)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#180e14',
         '--right-msg-bg': '#2e1c28',
@@ -11725,7 +11725,7 @@ let themeMap = {
     },
     yellow: {
         '--body-bg': 'linear-gradient(135deg, #1a1810, #36321a)',
-        '--trx-bg': 'linear-gradient(135deg, #1a1810, #36321a)',
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': '#16140e',
         '--right-msg-bg': '#2c2a18',
@@ -11749,7 +11749,6 @@ function applyTheme(props) {
     // Empty: back to the default in Root.css
     for (const name of ['--surface-bg', '--menu-bg', '--state-on']) root.setProperty(name, props[name] || '');
     setSwalTheme(props);
-    swalBackground = props['--body-bg'];
     document.body.style.background = props['--body-bg'];
 }
 
@@ -11779,7 +11778,7 @@ function setCustomTheme() {
     const grad = `radial-gradient(${color}, ${color})`;
     applyTheme({
         '--body-bg': grad,
-        '--trx-bg': grad,
+        '--trx-bg': 'var(--surface-bg)',
         '--msger-bg': 'var(--surface-bg)',
         '--left-msg-bg': color,
         '--right-msg-bg': color,

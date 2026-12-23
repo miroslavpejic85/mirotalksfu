@@ -8,10 +8,10 @@
 }
 
 .vfx-panel {
-    --vfx-accent: #4caf50;
-    --vfx-surface: rgba(255, 255, 255, 0.04);
-    --vfx-surface-hover: rgba(255, 255, 255, 0.08);
-    --vfx-border: var(--room-border, rgba(255, 255, 255, 0.12));
+    --vfx-accent: var(--state-on);
+    --vfx-surface: var(--surface-1);
+    --vfx-surface-hover: var(--surface-2);
+    --vfx-border: transparent;
     display: flex;
     flex-direction: column;
     gap: 12px;
@@ -178,9 +178,9 @@
     align-items: stretch;
     max-width: 100%;
     overflow: hidden;
-    border: 1px solid color-mix(in srgb, var(--vfx-accent, #4caf50) 55%, transparent);
+    border: 1px solid color-mix(in srgb, var(--vfx-accent, var(--state-on)) 55%, transparent);
     border-radius: 999px;
-    background: color-mix(in srgb, var(--vfx-accent, #4caf50) 16%, rgba(20, 22, 28, 0.85));
+    background: color-mix(in srgb, var(--vfx-accent, var(--state-on)) 16%, rgba(20, 22, 28, 0.85));
     color: #fff;
     font-size: 0.78rem;
 }
@@ -405,7 +405,6 @@
 }
 
 .vfx-panel .vfx-card:hover:not(:disabled) {
-    border-color: rgba(255, 255, 255, 0.4);
     background: var(--vfx-surface-hover);
     transform: none;
 }
@@ -432,7 +431,7 @@
     height: 20px;
     border-radius: 50%;
     background: var(--vfx-accent);
-    color: #fff;
+    color: #101314;
     font-family: 'Font Awesome 6 Free';
     font-size: 0.62rem;
     font-weight: 900;
@@ -467,7 +466,7 @@
     width: 100%;
     aspect-ratio: 4 / 3;
     overflow: hidden;
-    background: radial-gradient(circle at 50% 40%, #3a3f4b, #191b22);
+    background: var(--surface-1);
     font-size: 1.3rem;
 }
 
@@ -794,9 +793,8 @@
     max-height: 470px;
     padding: 12px;
     overflow-y: auto;
-    border: 1px solid var(--room-border, rgba(255, 255, 255, 0.12));
     border-radius: var(--radius-lg, 14px);
-    background: color-mix(in srgb, var(--select-bg, #1b1d24) 94%, #000);
+    background: var(--menu-bg);
     scrollbar-width: thin;
     scrollbar-color: #4678f9 transparent;
     animation: vfx-drawer-in 0.18s ease-out;
@@ -844,8 +842,8 @@
 }
 
 .init-user #initVideoEffectsButton.active {
-    border-color: #4caf50;
-    color: #4caf50;
+    border-color: var(--state-on);
+    color: var(--state-on);
 }
 
 .init-video-effects-chips {
@@ -904,7 +902,6 @@
     z-index: 3;
     display: inline-flex;
     overflow: hidden;
-    border: 1px solid rgba(76, 175, 80, 0.6);
     border-radius: 999px;
     background: rgba(16, 18, 24, 0.78);
     backdrop-filter: blur(6px);
@@ -937,7 +934,7 @@
     margin: 0;
     padding: 0;
     background: transparent;
-    color: #4caf50;
+    color: var(--state-on);
     font-size: 0.8rem;
 }
 
@@ -960,7 +957,7 @@
     position: relative;
 }
 
-/* Turn off all effects: the effects wand, green like the "Effects on" tile badge, red on hover (= remove).
+/* Turn off all effects: the effects wand, blue like the "Effects on" tile badge, red on hover (= remove).
    !important beats the toolbar's generic `.split-btn > button:hover` grey background. */
 #bottomButtons #startVideoSplit .vfx-toolbar-off-btn {
     position: absolute;
@@ -973,7 +970,7 @@
     align-items: center;
     justify-content: center;
     padding: 0;
-    border: 1px solid rgba(76, 175, 80, 0.7) !important;
+    border: 1px solid color-mix(in srgb, var(--state-on) 60%, transparent) !important;
     border-radius: 999px;
     background: rgba(16, 18, 24, 0.9) !important;
     color: #fff;
@@ -994,7 +991,7 @@
     position: static;
     display: inline-block;
     margin: 0;
-    color: #4caf50 !important;
+    color: var(--state-on) !important;
     font-size: 0.82rem;
 }
 

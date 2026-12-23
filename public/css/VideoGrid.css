@@ -71,7 +71,7 @@
     overflow: hidden;
     display: inline-block;
     border-radius: 14px;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     box-shadow: var(--box-shadow);
     animation: show 0.24s var(--ease-standard) backwards;
     container-type: inline-size;
@@ -548,9 +548,7 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     gap: 6px;
     padding: 4px 8px;
     border-radius: 14px;
-    background: var(--body-bg);
-    backdrop-filter: blur(6px);
-    -webkit-backdrop-filter: blur(6px);
+    background: var(--menu-bg);
     color: #fff;
     cursor: default;
 }
@@ -567,7 +565,7 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
 }
 
 .fileShareControls button:hover {
-    background: var(--btns-bg-color);
+    background: var(--surface-3);
 }
 
 .fileShareControls input[type='range'] {
@@ -850,7 +848,7 @@ input[type='range'] {
     margin: 0 !important;
     border-radius: 10px;
     overflow: hidden;
-    background: var(--body-bg);
+    background: var(--surface-bg);
     border: var(--border);
     box-shadow: var(--box-shadow);
     container-type: inline-size;
