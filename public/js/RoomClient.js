@@ -471,6 +471,7 @@ class RoomClient {
         this.roomQuizzes = null;
         this.pollActiveTab = 'polls'; // 'polls' | 'quiz'
         this.isEditorOpen = false;
+        this.isEditorKeptClosed = false; // others wrote in it while the whiteboard was in use: closed, but with text to share
         this.isEditorLocked = false;
         this.isEditorPinned = false; // pinned into the video layout; editorHome restores it
         this.editorHome = null;
@@ -11867,6 +11868,7 @@ class RoomClient {
         }
         editorRoom.classList.toggle('show');
         this.isEditorOpen = !this.isEditorOpen;
+        this.isEditorKeptClosed = false;
 
         if (!this.isEditorOpen) return this.releaseStagePanel(editorRoom);
         // Desktop opens the editor pinned (videos stay visible beside it), unless that would push away what is
@@ -11957,7 +11959,7 @@ class RoomClient {
 
     editorUpdate() {
         if (this.isEditorPrivate) return;
-        if (this.isEditorOpen && (!isRulesActive || isPresenter)) {
+        if ((this.isEditorOpen || this.isEditorKeptClosed) && (!isRulesActive || isPresenter)) {
             console.log('IsPresenter: update editor content to the participants in the room');
             const content = quill.getContents(); // Get content in Delta format
             this.socket.emit('editorUpdate', content);
@@ -11992,11 +11994,16 @@ class RoomClient {
         quill.updateContents(data);
     }
 
+    // Someone writes: show the editor, unless it would hide the whiteboard of who is drawing.
+    // The text is applied anyway and shows when the editor opens
     editorOpen() {
-        if (!this.isEditorOpen) {
-            this.sound('open');
-            this.toggleEditor();
+        if (this.isEditorOpen) return;
+        if (isWhiteboardVisible()) {
+            this.isEditorKeptClosed = true;
+            return;
         }
+        this.sound('open');
+        this.toggleEditor();
     }
 
     handleEditorActionsData(data) {
@@ -12008,6 +12015,7 @@ class RoomClient {
                 this.userLog('info', `${icons.editor} ${peer_name} open editor`, 'top-end', 6000);
                 break;
             case 'close':
+                this.isEditorKeptClosed = false;
                 if (!this.isEditorOpen) return;
                 this.toggleEditor();
                 this.userLog('info', `${icons.editor} ${peer_name} close editor`, 'top-end', 6000);

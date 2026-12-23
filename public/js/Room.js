@@ -485,6 +485,7 @@ let wbCanvas = null;
 let wbIsLock = false;
 let wbIsDrawing = false;
 let wbIsOpen = false;
+let wbIsKeptClosed = false; // others drew on it while the editor was in use: closed, but with drawings to share
 let wbIsRedoing = false;
 let wbIsObject = false;
 let wbIsEraser = false;
@@ -8662,6 +8663,7 @@ function toggleWhiteboard() {
     whiteboardCenter();
     whiteboard.classList.toggle('show');
     wbIsOpen = !wbIsOpen;
+    wbIsKeptClosed = false;
     // Window resizes are ignored while the board is closed: fit it to the current viewport on open
     if (wbIsOpen) setupWhiteboardCanvasSize();
     // Desktop opens the board pinned (videos stay visible beside it); phones keep the floating popup
@@ -9958,7 +9960,14 @@ function setWhiteboardParticipantNames(status) {
 // Someone draws: show the board, unless it would hide the editor of who is writing.
 // The drawings are applied anyway and show when the board opens
 function showWhiteboardForDrawing() {
-    if (!wbIsOpen && !rc.isEditorVisible()) toggleWhiteboard();
+    if (wbIsOpen) return;
+    if (rc.isEditorVisible()) wbIsKeptClosed = true;
+    else toggleWhiteboard();
+}
+
+// Open and not hidden behind the editor
+function isWhiteboardVisible() {
+    return wbIsOpen && rc.parkedStagePanel !== whiteboard;
 }
 
 function handleWhiteboardPointer(data) {
@@ -10143,7 +10152,7 @@ function wbCanvasSaveImg() {
 }
 
 function wbUpdate() {
-    if (wbIsOpen && (!isRulesActive || isPresenter)) {
+    if ((wbIsOpen || wbIsKeptClosed) && (!isRulesActive || isPresenter)) {
         console.log('IsPresenter: update whiteboard canvas to the participants in the room');
         wbCanvasToJson();
         whiteboardAction(getWhiteboardAction(wbIsLock ? 'lock' : 'unlock'));
@@ -10315,6 +10324,7 @@ function whiteboardAction(data, emit = true) {
             }
             break;
         case 'close':
+            wbIsKeptClosed = false;
             if (wbIsOpen) toggleWhiteboard();
             if (wbIsBgTransparent) setTheme();
             break;

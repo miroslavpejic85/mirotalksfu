@@ -35,6 +35,8 @@ const METHODS = [
     'moveEditor',
     'isEditorVisible',
     'isPresentationPinned',
+    'editorOpen',
+    'editorUpdate',
 ];
 
 // The whiteboard side (Room.js) is reduced to the calls it makes on the shared stage logic
@@ -51,8 +53,17 @@ function setup({ isMobileDevice = false } = {}) {
         var editorRoom = document.getElementById('editorRoom');
         var pinVideoPosition = { value: 'speaker-left' };
         var mediaType = { video: 'videoType', screen: 'screenType' };
-        var quill = { root: document.getElementById('editor'), focus() { this.root.focus(); } };
+        var quill = { root: document.getElementById('editor'), focus() { this.root.focus(); }, getContents: () => ({}) };
         var wbIsOpen = false;
+        var wbIsKeptClosed = false;
+        var wbIsLock = false;
+        var wbShowParticipantNames = true;
+        var isRulesActive = true;
+        var isPresenter = true;
+        var sent = [];
+        var wbCanvasToJson = () => sent.push('whiteboard');
+        var whiteboardAction = () => {};
+        var getWhiteboardAction = () => ({});
         var views = [];
         var restores = 0;
         var setParticipantViewMode = (mode) => views.push(mode);
@@ -60,6 +71,9 @@ function setup({ isMobileDevice = false } = {}) {
         var rc = {
             isMobileDevice: ${isMobileDevice},
             isEditorOpen: false,
+            isEditorKeptClosed: false,
+            socket: { emit: () => sent.push('editor') },
+            editorSendAction() {},
             isEditorPinned: false,
             isVideoPinned: false,
             pinnedVideoPlayerId: null,
@@ -80,14 +94,14 @@ function setup({ isMobileDevice = false } = {}) {
         };
         var pinWhiteboard = () =>
             rc.pinStagePanel(whiteboard, () => document.querySelector('main').appendChild(whiteboard));
-        var openWhiteboard = () => { wbIsOpen = true; whiteboard.classList.add('show'); pinWhiteboard(); };
+        var openWhiteboard = () => { wbIsOpen = true; wbIsKeptClosed = false; whiteboard.classList.add('show'); pinWhiteboard(); };
         var toggleWhiteboard = openWhiteboard;
         var pinTile = (id) => {
             if (rc.isVideoPinned) rc.restorePinnedVideoToGrid();
             Object.assign(rc, { isVideoPinned: true, pinnedVideoPlayerId: id, restorePinnedVideoToGrid() {} });
         };
-        ${extractFunction('showWhiteboardForDrawing')}
-        window.showWhiteboardForDrawing = showWhiteboardForDrawing;
+        ${['showWhiteboardForDrawing', 'isWhiteboardVisible', 'wbUpdate'].map(extractFunction).join('\n')}
+        Object.assign(window, { showWhiteboardForDrawing, isWhiteboardVisible, wbUpdate });
     `);
     const onStage = () => Array.from(window.document.getElementById('stage').children, (el) => el.id);
     return { window, rc: window.rc, onStage };
@@ -183,6 +197,43 @@ describe('stage panels (whiteboard, editor)', () => {
             window.showWhiteboardForDrawing();
             assert.equal(window.wbIsOpen, true);
         }
+    });
+
+    it('keeps the whiteboard of who is drawing when someone writes in the closed editor', () => {
+        const { window, rc, onStage } = setup();
+        window.openWhiteboard();
+        rc.editorOpen();
+        assert.equal(rc.isEditorOpen, false);
+        assert.deepEqual(onStage(), ['whiteboard']);
+
+        const closed = setup();
+        closed.rc.editorOpen();
+        assert.equal(closed.rc.isEditorOpen, true, 'with the whiteboard closed it opens');
+    });
+
+    it('shares with who joins later what was received while kept closed, not what was never used', () => {
+        const share = ({ window, rc }) => {
+            window.wbUpdate();
+            rc.editorUpdate();
+            return Array.from(window.sent);
+        };
+        assert.deepEqual(share(setup()), []);
+
+        const writing = setup();
+        writing.rc.toggleEditor();
+        writing.window.showWhiteboardForDrawing();
+        assert.deepEqual(share(writing), ['whiteboard', 'editor']);
+
+        const drawing = setup();
+        drawing.window.openWhiteboard();
+        drawing.rc.editorOpen();
+        assert.deepEqual(share(drawing), ['whiteboard', 'editor']);
+
+        // Opened and closed by the user: not shared anymore, like before
+        drawing.rc.toggleEditor();
+        drawing.rc.toggleEditor();
+        drawing.window.sent.length = 0;
+        assert.deepEqual(share(drawing), ['whiteboard']);
     });
 
     it('keeps the caret of who is typing when pinned and unpinned, without stealing it', () => {
