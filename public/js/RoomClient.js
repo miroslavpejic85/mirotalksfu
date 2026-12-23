@@ -16487,6 +16487,9 @@ class RoomClient {
     }
 
     async handleEjectAllFromRoom(cmd) {
+        // Sent again when the presenter leaves, for who joined meanwhile
+        if (this.isMeetingEnded) return;
+        this.isMeetingEnded = true;
         const message = typeof cmd.message === 'string' ? cmd.message.trim() : '';
         if (message) {
             if (this._forcedExitPending || isExiting || isLeavingRoom) return;
@@ -17486,6 +17489,8 @@ class RoomClient {
 
         const clickedElement = event ? event.target : null;
         if (!event || (clickedElement.tagName != 'BUTTON' && clickedElement.tagName != 'I')) {
+            // A conversation was picked: the chat is in use now, closing the participants list returns to it
+            if (event) this.isChatOpenedByParticipantsBtn = false;
             if ((this.isMobileDevice || this.isChatPinned) && (!plist || !plist.classList.contains('hidden'))) {
                 this.toggleShowParticipants();
             }

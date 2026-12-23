@@ -7066,6 +7066,8 @@ function initLeaveMeeting() {
 
 async function leaveRoom(allowCancel = true, disconnectAll = false, ejectReason = '') {
     if (isLeavingRoom || isExiting) return;
+    // Already confirmed: the others must not wait for the rating question or for the recording to be saved
+    if (disconnectAll && isPresenter) rc.ejectAllOnLeave(ejectReason);
     return survey && survey.enabled
         ? leaveFeedback(allowCancel, disconnectAll, ejectReason)
         : completeRoomExit(disconnectAll, false, null, ejectReason);

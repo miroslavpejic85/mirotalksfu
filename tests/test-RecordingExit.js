@@ -77,6 +77,7 @@ function createHarness({ server = false, s3 = false, state = 'recording', author
         preventExit: true,
         bypassBeforeUnloadOnce: false,
         survey: { enabled: false, url: 'https://survey.example' },
+        isPresenter: false,
         redirect: { enabled: false },
         isEmbedded: false,
         swalBackground: '#000',
@@ -427,6 +428,24 @@ describe('recording finalization before room exit', () => {
         assert.deepEqual(h.events.at(-1), ['navigate', 'https://survey.example']);
     });
 
+    it('disconnects the others as soon as the end for everyone is confirmed, before the rating question', async () => {
+        const h = createHarness();
+        const order = [];
+        h.context.isPresenter = true;
+        h.context.survey.enabled = true;
+        h.client.ejectAllOnLeave = (reason) => order.push(['eject', reason]);
+        h.context.Swal.fire = async () => {
+            order.push('rating');
+            return { isDismissed: true };
+        };
+        await h.context.leaveRoom(false, true, 'Out of time');
+        assert.deepEqual(order, [['eject', 'Out of time'], 'rating']);
+
+        order.length = 0;
+        await h.context.leaveRoom();
+        assert.deepEqual(order, ['rating'], 'leaving alone disconnects nobody');
+    });
+
     it('waits before following an eject-all custom redirect', async () => {
         const h = createHarness();
         const download = deferred();
@@ -458,6 +477,17 @@ describe('recording finalization before room exit', () => {
         assert.equal(title, 'Meeting ended');
         assert.match(html, /&lt;b&gt;Maintenance&lt;&#x2F;b&gt;/);
         assert.deepEqual(h.events.at(-1), ['navigate', 'https://host.example/done']);
+    });
+
+    it('shows the end of the meeting once when the presenter leaves after ending it', async () => {
+        const h = createHarness({ state: 'inactive' });
+        let notices = 0;
+        h.client.sound = () => {};
+        h.client.showMeetingEndedNotice = async () => notices++;
+        h.context.leaveRoom = () => {}; // still on the rating question
+        await h.client.handleEjectAllFromRoom({ peer_name: 'Host', message: 'Out of time' });
+        await h.client.handleEjectAllFromRoom({ peer_name: 'Host', message: 'Out of time' });
+        assert.equal(notices, 1);
     });
 
     it('sends the presenter end-for-all reason with the eject-all command', () => {
