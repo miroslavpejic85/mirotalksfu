@@ -10766,42 +10766,61 @@ hr {
     display: none;
 }
 
-/* Empty chat illustration and message */
+/* Empty chat and transcription: fills the messages area, the picture takes the height left by the text */
 .empty-chat-notice {
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
-    gap: 1rem;
+    gap: 12px;
+    height: 100%;
+    overflow: hidden;
     text-align: center;
-    padding: 1.5rem 1rem;
     opacity: 0.85;
     transition: opacity 0.2s;
-    position: absolute;
-    top: 50%;
-    left: 50%;
-    transform: translate(-50%, -50%);
-    width: 90%;
-    max-width: 400px;
+    container: empty-notice / size;
 }
+
 .empty-chat-img {
-    width: 40%;
-    max-width: 180px;
+    flex: 0 1 auto;
+    width: clamp(96px, 40%, 180px);
+    min-height: 0;
+    object-fit: contain;
     opacity: 0.8;
-    margin: 0 auto 0.5rem auto;
 }
+
 .empty-chat-title {
+    max-width: 100%;
+    margin: 8px 0 0;
+    color: #e0e0e0;
     font-size: clamp(1rem, 2.5vw, 1.3rem);
     font-weight: 600;
-    color: #e0e0e0;
-    margin: 0.5rem 0 0.2rem 0;
+    overflow-wrap: anywhere;
 }
+
 .empty-chat-desc {
-    color: #b0b0b0;
     max-width: 300px;
-    margin: 0 auto;
+    margin: 0;
+    color: #b0b0b0;
     font-size: clamp(0.85rem, 2vw, 1rem);
     line-height: 1.4;
+}
+
+/* Too short for a picture worth showing, then only for the title */
+@container empty-notice (max-height: 240px) {
+    .empty-chat-img {
+        display: none;
+    }
+
+    .empty-chat-title {
+        margin: 0;
+    }
+}
+
+@container empty-notice (max-height: 120px) {
+    .empty-chat-desc {
+        display: none;
+    }
 }
 
 /* Mic Guidance */
