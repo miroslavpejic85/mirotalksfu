@@ -4,7 +4,6 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const { JSDOM } = require('jsdom');
-const HtmlInjector = require('../app/src/HtmlInjector');
 
 const landingPath = path.join(__dirname, '../public/views/landing.html');
 const landingHtml = fs.readFileSync(landingPath, 'utf8');
@@ -47,38 +46,6 @@ describe('Landing brand visibility', () => {
                 });
             }
         }
-    }
-
-    for (const [label, html, visible] of [
-        ['on', { heroImage: true }, true],
-        ['off', { heroImage: false }, false],
-        ['missing from an older config', { faq: true }, true],
-    ]) {
-        it(`heroImage ${label}: the meeting picture is ${visible ? 'shown' : 'hidden'}`, async () => {
-            const dom = new JSDOM(landingHtml, { url: 'https://example.com', runScripts: 'outside-only' });
-            try {
-                dom.window.fetch = async () => ({ ok: true, json: async () => ({ message: { html } }) });
-                dom.window.console.log = () => {};
-                const ready = new Promise((resolve) =>
-                    dom.window.document.addEventListener('brand:ready', resolve, { once: true })
-                );
-                dom.window.eval(brandScript);
-                await ready;
-                assert.equal(dom.window.document.getElementById('heroImage').style.display, visible ? '' : 'none');
-            } finally {
-                dom.window.close();
-            }
-
-            const injector = new HtmlInjector([landingPath], { htmlInjection: true, html });
-            let served = '';
-            try {
-                injector.injectHtml(landingPath, { headersSent: false, send: (body) => (served = body) });
-            } finally {
-                injector.cleanup();
-            }
-            assert.equal(served.includes('id="heroImage"'), visible);
-            assert.ok(served.includes('id="roomName"'));
-        });
     }
 
     it('hides the pricing and support sections and nav links when supportUs is false', async () => {

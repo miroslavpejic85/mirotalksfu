@@ -1648,7 +1648,6 @@ module.exports = {
              * Set to 'false' via environment variables to hide.
              */
             html: {
-                heroImage: process.env.SHOW_HERO_IMAGE !== 'false', // meeting picture at the top of the landing page
                 topSponsors: process.env.SHOW_TOP_SPONSORS !== 'false',
                 landingAbout: process.env.SHOW_LANDING_ABOUT !== 'false',
                 faq: process.env.SHOW_FAQ !== 'false',

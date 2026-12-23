@@ -43,7 +43,7 @@ href="https://docs.mirotalk.com/mirotalk-sfu/self-hosting/">Documentation</a> ·
 
 <p align="center">
     <a href="https://sfu.mirotalk.com/">
-        <img src="public/images/meeting-preview.webp" alt="MiroTalk SFU - Open Source Video Conferencing">
+        <img src="public/images/sfu.png" alt="MiroTalk SFU - Open Source Video Conferencing">
     </a>
 </p>
 
