@@ -10713,7 +10713,7 @@ function getParticipantsList(peers) {
     function renderAssistantStatus(isDisabled) {
         return isDisabled
             ? renderParticipantStatus('Disabled for everyone')
-            : renderParticipantStatus('Private assistant replies');
+            : renderParticipantStatus('Only visible to you');
     }
 
     const chatGPT = BUTTONS.chat.chatGPT !== undefined ? BUTTONS.chat.chatGPT : true;

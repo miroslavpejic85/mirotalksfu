@@ -150,7 +150,7 @@ describe('AI chats in the participants list', () => {
 
             const presenter = renderList({ isPresenter: true, disabled: [id] });
             assert.equal(presenter[id], 'Disabled for everyone');
-            assert.equal(presenter[other], 'Private assistant replies');
+            assert.equal(presenter[other], 'Only visible to you');
         });
     }
 });

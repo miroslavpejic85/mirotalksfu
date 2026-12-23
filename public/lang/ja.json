@@ -1261,7 +1261,7 @@
         "Prevent sleep while the meeting is open": "会議を開いている間はスリープ状態にならないようにする",
         "Prevent sleep while the meeting is visible, even with the camera on": "カメラがオンでも、会議が表示されている間はスリープを防止する",
         "Privacy": "プライバシー",
-        "Private assistant replies": "アシスタントの非公開返信",
+        "Only visible to you": "あなたにだけ表示されます",
         "Private chat": "プライベートチャット",
         "Private Message": "プライベートメッセージ",
         "Private messages": "プライベートメッセージ",
