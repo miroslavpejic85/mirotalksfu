@@ -78,6 +78,11 @@
     container-name: camera;
 }
 
+/* Camera off: the page gradient behind the avatar (also when pinned, without the .Camera class) */
+[data-camera-off='true'] {
+    background: var(--camera-off-bg, var(--body-bg));
+}
+
 /* .Camera:hover {
     border: 3px solid rgb(113, 157, 239);
 } */
@@ -298,7 +303,7 @@ body.keep-video-buttons-visible .videoMenuBar.hidden {
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
     border-radius: 14px;
-    background: color-mix(in srgb, var(--menu-bg) 88%, transparent);
+    background: var(--tile-bar-bg);
     cursor: default;
     overflow-x: auto;
     overflow-y: hidden;
@@ -336,11 +341,18 @@ body.keep-video-buttons-visible .videoMenuBar.hidden {
     padding: 0;
     border: none;
     border-radius: 10px;
-    background: rgba(0, 0, 0, 0.6);
+    background: var(--tile-bar-bg);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
     color: #fff;
     font-size: 0.85rem;
     cursor: pointer;
     pointer-events: auto;
+}
+
+/* Muted: the red icon needs a dark background, also on a white video */
+.tile-badges > .fa-microphone-slash {
+    background: color-mix(in srgb, var(--menu-bg) 50%, black);
 }
 
 .tile-badges > button:disabled {
@@ -481,6 +493,11 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
 .videoAvatarMenuBar button:hover {
     color: #fff;
     background: var(--surface-3);
+}
+
+/* On (pin, focus, PiP, privacy, drawing): same look as the pinned panels. Opaque: readable on a white video too */
+.videoMenuBar > button:is([style*='--state-on'], .video-drawing-tool-active) {
+    background: color-mix(in srgb, var(--menu-bg) 92%, white);
 }
 
 /* No bar behind these: each button needs its own background over the media */

@@ -76,6 +76,8 @@
     /* Opaque and flat, derived from the theme (a theme can override them) */
     --surface-bg: color-mix(in srgb, var(--select-bg) 96%, white);
     --menu-bg: color-mix(in srgb, var(--select-bg) 92%, white);
+    /* Over a video: menu bar and badges of the tiles, blurred so white icons stay readable on a white video */
+    --tile-bar-bg: color-mix(in srgb, var(--menu-bg) 65%, transparent);
 
     /* Something is on (pin, focus, voice commands...). Red is for leave, muted, recording and destructive actions */
     --state-on: #8aa9ff;

@@ -11765,7 +11765,9 @@ function applyTheme(props) {
     root.setProperty('--room-switch-accent', props['--room-switch-accent'] || props['--dd-color']);
     root.setProperty('--room-switch-ink', props['--room-switch-ink'] || '#101314');
     // Empty: back to the default in Root.css
-    for (const name of ['--surface-bg', '--menu-bg', '--state-on']) root.setProperty(name, props[name] || '');
+    for (const name of ['--surface-bg', '--menu-bg', '--state-on', '--tile-bar-bg', '--camera-off-bg']) {
+        root.setProperty(name, props[name] || '');
+    }
     setSwalTheme(props);
     document.body.style.background = props['--body-bg'];
 }
@@ -11815,6 +11817,8 @@ function setCustomTheme() {
         '--surface-bg': surface,
         '--menu-bg': `color-mix(in srgb, ${surface} 92%, white)`,
         '--state-on': '#ccd8ff',
+        '--tile-bar-bg': 'rgba(0, 0, 0, 0.6)',
+        '--camera-off-bg': 'var(--surface-bg)', // the name is white: not on a bright page color
     });
 }
 
