@@ -984,11 +984,9 @@ class RoomClient {
         console.log('07.0 ----> Room Leave Redirect', room.redirect);
         redirect = room.redirect;
 
-        participantsCount = this.peers.size;
-        this.chatRecipientsCount = Array.from(this.peers.values()).filter(
-            ({ peer_info }) =>
-                peer_info.peer_id !== this.peer_id && !peer_info.peer_lobby && !this.isMediaOnlyPeer(peer_info)
-        ).length;
+        // Counted by the server: broadcast guests only receive the presenters in room.peers
+        participantsCount = room.peersCount;
+        this.chatRecipientsCount = room.chatRecipientsCount;
         setWhiteboardParticipantNames(room.config?.whiteboardParticipantNames === true);
 
         console.log('07.0 ----> Room Time Limit', room.timeLimit);
@@ -1191,8 +1189,7 @@ class RoomClient {
         for (let peer of Array.from(this.peers.keys()).filter((id) => id !== this.peer_id)) {
             let peer_info = this.peers.get(peer).peer_info;
             // console.log('07.1 ----> Remote Peer info', peer_info);
-            const { peer_id, peer_name, peer_avatar, peer_presenter, peer_video, peer_recording, peer_lobby } =
-                peer_info;
+            const { peer_id, peer_name, peer_avatar, peer_presenter, peer_video, peer_lobby } = peer_info;
 
             if (peer_lobby) {
                 this.lobbyAddPear({ peer_id, peer_avatar, peer_name });
@@ -1205,15 +1202,11 @@ class RoomClient {
                 console.log('Detected peer video off ' + peer_name);
                 this.setVideoOff(peer_info, true);
             }
+        }
 
-            if (peer_recording) {
-                this.handleRecordingAction({
-                    peer_id: peer_id,
-                    peer_name: peer_name,
-                    peer_avatar: peer_avatar,
-                    action: enums.recording.started,
-                });
-            }
+        for (const { peer_id, peer_name, peer_avatar } of room.recordingPeers || []) {
+            if (peer_id === this.peer_id) continue;
+            this.handleRecordingAction({ peer_id, peer_name, peer_avatar, action: enums.recording.started });
         }
 
         this.refreshParticipantsCount();
@@ -2150,7 +2143,7 @@ class RoomClient {
             isBroadcastingEnabled = data.room_broadcasting;
             updateParticipantViewButtonVisibility();
             this.updateShareMediaControls();
-            this.syncRaisedHands();
+            this.syncBroadcastPeers();
         }
         this.roomAction(action, false);
     };
@@ -9921,11 +9914,15 @@ class RoomClient {
         );
     }
 
-    sendMessageTo(to_peer_id, to_peer_name) {
+    async sendMessageTo(to_peer_id, to_peer_name) {
         if (!this.thereAreParticipants()) {
             isChatPasteTxt = false;
             this.cleanMessage();
             return this.userLog('info', 'No participants in the room except you', 'top-end');
+        }
+        // Broadcast guests can only write to the presenters
+        if (isBroadcastingEnabled && !isPresenter && !(await getRemotePeerInfo(to_peer_id))) {
+            return this.userLog('warning', 'The moderator does not allow you to chat privately', 'top-end', 6000);
         }
         // Open chat and switch to the private conversation with this peer
         this.chatPeerId = to_peer_id;
@@ -16024,7 +16021,7 @@ class RoomClient {
             // Existing remote tiles were built with the previous role's flags; add/remove the
             // presenter-only moderation items so their menus reflect the new role.
             this.refreshRemoteVideoMenus();
-            this.syncRaisedHands();
+            this.syncBroadcastPeers();
             this.userLog(
                 'info',
                 is_presenter
@@ -16040,6 +16037,8 @@ class RoomClient {
                 'top-end',
                 6000
             );
+            // Broadcast guests only see the presenters: this peer just became visible or hidden
+            if (isBroadcastingEnabled && !isPresenter) this.syncBroadcastPeers();
         }
 
         if (isParticipantsListOpen) getRoomParticipants();
@@ -17602,9 +17601,11 @@ class RoomClient {
     }
 
     leaveDisabledAIChat() {
-        if (!this.isAIChatDisabled(this.chatPeerId)) return;
+        if (this.isAIChatDisabled(this.chatPeerId)) this.leaveCurrentChat();
+    }
 
-        // What is being typed for the assistant must not continue in the public chat
+    leaveCurrentChat() {
+        // What is being typed for the assistant or the peer must not continue in the public chat
         chatMessage.blur();
 
         if (this.isChatOpen && !this._moderator.chat_cant_publicly) {
@@ -18026,19 +18027,26 @@ class RoomClient {
         if (isParticipantsListOpen) getRoomParticipants();
     }
 
-    // The server masks raised hands from broadcasting guests: realign the tiles when the mode or my role changes
-    async syncRaisedHands() {
+    // The server hides guests and raised hands from broadcasting guests: realign when the mode or a role changes
+    async syncBroadcastPeers() {
         try {
             const peers = await getRoomPeers();
-            for (const [peer_id, { peer_info }] of peers) {
-                document.querySelectorAll(`[id="${CSS.escape(peer_id)}__hand"]`).forEach((hand) => {
-                    hand.style.display = peer_info.peer_hand ? 'inline-flex' : 'none';
-                });
-            }
+            for (const [peer_id, peer] of peers) this.peers.set(peer_id, peer);
+            document.querySelectorAll('[id$="__hand"]').forEach((hand) => {
+                const peer_info = peers.get(hand.id.slice(0, -'__hand'.length))?.peer_info;
+                hand.style.display = peer_info?.peer_hand ? 'inline-flex' : 'none';
+            });
+            this.leaveHiddenPeerChat(peers);
             if (isParticipantsListOpen) getRoomParticipants();
         } catch (error) {
-            console.error('Failed to sync raised hands', error);
+            console.error('Failed to sync broadcast peers', error);
         }
+    }
+
+    leaveHiddenPeerChat(peers) {
+        if (!isBroadcastingEnabled || isPresenter) return;
+        if (['all', 'ChatGPT', 'DeepSeek'].includes(this.chatPeerId) || peers.has(this.chatPeerId)) return;
+        this.leaveCurrentChat();
     }
 
     checkPeerInfoStatus(peer_info) {

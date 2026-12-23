@@ -10549,10 +10549,12 @@ async function saveRoomPeers() {
 }
 
 async function getRoomParticipants() {
-    const peers = await getRoomPeers();
+    const room_info = await rc.getRoomInfo();
+    const peers = new Map(JSON.parse(room_info.peers));
     prunePeersLeftFromHiddenIds(peers);
+    // Broadcast guests only receive the presenters, but the count is always the whole room
+    participantsCount = room_info.peersCount;
     const lists = getParticipantsList(peers);
-    participantsCount = peers.size;
     dropParticipantMenuPortals();
     participantsList.innerHTML = lists;
     const dropdowns = participantsList.querySelectorAll('.dropdown');
@@ -11334,6 +11336,8 @@ function toggleHiddenParticipantsFilter() {
 
 // Peers that left keep their id in the set, which would leave the filter showing an empty list.
 function prunePeersLeftFromHiddenIds(peers) {
+    // Broadcast guests don't receive every peer: a missing one has not necessarily left
+    if (isBroadcastingEnabled && !isPresenter) return;
     for (const peerId of locallyHiddenPeerIds) {
         if (!peers.has(peerId)) locallyHiddenPeerIds.delete(peerId);
     }

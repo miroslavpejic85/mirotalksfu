@@ -50,6 +50,7 @@ describe('AI chats disabled by the moderator', () => {
             'isAIChatDisabled',
             'refreshAIChats',
             'leaveDisabledAIChat',
+            'leaveCurrentChat',
         ];
         const RoomClient = vm.runInContext(`(class { ${methods.map(extractMethod).join('\n')} })`, context);
         rc = new RoomClient();

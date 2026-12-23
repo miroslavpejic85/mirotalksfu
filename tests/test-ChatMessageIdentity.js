@@ -15,7 +15,12 @@ const messageSource = serverSource.slice(
 describe('Socket.IO chat message sender identity', () => {
     function setup() {
         const handlers = {};
-        const room = { _moderator: null, broadCast: sinon.spy(), sendTo: sinon.spy() };
+        const room = {
+            _moderator: null,
+            broadCast: sinon.spy(),
+            sendTo: sinon.spy(),
+            canSeePeer: sinon.stub().returns(true),
+        };
         const peer = { peer_name: 'Bob', peer_avatar: 'https://example.com/bob.png' };
         const socket = { id: 'bob-id', on: (event, handler) => (handlers[event] = handler) };
 
@@ -56,6 +61,18 @@ describe('Socket.IO chat message sender identity', () => {
         assert.equal(data.peer_id, 'bob-id');
         assert.equal(data.peer_avatar, 'https://example.com/bob.png');
         assert.equal(data.peer_msg, 'hi');
+    });
+
+    it('blocks private messages to a peer the sender cannot see, but not public ones', () => {
+        const { handlers, room } = setup();
+        room.canSeePeer.returns(false);
+
+        handlers.message(forged('carol-id'));
+        assert.equal(room.sendTo.callCount, 0);
+        assert.deepEqual(room.canSeePeer.firstCall.args, ['bob-id', 'carol-id']);
+
+        handlers.message(forged('all'));
+        assert.equal(room.broadCast.callCount, 1);
     });
 
     it('relays public messages with the stored avatar and socket id, not client values', () => {

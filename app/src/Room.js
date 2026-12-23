@@ -233,10 +233,14 @@ module.exports = class Room {
             dominantSpeaker: this.activeSpeakerObserverEnabled,
             peers: JSON.stringify(
                 viewer_id
-                    ? [...this.peers].map(([id, peer]) => [id, this.getPeerForViewer(viewer_id, id, peer)])
+                    ? [...this.peers]
+                          .filter(([id]) => this.canSeePeer(viewer_id, id))
+                          .map(([id, peer]) => [id, this.getPeerForViewer(viewer_id, id, peer)])
                     : [...this.peers]
             ),
             peersCount: this.getPeersCount(),
+            chatRecipientsCount: this.getChatPeersCount(viewer_id),
+            recordingPeers: this.getRecordingPeers(),
             maxParticipants: this.maxParticipants,
             maxParticipantsReached: this.peers.size > this.maxParticipants,
             globalLobby: this.globalLobby,
@@ -845,8 +849,16 @@ module.exports = class Room {
     }
 
     // Peers able to read the chat: not waiting in the lobby and not virtual (WHIP, IP cameras)
-    getChatPeersCount() {
-        return Array.from(this.peers.values()).filter((peer) => !peer.peer_lobby && !peer.isMediaOnly).length;
+    getChatPeersCount(exclude_id = null) {
+        return Array.from(this.peers).filter(([id, peer]) => id !== exclude_id && !peer.peer_lobby && !peer.isMediaOnly)
+            .length;
+    }
+
+    // Everyone must know who is recording, even when the peer itself is hidden from the participants list
+    getRecordingPeers() {
+        return Array.from(this.peers.values())
+            .filter(({ peer_info }) => peer_info?.peer_recording && !peer_info.peer_lobby)
+            .map(({ peer_info: { peer_id, peer_name, peer_avatar } }) => ({ peer_id, peer_name, peer_avatar }));
     }
 
     getProducerListForPeer(socket_id) {
@@ -960,6 +972,16 @@ module.exports = class Room {
 
     getPresenterPeers() {
         return Array.from(this.peers.values()).filter((peer) => peer.peer_presenter);
+    }
+
+    // Privacy: in broadcast mode guests can only see, and privately contact, the presenters
+    canSeePeer(viewer_id, peer_id) {
+        return (
+            !this._isBroadcasting ||
+            viewer_id === peer_id ||
+            this.peers.get(viewer_id)?.peer_presenter === true ||
+            this.peers.get(peer_id)?.peer_presenter === true
+        );
     }
 
     // Privacy: in broadcast mode only the presenters (and the peer itself) see a raised hand

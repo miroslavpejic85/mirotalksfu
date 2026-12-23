@@ -4933,6 +4933,8 @@ function startServer() {
 
             if (!data.broadcast && data.peer_id === socket.id) return;
 
+            if (!data.broadcast && !room.canSeePeer(socket.id, data.peer_id)) return;
+
             log.debug('Send File Info', data);
 
             data.broadcast ? room.broadCast(socket.id, 'fileInfo', data) : room.sendTo(data.peer_id, 'fileInfo', data);
@@ -4956,6 +4958,8 @@ function startServer() {
             };
 
             if (!data.broadcast && data.peer_id === socket.id) return;
+
+            if (!data.broadcast && !room.canSeePeer(socket.id, data.peer_id)) return;
 
             data.broadcast ? room.broadCast(socket.id, 'file', data) : room.sendTo(data.peer_id, 'file', data);
         });
@@ -5816,6 +5820,11 @@ function startServer() {
                 return;
             }
 
+            if (!isPublicMessage && !room.canSeePeer(socket.id, data.to_peer_id)) {
+                log.debug('Blocking private message: broadcast guests can only write to presenters', { peer_name });
+                return;
+            }
+
             data.to_peer_id == 'all'
                 ? room.broadCast(socket.id, 'message', data)
                 : room.sendTo(data.to_peer_id, 'message', data);
@@ -5849,6 +5858,8 @@ function startServer() {
             if (room._moderator) {
                 if (isPublic ? room._moderator.chat_cant_publicly : room._moderator.chat_cant_privately) return;
             }
+
+            if (!isPublic && !room.canSeePeer(socket.id, to_peer_id)) return;
 
             const data = {
                 peer_id: socket.id,
@@ -5939,6 +5950,8 @@ function startServer() {
                 if (isPublic && room._moderator.chat_cant_publicly) return;
                 if (!isPublic && room._moderator.chat_cant_privately) return;
             }
+
+            if (!isPublic && !room.canSeePeer(socket.id, to_peer_id)) return;
 
             const data = {
                 msg_id,

@@ -92,6 +92,60 @@ describe('test-Room', () => {
         });
     });
 
+    describe('broadcast participants', () => {
+        const makeRoom = (broadcasting) => {
+            const makePeer = (peer_id, peer_presenter, peer_recording = false) => [
+                peer_id,
+                { peer_presenter, peer_info: { peer_id, peer_name: peer_id, peer_presenter, peer_recording } },
+            ];
+            const room = Object.create(Room.prototype);
+            Object.assign(room, {
+                _isBroadcasting: broadcasting,
+                rtmpStreaming: {},
+                ipCameras: {},
+                getServerRecordingState: () => null,
+                thereIsPolls: () => false,
+                getShareMediaData: () => ({}),
+                getTimeLimit: () => null,
+            });
+            room.peers = new Map([
+                makePeer('host', true),
+                makePeer('cohost', true),
+                makePeer('guest', false),
+                makePeer('other', false, true),
+            ]);
+            return room;
+        };
+        const visibleTo = (room, viewer) => JSON.parse(room.toJson(viewer).peers).map(([id]) => id);
+
+        it('shows everyone to everyone in a standard meeting', () => {
+            visibleTo(makeRoom(false), 'guest').should.deepEqual(['host', 'cohost', 'guest', 'other']);
+        });
+
+        it('shows guests only the presenters and themselves, with the whole room count', () => {
+            const room = makeRoom(true);
+            visibleTo(room, 'host').should.deepEqual(['host', 'cohost', 'guest', 'other']);
+            visibleTo(room, 'guest').should.deepEqual(['host', 'cohost', 'guest']);
+
+            const json = room.toJson('guest');
+            json.peersCount.should.equal(4);
+            json.chatRecipientsCount.should.equal(3);
+            // The lobby accept snapshot is built while the viewer is still flagged as waiting
+            room.peers.get('guest').peer_lobby = true;
+            room.toJson('guest').chatRecipientsCount.should.equal(3);
+            json.recordingPeers.map(({ peer_id }) => peer_id).should.deepEqual(['other']);
+        });
+
+        it('follows role changes', () => {
+            const room = makeRoom(true);
+            room.peers.get('other').peer_presenter = true;
+            visibleTo(room, 'guest').should.containEql('other');
+            room.peers.get('guest').peer_presenter = true;
+            room.peers.get('other').peer_presenter = false;
+            visibleTo(room, 'guest').should.containEql('other');
+        });
+    });
+
     describe('breakout room display names', () => {
         const makeRoom = () => {
             const room = Object.create(Room.prototype);

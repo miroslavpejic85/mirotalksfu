@@ -15,7 +15,7 @@ const fileSource = serverSource.slice(
 describe('Socket.IO file transfer sender identity', () => {
     function setup() {
         const handlers = {};
-        const room = { broadCast: sinon.spy(), sendTo: sinon.spy() };
+        const room = { broadCast: sinon.spy(), sendTo: sinon.spy(), canSeePeer: sinon.stub().returns(true) };
         const peer = { peer_name: 'Bob', peer_avatar: 'https://example.com/bob.png' };
         const socket = {
             id: 'bob-id',
@@ -114,5 +114,15 @@ describe('Socket.IO file transfer sender identity', () => {
 
         assert.equal(room.sendTo.callCount, 0);
         assert.equal(room.broadCast.callCount, 0);
+    });
+
+    it('blocks files to a peer the sender cannot see', () => {
+        const { handlers, room } = setup();
+        room.canSeePeer.returns(false);
+
+        handlers.fileInfo({ peer_id: 'carol-id', broadcast: false, fileName: 'a.txt' });
+        handlers.file({ peer_id: 'carol-id', broadcast: false, fileData: 'x' });
+
+        assert.equal(room.sendTo.callCount, 0);
     });
 });
