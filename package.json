@@ -1,6 +1,6 @@
 {
     "name": "mirotalksfu",
-    "version": "3.0.35",
+    "version": "3.1.00",
     "description": "WebRTC SFU browser-based video calls",
     "main": "Server.js",
     "scripts": {
@@ -68,15 +68,15 @@
         "node": ">=24.22.1"
     },
     "dependencies": {
-        "@aws-sdk/client-s3": "^3.1195.0",
-        "@aws-sdk/lib-storage": "^3.1195.0",
+        "@aws-sdk/client-s3": "^3.1196.0",
+        "@aws-sdk/lib-storage": "^3.1196.0",
         "@mattermost/client": "11.9.0",
         "@ngrok/ngrok": "1.8.1",
         "@rtcstats/rtcstats-js": "^2.7.0",
         "@rtcstats/rtcstats-shared": "^2.6.9",
         "@sentry/node": "^11.29.0",
         "async-mutex": "^0.5.0",
-        "axios": "^1.22.0",
+        "axios": "^1.23.0",
         "chokidar": "^6.0.1",
         "colors": "1.4.0",
         "compression": "1.8.2",
@@ -99,7 +99,7 @@
         "mediasoup-client": "3.29.0",
         "mime-types": "^3.0.2",
         "nodemailer": "^10.6.10",
-        "openai": "^7.80.0",
+        "openai": "^7.82.0",
         "qs": "6.17.2",
         "sanitize-filename": "^1.6.5",
         "sdp": "^4.0.0",

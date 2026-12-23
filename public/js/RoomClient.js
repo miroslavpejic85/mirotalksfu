@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.0.35
+ * @version 3.1.00
  *
  */
 
@@ -392,6 +392,8 @@ class RoomClient {
         this.chatPeerId = 'all';
         this.chatPeerName = 'all';
         this.chatPeerAvatar = '';
+        this.chatDrafts = new Map(); // unsent text of the other conversations
+        this.chatDraftPeerId = 'all'; // conversation the text in the message box belongs to
         this.unreadMessageCounts = {};
         this.chatMessageRaw = new Map(); // msg_id -> original text of my own messages (for editing)
         this.chatRecipientsCount = 0; // other participants able to read the chat (no lobby, no virtual peers)
@@ -9334,6 +9336,7 @@ class RoomClient {
      * @returns {Promise<boolean>} true when the message can be sent
      */
     async translateChatInput() {
+        const draftPeerId = this.chatDraftPeerId;
         this.isChatTranslating = true;
         chatMessage.readOnly = true;
         chatSendButton.disabled = true;
@@ -9344,6 +9347,11 @@ class RoomClient {
             });
             if (!res || res.error || !res.text) {
                 this.userLog('warning', res?.error || 'Translation failed, message not sent', 'top-end');
+                return false;
+            }
+            // Another conversation was opened meanwhile: the message stays in its own one, not sent
+            if (this.chatDraftPeerId !== draftPeerId) {
+                this.userLog('warning', 'Translation failed, message not sent', 'top-end');
                 return false;
             }
             chatMessage.value = res.text;
@@ -9358,6 +9366,23 @@ class RoomClient {
             chatSendButton.disabled = false;
             chatMessage.focus();
         }
+    }
+
+    /**
+     * Each conversation has its own unsent text, so a private message can't be sent to everyone by mistake
+     * @param {string} peer_id conversation about to be shown
+     */
+    switchChatDraft(peer_id) {
+        if (peer_id === this.chatDraftPeerId) return;
+        this.chatDrafts.set(this.chatDraftPeerId, { text: chatMessage.value, isPasted: isChatPasteTxt });
+        const { text = '', isPasted = false } = this.chatDrafts.get(peer_id) || {};
+        this.chatDrafts.delete(peer_id);
+        this.chatDraftPeerId = peer_id;
+        chatMessage.value = text;
+        isChatPasteTxt = isPasted;
+        chatMessage.setAttribute('rows', '1');
+        this.checkLineBreaks();
+        updateChatCharCount();
     }
 
     sendGif(url) {
@@ -9535,7 +9560,6 @@ class RoomClient {
                     console.log('Receive message:', message);
                     this.setMsgAvatar('right', 'ChatGPT');
                     this.appendMessage('right', image.chatgpt, 'ChatGPT', this.peer_id, message, 'ChatGPT', 'ChatGPT');
-                    this.cleanMessage();
                     this.streamingTask(message); // Video AI avatar speak
                     this.speechInMessages && !VideoAI.active
                         ? this.speechMessage(true, 'ChatGPT', message)
@@ -9613,7 +9637,6 @@ class RoomClient {
                         'DeepSeek',
                         'DeepSeek'
                     );
-                    this.cleanMessage();
                     this.streamingTask(message);
                     this.speechInMessages && !VideoAI.active
                         ? this.speechMessage(true, 'DeepSeek', message)
@@ -17388,6 +17411,7 @@ class RoomClient {
         this.hidePeerMessages();
 
         this.stopChatTyping();
+        this.switchChatDraft(peer_id);
 
         this.chatPeerId = peer_id;
         this.chatPeerName = peer_name;
