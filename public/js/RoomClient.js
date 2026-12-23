@@ -9713,6 +9713,12 @@ class RoomClient {
         }
 
         if (!isChatGPTOn && !isDeepSeekOn) {
+            // Checked before the list: guests have no public chat row while it is disabled
+            if (this.chatPeerId === 'all' && this._moderator.chat_cant_publicly) {
+                this.cleanMessage();
+                return this.userLog('warning', 'The moderator does not allow you to chat publicly', 'top-end', 6000);
+            }
+
             const participantsList = this.getId('participantsList');
             const participantsListItems = participantsList.getElementsByTagName('li');
             for (let i = 0; i < participantsListItems.length; i++) {
@@ -9722,16 +9728,6 @@ class RoomClient {
                     data.to_peer_name = li.getAttribute('data-to-name');
 
                     const isPublicMessage = data.to_peer_id === 'all';
-
-                    if (isPublicMessage && this._moderator.chat_cant_publicly) {
-                        this.cleanMessage();
-                        return this.userLog(
-                            'warning',
-                            'The moderator does not allow you to chat publicly',
-                            'top-end',
-                            6000
-                        );
-                    }
 
                     if (!isPublicMessage && this._moderator.chat_cant_privately) {
                         this.cleanMessage();
@@ -17740,6 +17736,7 @@ class RoomClient {
                 break;
             case 'chat_cant_publicly':
                 this._moderator.chat_cant_publicly = data.status;
+                if (isParticipantsListOpen) getRoomParticipants();
                 rc.roomMessage('chat_cant_publicly', data.status);
                 break;
             case 'chat_cant_chatgpt':

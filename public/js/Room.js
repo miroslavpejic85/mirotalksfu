@@ -10709,9 +10709,10 @@ function getParticipantsList(peers) {
     }
 
     // Disabled by the moderator: hidden to guests, marked as disabled to who can enable it again
-    const canModerateAI = !isRulesActive || isPresenter;
+    const canModerateChats = !isRulesActive || isPresenter;
     const isChatGPTDisabled = rc.isAIChatDisabled('ChatGPT');
     const isDeepSeekDisabled = rc.isAIChatDisabled('DeepSeek');
+    const isPublicChatDisabled = !!rc._moderator.chat_cant_publicly;
 
     function renderAssistantStatus(isDisabled) {
         return isDisabled
@@ -10722,7 +10723,7 @@ function getParticipantsList(peers) {
     const chatGPT = BUTTONS.chat.chatGPT !== undefined ? BUTTONS.chat.chatGPT : true;
 
     // CHAT-GPT
-    if (chatGPT && (!isChatGPTDisabled || canModerateAI)) {
+    if (chatGPT && (!isChatGPTDisabled || canModerateChats)) {
         const chatgpt_active = rc.chatPeerName === 'ChatGPT' ? ' active' : '';
 
         li = renderParticipantItem({
@@ -10741,7 +10742,7 @@ function getParticipantsList(peers) {
     const deepSeek = BUTTONS.chat.deepSeek !== undefined ? BUTTONS.chat.deepSeek : true;
 
     // DEEP-SEEK
-    if (deepSeek && (!isDeepSeekDisabled || canModerateAI)) {
+    if (deepSeek && (!isDeepSeekDisabled || canModerateChats)) {
         const deepSeek_active = rc.chatPeerName === 'DeepSeek' ? ' active' : '';
 
         li += renderParticipantItem({
@@ -10876,19 +10877,22 @@ function getParticipantsList(peers) {
         );
     }
 
-    li += renderParticipantItem({
-        itemId: 'all',
-        toId: 'all',
-        toName: 'all',
-        itemClass: `clearfix${public_chat_active}`,
-        onClick: "rc.showPeerAboutAndMessages(this.id, 'all', '', event)",
-        avatarSrc: image.all,
-        name: 'Public chat',
-        nameSuffix: ' <span id="all-unread-count" class="unread-count hidden"></span>',
-        statusHtml: renderParticipantStatus(`Everyone in room ${participantsCount}`),
-        dropdownHtml: publicDropdownHtml,
-        buttonsHtml: publicButtonsHtml,
-    });
+    // Presenters keep it: it also holds the actions for all participants
+    if (!isPublicChatDisabled || canModerateChats) {
+        li += renderParticipantItem({
+            itemId: 'all',
+            toId: 'all',
+            toName: 'all',
+            itemClass: `clearfix${public_chat_active}`,
+            onClick: "rc.showPeerAboutAndMessages(this.id, 'all', '', event)",
+            avatarSrc: image.all,
+            name: 'Public chat',
+            nameSuffix: ' <span id="all-unread-count" class="unread-count hidden"></span>',
+            statusHtml: renderParticipantStatus(`Everyone in room ${participantsCount}`),
+            dropdownHtml: publicDropdownHtml,
+            buttonsHtml: publicButtonsHtml,
+        });
+    }
 
     // Peer currently pinned in the video grid (if any)
     const pinnedPeerId =

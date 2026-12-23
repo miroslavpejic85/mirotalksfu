@@ -90,6 +90,13 @@ describe('AI chats disabled by the moderator', () => {
         });
     }
 
+    it('refreshes the list when the public chat is disabled or enabled again', () => {
+        rc.handleUpdateRoomModerator({ type: 'chat_cant_publicly', status: true });
+        rc.handleUpdateRoomModerator({ type: 'chat_cant_publicly', status: false });
+        assert.equal(refreshes, 2);
+        assert.deepEqual(shown, []);
+    });
+
     it('keeps the open conversation when another assistant is disabled', () => {
         rc.chatPeerId = 'DeepSeek';
         rc.handleUpdateRoomModerator({ type: 'chat_cant_chatgpt', status: true });
@@ -118,7 +125,7 @@ describe('AI chats disabled by the moderator', () => {
 });
 
 describe('AI chats in the participants list', () => {
-    function renderList({ isPresenter, disabled }) {
+    function renderList({ isPresenter, disabled = [], isPublicChatDisabled = false }) {
         const start = roomSource.indexOf('\nfunction getParticipantsList(peers) {');
         const source = roomSource.slice(start, roomSource.indexOf('\n}\n', start) + 2);
         const items = {};
@@ -130,7 +137,11 @@ describe('AI chats in the participants list', () => {
             _PEER: {},
             image: {},
             socket: { id: 'me' },
-            rc: { chatPeerName: 'all', isAIChatDisabled: (id) => disabled.includes(id) },
+            rc: {
+                chatPeerName: 'all',
+                _moderator: { chat_cant_publicly: isPublicChatDisabled },
+                isAIChatDisabled: (id) => disabled.includes(id),
+            },
             renderRoomTemplate: (template, { text = {}, html = {}, attrs = {} }) => {
                 if (template === 'participantListStatusTemplate') return text.statusText;
                 if (template === 'participantListItemTemplate') items[attrs.itemId] = html.statusHtml;
@@ -154,4 +165,10 @@ describe('AI chats in the participants list', () => {
             assert.equal(presenter[other], 'Only visible to you');
         });
     }
+
+    it('hides the public chat to guests only while it is disabled', () => {
+        assert.equal('all' in renderList({ isPresenter: false, isPublicChatDisabled: true }), false);
+        assert.equal('all' in renderList({ isPresenter: true, isPublicChatDisabled: true }), true);
+        assert.equal('all' in renderList({ isPresenter: false }), true);
+    });
 });
