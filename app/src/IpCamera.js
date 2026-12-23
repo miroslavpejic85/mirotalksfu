@@ -804,7 +804,6 @@ class IpCameraManager {
 
         const transport = await router.createPlainTransport({
             listenInfo: { protocol: 'udp', ip: cfg.listenIp },
-            rtcpMux: true,
             comedia: true,
         });
         camera.transport = transport;
@@ -838,7 +837,7 @@ class IpCameraManager {
         const relay = new RtpRelay({
             payloadType,
             ssrc,
-            targetIp: transport.tuple.localAddress || transport.tuple.localIp || cfg.listenIp,
+            targetIp: transport.tuple.localAddress || cfg.listenIp,
             targetPort: transport.tuple.localPort,
             bindIp: cfg.listenIp,
             onPacket: () => this.onPacket(camera),

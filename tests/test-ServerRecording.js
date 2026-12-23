@@ -365,7 +365,7 @@ describe('test-ServerRecording', () => {
 
             const alice = { id: 'sock-a', uuid: 'uuid-alice', name: 'Alice' };
             const a1 = await addTrack(recorder, router, 'producer-a1', alice);
-            assert.equal(a1.transport.options.rtcpMux, true);
+            assert.equal(a1.transport.options.rtcpListenInfo, undefined, 'RTCP shares the RTP port');
             assert.equal(a1.transport.options.listenInfo.ip, '127.0.0.1');
             assert.deepEqual(a1.transport.options.listenInfo.portRange, { min: 52000, max: 52999 });
             assert.equal(a1.transport.consumer.paused, false);

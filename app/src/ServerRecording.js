@@ -450,7 +450,6 @@ class ServerRecorder {
 
         segment.transport = await router.createPlainTransport({
             listenInfo: { protocol: 'udp', ip: LOCAL_IP, portRange: this.portRange },
-            rtcpMux: true,
             comedia: false,
             appData: { serverRecording: true },
         });

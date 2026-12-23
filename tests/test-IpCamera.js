@@ -39,6 +39,10 @@ async function waitFor(check, timeoutMs = 5000) {
     throw new Error('Timed out waiting for condition');
 }
 
+async function getInboundRtpStats(producer) {
+    return (await producer.getStats()).find(({ type }) => type === 'inbound-rtp');
+}
+
 function rtpPacket({ pt = 101, seq = 1, ts = 1000, ssrc = 1234, marker = false, payload = 20 } = {}) {
     const buf = Buffer.alloc(12 + payload);
     buf[0] = 0x80;
@@ -433,8 +437,8 @@ describe('test-IpCamera', function () {
 
             const producer = [...peer.producers.values()][0];
             await waitFor(() => producer.score?.[0]?.score > 0, 3000).catch(() => {});
-            const stats = await producer.getStats();
-            assert.ok(stats[0].packetCount > 0, 'RTP reached the mediasoup producer');
+            const inbound = await getInboundRtpStats(producer);
+            assert.ok(inbound?.packetsReceived > 0, 'RTP reached the mediasoup producer');
         });
 
         it('stops and removes the camera, killing FFmpeg and closing the producer and transport', async () => {
@@ -707,7 +711,7 @@ describe('test-IpCamera', function () {
             const child = camera.run.child;
             const producer = camera.producer;
             await wait(1500);
-            assert.ok((await producer.getStats())[0].packetCount > 0);
+            assert.ok((await getInboundRtpStats(producer))?.packetsReceived > 0);
             const exited = new Promise((resolve) => child.once('exit', resolve));
             room.ipCameras.remove(id);
             await exited;
