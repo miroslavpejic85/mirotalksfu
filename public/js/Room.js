@@ -848,7 +848,7 @@ async function initClient() {
         setTippy('chatShowParticipantsListBtn', 'Toggle participants list', 'bottom');
         setTippy('chatBackBtn', 'Back to everyone', 'bottom');
         setTippy('chatMarkdownButton', 'Markdown', 'top');
-        setTippy('fileShareChatButton', 'Share the file', 'top');
+        setTippy('fileShareChatButton', 'Share file', 'top');
         setTippy('chatCloseButton', 'Close', 'bottom');
         setTippy('chatTogglePin', 'Toggle pin', 'bottom');
         setTippy('chatHideParticipantsList', 'Hide', 'bottom');
