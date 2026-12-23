@@ -2546,11 +2546,6 @@ main {
     cursor: pointer;
 }
 
-.powered-by {
-    text-align: center;
-    color: grey;
-}
-
 .c-pointer {
     border-radius: 14px;
     cursor: pointer;
@@ -4065,6 +4060,71 @@ html:has(.sticky-header) {
 .fx .feature.is-revealing.is-in {
     opacity: 1;
     transform: none;
+}
+
+/* Powered by, sponsors and advertisers read as one group, logos centered */
+.clients-title {
+    margin: 0;
+    color: var(--landing-text);
+    font-size: 32px;
+    line-height: 1.3;
+    text-align: center;
+}
+
+.clients-title-small,
+#pastSponsors .past-sponsors-toggle-label {
+    color: var(--landing-text-muted);
+    font-size: 20px;
+    letter-spacing: 0;
+}
+
+:is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-inner ul {
+    --logo-columns: 4;
+    --logo-gap: 24px;
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: var(--logo-gap);
+}
+
+:is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-inner li {
+    flex: 0 0 calc((100% - (var(--logo-columns) - 1) * var(--logo-gap)) / var(--logo-columns) - 0.01px);
+    min-width: 0;
+}
+
+:is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-logo {
+    width: 100%;
+}
+
+:is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-size-logo {
+    max-width: 100%;
+}
+
+/* Logos made for a light background: their dark letters are not readable on the dark cards */
+.clients-logo-light,
+.clients-logo-light:hover {
+    background: #fff !important;
+}
+
+@media (max-width: 1023px) {
+    :is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-inner ul {
+        --logo-columns: 3;
+    }
+}
+
+@media (max-width: 640px) {
+    .clients-title {
+        font-size: 26px;
+    }
+
+    .clients-title-small {
+        font-size: 20px;
+    }
+
+    :is(#poweredBy, #sponsors, #pastSponsors, #advertisers) .clients-inner ul {
+        --logo-columns: 2;
+        --logo-gap: 16px;
+    }
 }
 
 /* Back to top */
