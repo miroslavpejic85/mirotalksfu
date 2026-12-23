@@ -1050,9 +1050,41 @@ async function initRoom() {
 
 async function initEnumerateDevices() {
     console.log('01 ----> init Enumerate Devices');
+    const hidePermissionHint = showPermissionHintIfNeeded();
     await initEnumerateVideoDevices();
     await initEnumerateAudioDevices();
+    hidePermissionHint();
     await initRoom();
+}
+
+/**
+ * Show the camera/microphone hint on the loading card, unless access was already granted or denied.
+ * Does not delay the media request.
+ * @returns {Function} call it when the media requests are done
+ */
+function showPermissionHintIfNeeded() {
+    let done = false;
+    const query = async (name) => {
+        try {
+            return (await navigator.permissions.query({ name })).state;
+        } catch (err) {
+            return 'prompt'; // Not supported by this browser: the prompt may appear
+        }
+    };
+    Promise.all([query('camera'), query('microphone')]).then((states) => {
+        if (!done && states.includes('prompt')) show('loadingMessage');
+    });
+    return () => {
+        done = true;
+        hide('loadingMessage');
+    };
+}
+
+function hideLoadingCard() {
+    const card = getId('loadingDiv');
+    card.setAttribute('aria-busy', 'false');
+    card.classList.add('loading-done');
+    setTimeout(() => hide(card), 200); // --motion-base
 }
 
 async function refreshMyAudioVideoDevices() {
@@ -2215,7 +2247,7 @@ async function whoAreYou() {
 
     if (peer_name) {
         isDirectJoin = true;
-        hide(loadingDiv);
+        hideLoadingCard();
         checkMedia();
         if (!BUTTONS.main.startScreenButton) isScreenAllowed = false;
         getPeerInfo();
@@ -2306,7 +2338,7 @@ async function whoAreYou() {
         showClass: { popup: 'animate__animated animate__fadeInDown' },
         hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         willOpen: (popup) => {
-            hide(loadingDiv);
+            hideLoadingCard();
             // SweetAlert2 replaces the input id when inputLabel is set; restore it for existing lookups.
             const usernameInput = Swal.getInput();
             if (usernameInput) {

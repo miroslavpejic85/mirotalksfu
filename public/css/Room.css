@@ -406,32 +406,44 @@ body {
 # Loading...
 --------------------------------------------------------------*/
 
+/* Same surface, radius and type scale as the pre-join popup that replaces it */
 #loadingDiv {
     z-index: 9999;
-    color: #fff;
-    padding: 30px;
-    width: max-content;
-    max-width: calc(100vw - 32px);
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--space-2);
+    box-sizing: border-box;
+    width: min(320px, calc(100vw - 32px));
+    padding: var(--space-7) var(--space-6);
+    color: var(--fg-1);
     text-align: center;
-    border-radius: 14px;
-    background: var(--btns-bg-color);
+    border-radius: var(--radius-lg);
+    background: var(--surface-bg);
+    box-shadow: var(--box-shadow);
+    transition: opacity var(--motion-base) ease;
 }
+
+#loadingDiv.loading-done {
+    opacity: 0;
+    pointer-events: none;
+}
+
 #loadingDiv h1 {
-    padding: 10px;
-    font-size: 60px;
-    font-family: 'Montserrat';
-    border-radius: 14px;
+    margin: 0;
+    color: inherit;
+    font-size: var(--font-xl);
+    font-weight: var(--fw-semibold);
+    line-height: var(--lh-tight);
+    letter-spacing: -0.01em;
 }
-#loadingDiv pre,
+
 #loadingDiv .loading-message {
-    padding: 10px;
-    margin: 0 auto;
-    max-width: min(90vw, 60ch);
-    font-family: 'Montserrat';
-    font-size: var(--font-base, 15px);
-    line-height: var(--lh-base, 1.5);
-    color: var(--fg-2, rgba(255, 255, 255, 0.78));
-    border-radius: 14px;
+    margin: 0;
+    color: var(--fg-2);
+    font-size: var(--font-sm);
+    line-height: var(--lh-base);
+    text-wrap: balance;
 }
 
 /* Custom CSS spinner */
@@ -447,7 +459,7 @@ body {
 }
 
 #loadingDiv .loading-spinner {
-    margin-bottom: 15px;
+    margin-bottom: var(--space-3);
 }
 
 .spinner-ring {
@@ -495,6 +507,26 @@ body {
         opacity: 1;
         transform: translate(-50%, -50%) scale(1.08);
     }
+}
+
+/* Loading card and pre-join camera preview: calmer, smaller spinner */
+:is(#loadingDiv, .init-video-loader) .loading-spinner {
+    width: 72px;
+    height: 72px;
+}
+
+:is(#loadingDiv, .init-video-loader) .spinner-ring {
+    border-width: 3px;
+}
+
+:is(#loadingDiv, .init-video-loader) .spinner-ring::before {
+    content: none;
+}
+
+:is(#loadingDiv, .init-video-loader) .spinner-logo {
+    width: 32px;
+    height: 32px;
+    animation: none;
 }
 
 .init-video-loader {
