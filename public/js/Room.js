@@ -3432,7 +3432,8 @@ function roomIsReady() {
         //rc.makeDraggable(emojiPickerContainer, emojiPickerHeader);
         rc.makeDraggable(chatRoom, chatHeader);
         rc.makeDraggable(pollRoom, pollHeader);
-        //rc.makeDraggable(editorRoom, editorHeader);
+        rc.makeDraggable(editorRoom, editorHeader);
+        editorRoom.classList.add('editor-window');
         rc.makeDraggable(mySettings, mySettingsHeader);
         rc.makeDraggable(whiteboard, whiteboardHeader);
         rc.makeDraggable(whiteboard, whiteboardBottomDragHandle);
@@ -9954,9 +9955,15 @@ function setWhiteboardParticipantNames(status) {
     if (!wbShowParticipantNames) wbClearParticipantLabels();
 }
 
+// Someone draws: show the board, unless it would hide the editor of who is writing.
+// The drawings are applied anyway and show when the board opens
+function showWhiteboardForDrawing() {
+    if (!wbIsOpen && !rc.isEditorVisible()) toggleWhiteboard();
+}
+
 function handleWhiteboardPointer(data) {
     if (!data || !wbCanvas) return;
-    if (!wbIsOpen) toggleWhiteboard();
+    showWhiteboardForDrawing();
     wbUpdateParticipantLabel(data);
 }
 
@@ -10035,7 +10042,7 @@ function wbScheduleTextSync(obj) {
 
 function handleWhiteboardObject(data) {
     if (!data || !wbCanvas) return;
-    if (!wbIsOpen) toggleWhiteboard();
+    showWhiteboardForDrawing();
 
     if (data.action === 'remove') {
         const existing = wbCanvas.getObjects().find((obj) => obj.wbId === data.object_id);
@@ -10165,7 +10172,7 @@ function wbCanvasToJson() {
 }
 
 function JsonToWbCanvas(json) {
-    if (!wbIsOpen) toggleWhiteboard();
+    showWhiteboardForDrawing();
     wbIsRedoing = true;
     wbIsApplyingRemote = true;
     wbCanvas.loadFromJSON(json, function () {

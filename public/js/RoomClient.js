@@ -7962,7 +7962,15 @@ class RoomClient {
         if (this.focusRestoreView?.pinnedId === panel.id) this.focusRestoreView.pinnedId = null;
         const parked = this.parkedStagePanel;
         if (parked === panel) this.parkedStagePanel = null;
-        else if (parked) parked === whiteboard ? pinWhiteboard(true) : this.editorPin();
+        else if (parked && !this.isPresentationPinned()) parked === whiteboard ? pinWhiteboard(true) : this.editorPin();
+    }
+
+    // A shared screen or video is on the stage
+    isPresentationPinned() {
+        if (!this.isVideoPinned) return false;
+        if (this.pinnedVideoPlayerId === '__videoShare') return true;
+        const tile = this.getId(this.pinnedVideoPlayerId)?.closest('[data-media-type]');
+        return tile?.dataset.mediaType === mediaType.screen;
     }
 
     getPinnedSidePanelWidth() {
@@ -11861,8 +11869,9 @@ class RoomClient {
         this.isEditorOpen = !this.isEditorOpen;
 
         if (!this.isEditorOpen) return this.releaseStagePanel(editorRoom);
-        // Desktop opens the editor pinned (videos stay visible beside it); phones keep the floating popup
-        if (!this.isMobileDevice) this.editorPin();
+        // Desktop opens the editor pinned (videos stay visible beside it), unless that would push away what is
+        // being presented; phones keep the floating popup
+        if (!this.isMobileDevice && !this.isPresentationPinned()) this.editorPin();
     }
 
     toggleLockUnlockEditor() {
@@ -11902,10 +11911,13 @@ class RoomClient {
     }
 
     editorPin() {
-        this.editorHome = { parent: editorRoom.parentNode, next: editorRoom.nextSibling };
-        this.pinStagePanel(editorRoom, () => this.restoreEditorHome());
-        this.isEditorPinned = true;
-        editorRoom.classList.add('editor-pinned');
+        editorRoom.classList.remove('stage-parked');
+        this.moveEditor(() => {
+            this.editorHome = { parent: editorRoom.parentNode, next: editorRoom.nextSibling };
+            this.pinStagePanel(editorRoom, () => this.restoreEditorHome());
+            this.isEditorPinned = true;
+            editorRoom.classList.add('editor-pinned');
+        });
         this.setEditorControlState(this.getId('editorRoom__pin'), true);
         handleAspectRatio();
     }
@@ -11919,11 +11931,28 @@ class RoomClient {
     restoreEditorHome() {
         if (!this.isEditorPinned) return;
         this.isEditorPinned = false;
-        editorRoom.classList.remove('editor-pinned');
-        this.editorHome.parent.insertBefore(editorRoom, this.editorHome.next);
+        this.moveEditor(() => {
+            editorRoom.classList.remove('editor-pinned');
+            this.editorHome.parent.insertBefore(editorRoom, this.editorHome.next);
+            this.editorCenter();
+        });
         this.editorHome = null;
         this.setEditorControlState(this.getId('editorRoom__pin'), false);
-        this.editorCenter();
+    }
+
+    // Moving it in the page, the browser drops its scroll position and the caret of who is typing
+    moveEditor(move) {
+        const { root } = quill;
+        const { scrollTop } = root;
+        const isTyping = root.contains(document.activeElement);
+        move();
+        if (isTyping) quill.focus();
+        root.scrollTop = scrollTop;
+    }
+
+    // Open and not hidden behind the whiteboard
+    isEditorVisible() {
+        return this.isEditorOpen && this.parkedStagePanel !== editorRoom;
     }
 
     editorUpdate() {
