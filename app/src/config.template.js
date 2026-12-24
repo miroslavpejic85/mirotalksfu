@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.1.35 - Configuration File
+ * MiroTalk SFU v3.1.36 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -570,9 +570,10 @@ module.exports = {
          *
          * Security (SSRF protection)
          * --------------------------
-         * - Only rtsp:// and rtsps:// URLs. The host is resolved and FFmpeg connects to the validated
-         *   address. Credentials in the URL are kept on the server: presenters see a redacted URL,
-         *   participants only see the camera name.
+         * - Only rtsp:// and rtsps:// URLs. The host is resolved and FFmpeg can only reach the validated
+         *   address: RTSP redirects are refused, add the final camera URL instead.
+         * - Credentials in the URL are kept on the server: presenters see a redacted URL, participants
+         *   only see the camera name.
          * - allowPrivateNetworks : Allow cameras on loopback/private/LAN addresses (default: false).
          *                          Required for cameras on your local network or on this machine.
          * - allowedHosts         : Comma separated hosts always allowed, even if private: IPs, CIDRs,

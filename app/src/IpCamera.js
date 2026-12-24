@@ -15,8 +15,9 @@
  * - Camera URLs (and their credentials) stay on the server: participants only see the camera name,
  *   presenters get a redacted URL.
  * - SSRF: only rtsp:// and rtsps://, the host is resolved and every address must be public unless the
- *   server config explicitly allows private networks or lists the host. FFmpeg is given the validated
- *   IP address, so a DNS answer can't change between the check and the connection.
+ *   server config explicitly allows private networks or lists the host. FFmpeg connects through a
+ *   loopback relay (see RtspRelay.js) tied to the validated IP address, so neither a DNS answer nor
+ *   an RTSP redirect can move the connection to another host after the check.
  */
 
 const dgram = require('node:dgram');
@@ -28,6 +29,7 @@ const { EventEmitter } = require('node:events');
 const { v4: uuidv4 } = require('uuid');
 const config = require('./config');
 const Peer = require('./Peer');
+const RtspRelay = require('./RtspRelay');
 const Validator = require('./Validator');
 const checkXSS = require('./XSS');
 const Logger = require('./Logger');
@@ -52,7 +54,7 @@ const STDERR_TAIL_LENGTH = 4096;
 const KILL_TIMEOUT_MS = 3000;
 const WATCHDOG_INTERVAL_MS = 1000;
 const RECONNECT_MIN_DELAY_MS = 2000;
-const INPUT_PROTOCOLS = 'rtsp,rtsps,tcp,udp,rtp,tls';
+const INPUT_PROTOCOLS = 'rtsp,tcp,udp,rtp'; // TLS (rtsps) is handled by RtspRelay
 const SENSITIVE_QUERY_KEY = /pass|pwd|token|key|secret|auth|user|login|sig/i;
 
 // Never reachable, even when private networks are allowed: unspecified, link-local (cloud metadata)
@@ -251,7 +253,7 @@ function addressType(address) {
  * @param {object} parsed parseRtspUrl() result
  * @param {object} policy normalized config (allowPrivateNetworks, allowedHosts, allowedHostsOnly)
  * @param {Function} lookup dns.promises.lookup compatible
- * @returns {Promise<{address: string, family: number}>} address FFmpeg must connect to
+ * @returns {Promise<{address: string, family: number}>} the only address the RTSP relay may connect to
  */
 async function resolveCameraHost(parsed, policy, lookup = dns.lookup) {
     const { host } = parsed;
@@ -414,6 +416,8 @@ function classifyFfmpegError(stderr = '', killedReason = null, spawnError = null
 
     const s = String(stderr).toLowerCase();
     const rules = [
+        [/rtsp redirect refused/, 'The camera redirects to another address, which is not allowed', true],
+        [/malformed rtsp reply/, 'Unsupported or invalid camera stream', false],
         [
             /401 unauthorized|authorization failed|authentication failed/,
             'Authentication failed, check the camera username and password',
@@ -423,9 +427,13 @@ function classifyFfmpegError(stderr = '', killedReason = null, spawnError = null
         [/not on whitelist/, 'Unsupported stream protocol', true],
         [/unknown encoder|encoder not found|could not find encoder/, 'Video encoder not available in FFmpeg', true],
         [/404 not found|stream not found/, 'Stream not found, check the RTSP path', false],
-        [/connection refused/, 'Connection refused by the camera', false],
-        [/no route to host|network is unreachable|host is unreachable/, 'Camera host unreachable', false],
-        [/timed out|timeout/, 'Connection timed out', false],
+        [/connection refused|econnrefused/, 'Connection refused by the camera', false],
+        [
+            /no route to host|network is unreachable|host is unreachable|ehostunreach|enetunreach/,
+            'Camera host unreachable',
+            false,
+        ],
+        [/timed out|timeout|etimedout/, 'Connection timed out', false],
         [/matches no streams|does not contain any stream|no video/, 'The camera stream has no video', false],
         [
             /invalid data found|could not find codec parameters|error while decoding/,
@@ -881,10 +889,9 @@ class IpCameraManager {
     }
 
     async spawnRun(camera, session) {
-        let inputUrl;
+        let address;
         try {
-            const { address } = await resolveCameraHost(camera.parsed, this.cfg, this.lookup);
-            inputUrl = buildRtspUrl(camera.parsed, address);
+            ({ address } = await resolveCameraHost(camera.parsed, this.cfg, this.lookup));
         } catch (error) {
             if (camera.session !== session) return;
             const message = error instanceof IpCameraError ? error.message : 'Unable to resolve the camera host';
@@ -894,17 +901,21 @@ class IpCameraManager {
         }
         if (camera.session !== session) return;
 
-        camera.relay.newRun();
-        const args = buildFfmpegArgs({
-            inputUrl,
-            rtpPort: camera.relay.port,
-            payloadType: camera.payloadType,
-            ssrc: camera.ssrc,
-            cfg: this.cfg,
+        const secure = camera.parsed.scheme === 'rtsps';
+        const rtspTransport = secure ? 'tcp' : this.cfg.rtspTransport;
+        const rtspRelay = new RtspRelay({
+            address,
+            host: camera.parsed.host,
+            port: camera.parsed.port,
+            secure,
+            udp: rtspTransport === 'udp',
+            onError: (error) => {
+                run.stderr = `${run.stderr}\n${error.message}\n`.slice(-STDERR_TAIL_LENGTH);
+            },
         });
-
         const run = {
             session,
+            rtspRelay,
             child: null,
             stderr: '',
             killedReason: null,
@@ -913,6 +924,26 @@ class IpCameraManager {
             live: false,
             startedAt: Date.now(),
         };
+
+        try {
+            await rtspRelay.open();
+        } catch (error) {
+            log.error('RTSP relay failed', { room_id: this.room.id, camera_id: camera.id, error: error.message });
+            return this.onRunFailed(camera, session, 'Unable to start the camera', false);
+        }
+        if (camera.session !== session) {
+            rtspRelay.close();
+            return;
+        }
+
+        camera.relay.newRun();
+        const args = buildFfmpegArgs({
+            inputUrl: buildRtspUrl({ ...camera.parsed, scheme: 'rtsp', port: rtspRelay.port }, rtspRelay.bindIp),
+            rtpPort: camera.relay.port,
+            payloadType: camera.payloadType,
+            ssrc: camera.ssrc,
+            cfg: { ...this.cfg, rtspTransport },
+        });
         camera.run = run;
 
         let child;
@@ -921,6 +952,7 @@ class IpCameraManager {
         } catch (error) {
             run.exited = true;
             camera.run = null;
+            rtspRelay.close();
             const { message, fatal } = classifyFfmpegError('', null, error);
             return this.onRunFailed(camera, session, message, fatal);
         }
@@ -1035,6 +1067,7 @@ class IpCameraManager {
     onRunExit(camera, run, code, signal) {
         if (run.exited) return;
         run.exited = true;
+        run.rtspRelay.close();
         if (camera.run === run) camera.run = null;
         if (!camera.active || camera.session !== run.session || run.killedReason === 'stop') return;
 

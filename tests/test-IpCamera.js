@@ -3,6 +3,7 @@
 const assert = require('assert/strict');
 const dgram = require('node:dgram');
 const fs = require('fs');
+const net = require('node:net');
 const path = require('path');
 const { EventEmitter } = require('node:events');
 const { PassThrough } = require('node:stream');
@@ -215,7 +216,7 @@ describe('test-IpCamera', function () {
             const args = buildFfmpegArgs({ inputUrl, rtpPort: 40000, payloadType: 101, ssrc: 1234, cfg });
             assert.equal(args[args.indexOf('-i') + 1], inputUrl);
             assert.ok(args.indexOf('-protocol_whitelist') < args.indexOf('-i'));
-            assert.equal(args[args.indexOf('-protocol_whitelist') + 1], 'rtsp,rtsps,tcp,udp,rtp,tls');
+            assert.equal(args[args.indexOf('-protocol_whitelist') + 1], 'rtsp,tcp,udp,rtp');
             assert.equal(args[args.indexOf('-rtsp_transport') + 1], 'tcp');
             assert.equal(args.at(-1), 'rtp://127.0.0.1:40000?rtcpport=40000&pkt_size=1200&connect=1');
             assert.ok(args.includes('-an'));
@@ -414,7 +415,10 @@ describe('test-IpCamera', function () {
             assert.equal(info.url, 'rtsp://***@127.0.0.1:8654/cam3');
             assert.ok(!JSON.stringify(info).includes('secret'));
             assert.equal(spawned.length, 1);
-            assert.equal(spawned[0].args[spawned[0].args.indexOf('-i') + 1], 'rtsp://admin:secret@127.0.0.1:8654/cam3');
+            // FFmpeg gets the loopback relay, never the camera address
+            const inputUrl = parseRtspUrl(spawned[0].args[spawned[0].args.indexOf('-i') + 1]);
+            assert.equal(buildRtspUrl({ ...inputUrl, port: null }), 'rtsp://admin:secret@127.0.0.1/cam3');
+            assert.notEqual(inputUrl.port, 8654);
 
             await waitFor(() => room.ipCameras.list()[0].status === STATUS.LIVE);
             const { peer_id: peerId } = room.ipCameras.list()[0];
@@ -498,6 +502,36 @@ describe('test-IpCamera', function () {
             assert.equal(info.peer_id, null);
             assert.equal(room.getPeersCount(), 1, 'never announced');
             assert.equal(IpCamera.getRunningCount(), 0);
+        });
+
+        it('refuses a camera that redirects and does not retry', async () => {
+            const camera = net.createServer((socket) => {
+                socket.on('error', () => {});
+                socket.once('data', () =>
+                    socket.write('RTSP/1.0 302 Moved\r\nCSeq: 1\r\nLocation: rtsp://10.77.0.5:8554/private\r\n\r\n')
+                );
+            });
+            await new Promise((resolve) => camera.listen(0, '127.0.0.1', resolve));
+            try {
+                room = await createRoom({}, { sendRtp: false });
+                await room.ipCameras.add({ name: 'Cam', url: `rtsp://127.0.0.1:${camera.address().port}/live` });
+
+                const { port } = parseRtspUrl(spawned[0].args[spawned[0].args.indexOf('-i') + 1]);
+                const ffmpeg = net.connect(port, '127.0.0.1');
+                let received = '';
+                ffmpeg.on('error', () => {});
+                ffmpeg.on('data', (chunk) => (received += chunk));
+                ffmpeg.write('DESCRIBE rtsp://127.0.0.1/live RTSP/1.0\r\nCSeq: 1\r\n\r\n');
+                await new Promise((resolve) => ffmpeg.once('close', resolve));
+                assert.equal(received, '');
+
+                spawned[0].exit(1);
+                await waitFor(() => room.ipCameras.list()[0].status === STATUS.ERROR);
+                assert.match(room.ipCameras.list()[0].error, /redirects to another address/);
+                assert.equal(spawned.length, 1);
+            } finally {
+                camera.close();
+            }
         });
 
         it('rejects blocked URLs before starting anything', async () => {
