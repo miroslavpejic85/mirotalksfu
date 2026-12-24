@@ -8589,7 +8589,7 @@ class RoomClient {
         return !plist.classList.contains('hidden');
     }
 
-    async toggleChat(fromParticipants = false) {
+    async toggleChat(fromParticipants = false, silent = false) {
         if (!fromParticipants && !BUTTONS.main.chatButton) return;
         const chatRoom = this.getId('chatRoom');
         // a pinned chat slides away while the video grid glides back; it is hidden when done
@@ -8614,7 +8614,7 @@ class RoomClient {
                 BUTTONS.chat.chatMaxButton && show(chatMaxButton);
             }
             this.chatCenter();
-            if (!this.isRestoringSidePanel) this.sound('open');
+            if (!silent && !this.isRestoringSidePanel) this.sound('open');
             this.showPeerAboutAndMessages(this.chatPeerId, this.chatPeerName, this.chatPeerAvatar);
             if (this.isChatScrollPending) {
                 this.isChatScrollPending = false;
@@ -10062,7 +10062,7 @@ class RoomClient {
                 this.chatPeerName = data.peer_name;
                 this.chatPeerAvatar = data.peer_avatar || '';
             }
-            await this.toggleChat();
+            await this.toggleChat(false, true); // the message plays its own sound
         } else if (toggleChat && !isPublicMessage && this.canSwitchToHostChat()) {
             this.showPeerAboutAndMessages(data.peer_id, data.peer_name, data.peer_avatar);
         }

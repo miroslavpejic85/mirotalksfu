@@ -19,11 +19,11 @@
     "license": "AGPLv3",
     "dependencies": {
         "@ffmpeg-installer/ffmpeg": "^1.1.0",
-        "body-parser": "2.2.0",
-        "cors": "2.8.5"
+        "body-parser": "2.4.0",
+        "cors": "2.8.6"
     },
     "devDependencies": {
-        "uuid": "11.1.0",
-        "nodemon": "^3.1.35"
+        "uuid": "14.0.3",
+        "nodemon": "^3.1.31"
     }
 }
