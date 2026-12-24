@@ -962,7 +962,7 @@ if (speechRecognition) {
         hideVoiceCaption();
         show(chatSpeechStartButton);
         hide(chatSpeechStopButton);
-        setColor(chatSpeechStopButton, 'white');
+        setColor(chatSpeechStopButton, 'var(--ink)');
         setSpeechRecButtonState(false);
         userLog('info', 'Speech recognition stopped', 'top-end');
     };
@@ -1010,7 +1010,7 @@ function setSpeechRecButtonState(active) {
                 icon.classList.add('fa-microphone');
             }
         } else {
-            setColor(speechRecButton, 'white');
+            setColor(speechRecButton, 'var(--ink)');
             if (icon) {
                 icon.classList.remove('fa-microphone');
                 icon.classList.add('fa-microphone-slash');

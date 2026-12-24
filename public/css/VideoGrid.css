@@ -194,7 +194,7 @@
     position: absolute;
     left: 0;
     bottom: 0;
-    color: #fff;
+    color: var(--ink);
     font-size: 12px;
     font-weight: 500;
     display: flex;
@@ -344,7 +344,7 @@ body.keep-video-buttons-visible .videoMenuBar.hidden {
     background: var(--tile-bar-bg);
     backdrop-filter: blur(6px);
     -webkit-backdrop-filter: blur(6px);
-    color: #fff;
+    color: var(--ink);
     font-size: 0.85rem;
     cursor: pointer;
     pointer-events: auto;
@@ -478,7 +478,7 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     font-size: clamp(0.9rem, 1vw, 1.05rem);
     min-width: 36px;
     min-height: 36px;
-    color: #fff;
+    color: var(--ink);
     background: transparent;
     border-radius: 12px;
     display: inline-flex;
@@ -491,13 +491,13 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
 
 .videoMenuBar button:hover,
 .videoAvatarMenuBar button:hover {
-    color: #fff;
+    color: var(--ink);
     background: var(--surface-3);
 }
 
 /* On (pin, focus, PiP, privacy, drawing): same look as the pinned panels. Opaque: readable on a white video too */
 .videoMenuBar > button:is([style*='--state-on'], .video-drawing-tool-active) {
-    background: color-mix(in srgb, var(--menu-bg) 92%, white);
+    background: color-mix(in srgb, var(--menu-bg) 92%, var(--ink));
 }
 
 /* No bar behind these: each button needs its own background over the media */
@@ -506,8 +506,8 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
 }
 
 .videoMenuBarShare button:hover {
-    color: #fff;
-    background: color-mix(in srgb, var(--menu-bg) 86%, white);
+    color: var(--ink);
+    background: color-mix(in srgb, var(--menu-bg) 86%, var(--ink));
 }
 
 /* Screen share audio volume: desktop icon + slider, kept apart from the mic volume */
@@ -516,7 +516,7 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     align-items: center;
     gap: 4px;
     flex: 0 0 auto;
-    color: #fff;
+    color: var(--ink);
     font-size: clamp(0.9rem, 1vw, 1.05rem);
 }
 
@@ -677,7 +677,7 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
 
 /* On/off toggles (pin, focus, PiP, privacy): gray highlight plus a checkmark, so "on" doesn't read as hover */
 .navbar-dropdown-item.active {
-    background: rgba(255, 255, 255, 0.12);
+    background: rgba(var(--ink-rgb), 0.12);
 }
 
 .navbar-dropdown-item.active::after {
@@ -823,7 +823,7 @@ video.mirror::-webkit-media-controls {
 
 input[type='range'] {
     /* display: none; */
-    color: #fff;
+    color: var(--ink);
     width: 50px;
     cursor: pointer;
 }
@@ -961,7 +961,7 @@ input[type='range'] {
     }
 
     #videoMediaContainer.pinned-strip-overflow::-webkit-scrollbar-thumb {
-        background: rgba(255, 255, 255, 0.25);
+        background: rgba(var(--ink-rgb), 0.25);
         border-radius: 3px;
     }
 }

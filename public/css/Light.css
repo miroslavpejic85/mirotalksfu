@@ -1,0 +1,288 @@
+/*--------------------------------------------------------------
+# Light scheme: black text and icons on white panels
+
+Used by the themes with 'color-scheme': 'light' (see themeMap and applyTheme in Room.js).
+The other stylesheets follow --ink and --ink-rgb, so only the exceptions are here.
+--------------------------------------------------------------*/
+
+[data-scheme='light'] {
+    --ink: #111;
+    --ink-rgb: 17, 17, 17;
+    --fg-3: rgba(var(--ink-rgb), 0.7);
+    --fg-muted: rgba(var(--ink-rgb), 0.62);
+    --danger-text: #c62828;
+    --private-msg-bg: #fbe3e8;
+    --audio-meter: #1f8f5f;
+    --box-shadow: 0 1px 3px rgba(0, 0, 0, 0.16);
+    --room-shadow: 0 10px 32px rgba(0, 0, 0, 0.16);
+    --camera-off-bg: #ececf0;
+    --light-green: #11703a;
+    --light-blue: #1d56c0;
+    --light-amber: #8a5300;
+    --select-icon-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23111111' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
+    --select-icon-video: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='23 7 16 12 23 17 23 7'/%3e%3crect x='1' y='5' width='15' height='14' rx='2' ry='2'/%3e%3c/svg%3e");
+    --select-icon-mic: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z'/%3e%3cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3e%3cline x1='12' y1='19' x2='12' y2='23'/%3e%3cline x1='8' y1='23' x2='16' y2='23'/%3e%3c/svg%3e");
+    --select-icon-speaker: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='11 5 6 9 2 9 2 15 6 15 11 19 11 5'/%3e%3cpath d='M19.07 4.93a10 10 0 0 1 0 14.14M15.54 8.46a5 5 0 0 1 0 7.07'/%3e%3c/svg%3e");
+    --select-icon-quality: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cline x1='4' y1='21' x2='4' y2='14'/%3e%3cline x1='4' y1='10' x2='4' y2='3'/%3e%3cline x1='12' y1='21' x2='12' y2='12'/%3e%3cline x1='12' y1='8' x2='12' y2='3'/%3e%3cline x1='20' y1='21' x2='20' y2='16'/%3e%3cline x1='20' y1='12' x2='20' y2='3'/%3e%3cline x1='1' y1='14' x2='7' y2='14'/%3e%3cline x1='9' y1='8' x2='15' y2='8'/%3e%3cline x1='17' y1='16' x2='23' y2='16'/%3e%3c/svg%3e");
+    --select-icon-provider: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3crect x='2' y='2' width='20' height='8' rx='2' ry='2'/%3e%3crect x='2' y='14' width='20' height='8' rx='2' ry='2'/%3e%3cline x1='6' y1='6' x2='6.01' y2='6'/%3e%3cline x1='6' y1='18' x2='6.01' y2='18'/%3e%3c/svg%3e");
+}
+
+/* Over a video or shared media: white on dark, like in the dark themes */
+[data-scheme='light']
+    :is(.Camera, .pinned-video-container, .screen-cam-overlay, #videoAIContainer):not([data-camera-off='true']) {
+    --ink: #fff;
+    --ink-rgb: 255, 255, 255;
+    --fg-1: rgba(255, 255, 255, 0.95);
+    --fg-2: rgba(255, 255, 255, 0.78);
+    --fg-3: rgba(255, 255, 255, 0.62);
+    --fg-muted: rgba(255, 255, 255, 0.48);
+    --fg-disabled: rgba(255, 255, 255, 0.32);
+    --surface-1: rgba(255, 255, 255, 0.04);
+    --surface-2: rgba(255, 255, 255, 0.08);
+    --surface-3: rgba(255, 255, 255, 0.14);
+    --border-subtle: rgba(255, 255, 255, 0.1);
+    --border-strong: rgba(255, 255, 255, 0.2);
+    --select-bg: #161622;
+    --surface-bg: #1f1f2b;
+    --menu-bg: #282834;
+    --tile-bar-bg: rgba(40, 40, 52, 0.65);
+    --state-on: #8aa9ff;
+    --danger-text: #ff7b7b;
+    --light-green: #5ad17f;
+    --light-blue: #8ed2ff;
+    --light-amber: #ffd700;
+    --dd-color: #e8e8ec;
+    --room-accent: #e8e8ec;
+    color-scheme: dark;
+}
+
+[data-scheme='light'] [data-camera-off='true'] {
+    --tile-bar-bg: rgba(255, 255, 255, 0.8);
+}
+
+[data-scheme='light'] [data-camera-off='true'] .username {
+    text-shadow: none;
+}
+
+[data-scheme='light'] [data-camera-off='true'] > .tile-badges > .fa-microphone-slash {
+    background: #fff;
+}
+
+/* The spotlight that follows the mouse only darkens a white page */
+[data-scheme='light'] #videoMediaContainer.mouse-light {
+    background: var(--body-bg);
+}
+
+/* Dark by design in the other themes */
+[data-scheme='light'] .text-light {
+    color: var(--ink) !important;
+}
+
+[data-scheme='light'] #about .about-primary-action {
+    color: #fff;
+}
+
+[data-scheme='light'] .chat .chat-history .my-message {
+    background: #dcdce2;
+}
+
+[data-scheme='light'] .swal2-html-container {
+    color: var(--ink) !important;
+}
+
+[data-scheme='light'] .username-in-use__text {
+    color: var(--fg-2);
+}
+
+[data-scheme='light'] .swal2-popup .swal2-icon.swal2-warning {
+    border-color: #b45309;
+    color: #b45309;
+}
+
+/* White drawings on a transparent background */
+[data-scheme='light'] :is(.pv-icon, img[src$='images/all.png']) {
+    filter: invert(1);
+}
+
+[data-scheme='light'] select.form-select:not(.select-with-icon) {
+    background-image: var(--select-icon-chevron);
+}
+
+[data-scheme='light'] :is(h1, h2, h3, h4, .mod-title, .empty-chat-title) {
+    color: var(--ink);
+}
+
+[data-scheme='light'] :is(.empty-chat-desc, .breakout-room-duration, .people-list .status) {
+    color: var(--fg-3);
+}
+
+html[data-scheme='light'] body .flatpickr-calendar {
+    --fp-bg: #fff;
+    color-scheme: light;
+    box-shadow:
+        0 0 0 1px rgba(var(--ink-rgb), 0.12),
+        0 12px 32px rgba(0, 0, 0, 0.18);
+}
+
+[data-scheme='light'] .invite-people :is(input, select) {
+    color-scheme: light;
+}
+
+[data-scheme='light'] .invite-people select option {
+    background: #fff;
+}
+
+[data-scheme='light'] .swal2-input:is(:-webkit-autofill, :-webkit-autofill:hover, :-webkit-autofill:focus) {
+    -webkit-box-shadow: 0 0 0 1000px #fff inset !important;
+    -webkit-text-fill-color: var(--ink) !important;
+    caret-color: var(--ink);
+}
+
+[data-scheme='light'] .swal2-popup.swal2-toast .swal2-close {
+    color: var(--ink) !important;
+}
+
+[data-scheme='light'] .form-switch.form-switch-md .form-check-input:not(:checked) {
+    background-color: #6e6e78;
+    background-image: radial-gradient(circle, #fff 0 11px, transparent 12px);
+}
+
+[data-scheme='light'] .form-switch.form-switch-md:not(:has(.form-check-input:checked))::after {
+    color: #fff;
+}
+
+[data-scheme='light'] .share-media-popup__field input {
+    background: var(--surface-1);
+}
+
+[data-scheme='light'] :is(.vfx-tabs, .vfx-panel .vfx-url-input) {
+    background: var(--surface-2) !important;
+}
+
+[data-scheme='light'] .vfx-panel :is(.vfx-turn-off-all, .vfx-chip) {
+    color: var(--ink);
+}
+
+[data-scheme='light'] .vfx-chip {
+    background: color-mix(in srgb, var(--vfx-accent, var(--state-on)) 16%, #fff);
+}
+
+[data-scheme='light'] .editor-container .ql-snow.ql-toolbar :is(.ql-stroke, .ql-stroke-miter):not(.ql-fill) {
+    stroke: var(--ink);
+}
+
+[data-scheme='light'] .editor-container .ql-snow.ql-toolbar :is(.ql-fill, .ql-stroke.ql-fill) {
+    fill: var(--ink);
+}
+
+[data-scheme='light'] .editor-container .ql-snow.ql-toolbar :is(.ql-picker, .ql-picker-label) {
+    color: var(--ink);
+}
+
+[data-scheme='light'] .network-graph-canvas {
+    background: #1f1f2b;
+}
+
+/* The pastel reds, greens, blues and yellows are too pale on white */
+[data-scheme='light']
+    :is(
+        #mySettingsCloseBtn,
+        #videoCloseBtn,
+        #whiteboardCloseBtn,
+        #chatCloseButton,
+        #pollCloseBtn,
+        #editorCloseBtn,
+        #transcriptionCloseBtn
+    ):hover {
+    color: var(--danger-text) !important;
+}
+
+[data-scheme='light']
+    :is(
+        #sendAbortBtn:hover,
+        #receiveAbortBtn:hover,
+        #pollDelOptionBtn:hover,
+        #recordingActionButton.recording-active:not(:hover),
+        .poll-card-action-danger:hover,
+        .quiz-pane .poll-btn-danger:hover,
+        .quiz-pane .poll-form-option-remove:hover:not(:disabled),
+        .quiz-pane .poll-badge-closed,
+        .recording-time,
+        .chat-char-count.is-limit,
+        .chat-clear-text-btn:hover,
+        .chat-peer-badge.whip,
+        .whip-name-badge,
+        .vfx-error,
+        .network-quality--poor,
+        .ipcam-badge[data-status='error'],
+        .ipcam-item-error,
+        .breakout-header-action-btn .fa-trash,
+        .breakout-popup-summary--end i,
+        .breakout-popup-summary-count--end
+    ) {
+    color: var(--danger-text);
+}
+
+[data-scheme='light']
+    :is(
+        #about b,
+        #tabSipPhone .sip-account-summary,
+        .file-item::before,
+        .chat-peer-badge.assistant-green,
+        .presenter-peer-badge,
+        .share-media-popup__status.is-valid,
+        .whip-live-status[data-state='live'] .rtmp-live-text strong,
+        .ipcam-badge[data-status='live'],
+        .network-quality--excellent,
+        .network-quality--good
+    ) {
+    color: var(--light-green);
+}
+
+[data-scheme='light'] :is(.presenter-role-active, .presenter-name-badge, .green) {
+    color: var(--light-green) !important;
+}
+
+[data-scheme='light']
+    :is(
+        #tabSipPhone .sip-incoming-info > i,
+        .chat-peer-badge.assistant,
+        .lobby-avatar,
+        .lobby-join-waiting__status,
+        .lobby-join-waiting__hint i,
+        .breakout-popup-summary i,
+        .breakout-popup-summary-count,
+        .breakout-popup-chip
+    ) {
+    color: var(--light-blue);
+}
+
+[data-scheme='light']
+    :is(
+        #tabSipPhone .sip-btn-mute.sip-btn-muted,
+        .init-media-notice,
+        .disconnect-banner.is-failed .disconnect-banner__action,
+        .username-in-use__icon,
+        .share-media-popup__status.is-invalid,
+        .remote-control__warning i,
+        .hidden-peer-badge,
+        .ipcam-badge:is([data-status='connecting'], [data-status='reconnecting']),
+        .editor-container.editor-private-mode .editor-title-mark,
+        .editor-container.editor-private-mode .editor-title-text::after,
+        .network-quality--fair
+    ) {
+    color: var(--light-amber);
+}
+
+[data-scheme='light'] :is(.gold, .editor-container.editor-private-mode #editorPrivateBtn) {
+    color: var(--light-amber) !important;
+}
+
+/* Status icons with an inline color (_PEER in Room.js) */
+[data-scheme='light'] .people-list i[style*='#5ad17f'] {
+    color: var(--light-green) !important;
+}
+
+[data-scheme='light'] .people-list i[style*='#FFD700'] {
+    color: var(--light-amber) !important;
+}

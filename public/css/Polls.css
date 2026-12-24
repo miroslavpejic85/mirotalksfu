@@ -1,7 +1,7 @@
 .pls-container {
     --poll-accent: var(--state-on);
     --poll-toolbar-surface: var(--surface-1);
-    --poll-control-surface: rgba(255, 255, 255, 0.06);
+    --poll-control-surface: rgba(var(--ink-rgb), 0.06);
     z-index: 5;
     position: absolute;
     display: flex;
@@ -15,7 +15,7 @@
     max-height: 700px;
     border-radius: 10px;
     background: var(--surface-bg);
-    border: 1px solid rgba(255, 255, 255, 0.08);
+    border: 1px solid rgba(var(--ink-rgb), 0.08);
     box-shadow: var(--box-shadow);
     overflow: hidden;
     transition: max-width 0.5s ease-in-out;
@@ -69,11 +69,11 @@
     margin-bottom: 14px;
     width: 100%;
     box-sizing: border-box;
-    color: #fff;
+    color: var(--ink);
     text-align: left;
     cursor: move;
     flex: 0 0 auto;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
 }
 
 .poll-header-title {
@@ -135,7 +135,7 @@
     border: none !important;
     border-radius: 6px;
     background: transparent;
-    color: #fff;
+    color: var(--ink);
     font-size: 0.88rem;
     cursor: pointer;
     transition:
@@ -149,7 +149,7 @@
 }
 
 .poll-header-btns button:hover {
-    background: rgba(255, 255, 255, 0.11);
+    background: rgba(var(--ink-rgb), 0.11);
 }
 
 .poll-header-btns button:focus-visible {
@@ -184,7 +184,7 @@
 .form label {
     display: block;
     margin-bottom: 7px;
-    color: #fff;
+    color: var(--ink);
     font-size: 0.72rem;
     font-weight: 600;
 }
@@ -197,7 +197,7 @@
     border-radius: 7px;
     background: var(--poll-control-surface);
     box-sizing: border-box;
-    color: #fff;
+    color: var(--ink);
     outline: none;
     transition:
         border-color 0.18s ease,
@@ -206,12 +206,12 @@
 }
 
 .form input::placeholder {
-    color: rgba(255, 255, 255, 0.35);
+    color: rgba(var(--ink-rgb), 0.35);
 }
 
 .form input:focus {
     border-color: var(--poll-accent);
-    background: rgba(255, 255, 255, 0.09);
+    background: rgba(var(--ink-rgb), 0.09);
 }
 
 .poll-options-heading {
@@ -224,7 +224,7 @@
 
 .poll-field-label {
     margin: 0;
-    color: #fff;
+    color: var(--ink);
     font-size: 0.72rem;
     font-weight: 600;
 }
@@ -249,7 +249,7 @@
     border: none;
     border-radius: 6px;
     background: transparent;
-    color: #fff;
+    color: var(--ink);
     font-size: 0.75rem;
     cursor: pointer;
     transition:
@@ -266,7 +266,7 @@
 
 .poll-option-actions button:hover,
 .poll-card-action:hover {
-    background: rgba(255, 255, 255, 0.11);
+    background: rgba(var(--ink-rgb), 0.11);
 }
 
 #pollDelOptionBtn:hover,
@@ -356,7 +356,7 @@
 
 .poll-question {
     margin: 0;
-    color: #fff;
+    color: var(--ink);
     font-size: 0.88rem;
     font-weight: 600;
     line-height: 1.4;
@@ -383,7 +383,7 @@
 }
 
 .poll-option-row:hover {
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(var(--ink-rgb), 0.1);
 }
 
 .poll-option-row:has(input:checked) {
@@ -408,7 +408,7 @@
     width: 100%;
     margin: 0;
     padding: 10px 12px 10px 38px;
-    color: #fff;
+    color: var(--ink);
     font-size: 0.78rem;
     line-height: 1.35;
     cursor: pointer;
@@ -420,7 +420,7 @@
 
 .poll hr {
     margin: 12px 0 8px;
-    border-color: rgba(255, 255, 255, 0.08);
+    border-color: rgba(var(--ink-rgb), 0.08);
     opacity: 1;
 }
 
@@ -438,8 +438,8 @@
 
 .poll ul li {
     padding: 7px 10px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-    color: rgba(255, 255, 255, 0.72);
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.06);
+    color: rgba(var(--ink-rgb), 0.72);
     font-size: 0.72rem;
 }
 

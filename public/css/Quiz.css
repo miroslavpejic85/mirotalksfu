@@ -31,7 +31,7 @@
     padding: 4px 10px;
     font-size: 0.8rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(var(--ink-rgb), 0.65);
     background: transparent;
     border: none !important;
     border-radius: 6px;
@@ -42,12 +42,12 @@
 }
 
 .poll-tab:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.08);
 }
 
 .poll-tab.active {
-    color: #fff;
+    color: var(--ink);
     background: var(--surface-3);
 }
 
@@ -75,13 +75,13 @@
     font-size: 0.7rem;
     font-weight: 600;
     border-radius: 9px;
-    color: #fff;
+    color: var(--ink);
     background: color-mix(in srgb, var(--poll-accent) 30%, transparent);
 }
 
 .quiz-pane {
     --poll-surface: var(--poll-toolbar-surface, rgba(18, 18, 21, 0.88));
-    color: #fff;
+    color: var(--ink);
 }
 
 .quiz-pane-toolbar {
@@ -122,8 +122,8 @@
     gap: 6px;
     padding: 8px 14px;
     font-size: 0.82rem;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.08);
     border: 1px solid transparent !important;
     border-radius: 8px;
     cursor: pointer;
@@ -133,7 +133,7 @@
 }
 
 .quiz-pane .poll-btn:hover {
-    background: rgba(255, 255, 255, 0.14);
+    background: rgba(var(--ink-rgb), 0.14);
 }
 
 /* Tinted accent: readable whether the theme accent is light or dark */
@@ -187,7 +187,7 @@
 .quiz-pane .poll-form-label {
     font-size: 0.75rem;
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(var(--ink-rgb), 0.7);
 }
 
 .quiz-pane .poll-form input[type='text'] {
@@ -196,14 +196,14 @@
     padding: 8px 10px;
     box-sizing: border-box;
     font-size: 0.85rem;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.06);
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.06);
     border: 1px solid transparent;
     border-radius: 6px;
 }
 
 .quiz-pane .poll-form input[type='text']::placeholder {
-    color: rgba(255, 255, 255, 0.4);
+    color: rgba(var(--ink-rgb), 0.4);
 }
 
 .quiz-pane .poll-form-options {
@@ -229,7 +229,7 @@
     padding: 0;
     box-sizing: border-box;
     line-height: 1;
-    color: rgba(255, 255, 255, 0.7);
+    color: rgba(var(--ink-rgb), 0.7);
     background: transparent;
     border: none !important;
     border-radius: 6px;
@@ -273,7 +273,7 @@
     justify-content: center;
     gap: 10px;
     flex: 1;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(var(--ink-rgb), 0.6);
     text-align: center;
 }
 
@@ -338,7 +338,7 @@
     flex-wrap: wrap;
     gap: 6px;
     font-size: 0.74rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(var(--ink-rgb), 0.6);
 }
 
 .quiz-pane .poll-creator {
@@ -363,7 +363,7 @@
     padding: 9px 10px;
     overflow: hidden;
     font-size: 0.85rem;
-    color: #fff;
+    color: var(--ink);
     text-align: left;
     background: var(--surface-2);
     border: 1px solid transparent !important;
@@ -404,7 +404,7 @@
 
 .quiz-pane .poll-option-check {
     flex: 0 0 auto;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(var(--ink-rgb), 0.55);
 }
 
 .quiz-pane .poll-option.is-selected .poll-option-check {
@@ -421,13 +421,13 @@
     flex: 0 0 auto;
     font-size: 0.75rem;
     font-variant-numeric: tabular-nums;
-    color: rgba(255, 255, 255, 0.75);
+    color: rgba(var(--ink-rgb), 0.75);
 }
 
 .quiz-pane .poll-voters {
     padding: 3px 10px 0;
     font-size: 0.72rem;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(var(--ink-rgb), 0.55);
     overflow-wrap: anywhere;
 }
 
@@ -465,7 +465,7 @@
     justify-content: space-between;
     gap: 6px 12px;
     padding-bottom: 6px;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
 }
 
 .quiz-pane .quiz-form-file .poll-link-btn {
@@ -515,7 +515,7 @@
 
 .quiz-pane .quiz-mode-text small {
     font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(var(--ink-rgb), 0.6);
 }
 
 .quiz-pane .quiz-form-questions {
@@ -544,7 +544,7 @@
 
 .quiz-pane .quiz-form-hint {
     font-size: 0.7rem;
-    color: rgba(255, 255, 255, 0.55);
+    color: rgba(var(--ink-rgb), 0.55);
 }
 
 .quiz-pane .quiz-form-correct {
@@ -561,8 +561,8 @@
 /* Cards */
 
 .quiz-pane .quiz-badge-ready {
-    color: rgba(255, 255, 255, 0.8);
-    background: rgba(255, 255, 255, 0.1);
+    color: rgba(var(--ink-rgb), 0.8);
+    background: rgba(var(--ink-rgb), 0.1);
 }
 
 .quiz-pane .quiz-badge-live {
@@ -573,7 +573,7 @@
 .quiz-pane .quiz-note {
     margin: 0;
     font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(var(--ink-rgb), 0.65);
 }
 
 .quiz-pane .quiz-progress {
@@ -596,7 +596,7 @@
 
 .quiz-pane .quiz-questions .quiz-question + .quiz-question {
     padding-top: 10px;
-    border-top: 1px solid rgba(255, 255, 255, 0.08);
+    border-top: 1px solid rgba(var(--ink-rgb), 0.08);
 }
 
 .quiz-pane .quiz-question-head {
@@ -605,18 +605,18 @@
     align-items: center;
     gap: 6px;
     font-size: 0.72rem;
-    color: rgba(255, 255, 255, 0.6);
+    color: rgba(var(--ink-rgb), 0.6);
 }
 
 .quiz-pane .quiz-question-number {
     font-weight: 600;
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(var(--ink-rgb), 0.8);
 }
 
 .quiz-pane .quiz-question-state {
     padding: 1px 6px;
     border-radius: 8px;
-    background: rgba(255, 255, 255, 0.08);
+    background: rgba(var(--ink-rgb), 0.08);
 }
 
 .quiz-pane .quiz-question[data-state='open'] .quiz-question-state {
@@ -704,8 +704,8 @@
     font-size: 0.72rem;
     line-height: 1;
     border-radius: 12px;
-    color: rgba(255, 255, 255, 0.88);
-    background: rgba(255, 255, 255, 0.07);
+    color: rgba(var(--ink-rgb), 0.88);
+    background: rgba(var(--ink-rgb), 0.07);
     border: 1px solid transparent;
 }
 
@@ -761,7 +761,7 @@
     flex-wrap: wrap;
     gap: 6px;
     font-size: 0.75rem;
-    color: rgba(255, 255, 255, 0.65);
+    color: rgba(var(--ink-rgb), 0.65);
 }
 
 .quiz-pane .quiz-leaderboard-wrap {
@@ -786,7 +786,7 @@
     padding: 6px 10px;
     font-size: 0.8rem;
     border-radius: 6px;
-    background: rgba(255, 255, 255, 0.05);
+    background: rgba(var(--ink-rgb), 0.05);
 }
 
 .quiz-pane .quiz-rank {
@@ -799,7 +799,7 @@
     font-size: 0.7rem;
     font-weight: 700;
     border-radius: 50%;
-    background: rgba(255, 255, 255, 0.1);
+    background: rgba(var(--ink-rgb), 0.1);
 }
 
 .quiz-pane .quiz-leaderboard-item[data-rank='1'] .quiz-rank {
@@ -834,7 +834,7 @@
 .quiz-pane .quiz-leaderboard-score {
     flex: 0 0 auto;
     font-variant-numeric: tabular-nums;
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(var(--ink-rgb), 0.8);
 }
 
 .quiz-pane .quiz-review-toggle {

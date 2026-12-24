@@ -16,7 +16,7 @@
     flex-direction: column;
     gap: 12px;
     width: 100%;
-    color: var(--fg-1, #fff);
+    color: var(--fg-1, var(--ink));
     text-align: left;
 }
 
@@ -169,7 +169,7 @@
 }
 
 .vfx-active-none {
-    color: color-mix(in srgb, var(--fg-1, #fff) 55%, transparent);
+    color: color-mix(in srgb, var(--fg-1, var(--ink)) 55%, transparent);
     font-size: 0.8rem;
 }
 
@@ -282,7 +282,7 @@
 }
 
 .vfx-toggle-hint {
-    color: color-mix(in srgb, var(--fg-1, #fff) 58%, transparent);
+    color: color-mix(in srgb, var(--fg-1, var(--ink)) 58%, transparent);
     font-size: 0.75rem;
 }
 
@@ -315,7 +315,7 @@
     border: none;
     border-radius: 9px;
     background: transparent;
-    color: rgba(255, 255, 255, 0.72);
+    color: rgba(var(--ink-rgb), 0.72);
     font-size: 0.82rem;
     font-weight: 600;
     cursor: pointer;
@@ -325,14 +325,14 @@
 }
 
 .vfx-panel .vfx-tab:hover {
-    color: #fff;
-    background: rgba(255, 255, 255, 0.06);
+    color: var(--ink);
+    background: rgba(var(--ink-rgb), 0.06);
     transform: none;
 }
 
 .vfx-panel .vfx-tab.active {
-    background: rgba(255, 255, 255, 0.12);
-    color: #fff;
+    background: rgba(var(--ink-rgb), 0.12);
+    color: var(--ink);
 }
 
 .vfx-panel .vfx-tab:focus-visible,
@@ -394,7 +394,7 @@
     border: 1px solid var(--vfx-border);
     border-radius: 12px;
     background: var(--vfx-surface);
-    color: var(--fg-1, #fff);
+    color: var(--fg-1, var(--ink));
     font-size: 0.75rem;
     font-weight: 500;
     text-align: center;
@@ -471,7 +471,7 @@
 }
 
 .vfx-thumb > i {
-    color: rgba(255, 255, 255, 0.8);
+    color: rgba(var(--ink-rgb), 0.8);
 }
 
 .vfx-thumb img {
@@ -603,7 +603,7 @@
     border: 1px solid var(--vfx-border);
     border-radius: 10px;
     background: rgba(0, 0, 0, 0.25) !important;
-    color: #fff;
+    color: var(--ink);
     font-size: 0.85rem;
 }
 
@@ -617,7 +617,7 @@
     border: 1px solid var(--vfx-border);
     border-radius: 10px;
     background: var(--vfx-surface);
-    color: #fff;
+    color: var(--ink);
     font-size: 0.8rem;
     font-weight: 600;
     white-space: nowrap;
@@ -644,7 +644,7 @@
 
 .vfx-hint,
 .vfx-note {
-    color: color-mix(in srgb, var(--fg-1, #fff) 58%, transparent);
+    color: color-mix(in srgb, var(--fg-1, var(--ink)) 58%, transparent);
     font-size: 0.75rem;
 }
 

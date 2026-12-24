@@ -354,7 +354,7 @@ describe('Participant view on mobile', () => {
             assert.equal($('a__video').parentElement.id, 'videoPinMediaContainer');
             assert.equal($('b__video').style.display, 'block');
             assert.ok(!$('b__video').hasAttribute('focus-mode'));
-            assert.equal($('b__hideALL').style.color, 'white');
+            assert.equal($('b__hideALL').style.color, 'var(--ink)');
         });
 
         it('focuses the pinned speaker too, without leaving an empty strip or a stuck focus', () => {

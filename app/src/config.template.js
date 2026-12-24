@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.1.36 - Configuration File
+ * MiroTalk SFU v3.1.40 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -1834,6 +1834,9 @@ module.exports = {
          *
          * Flat panel and menu colors are derived from --select-bg.
          * Override --surface-bg, --menu-bg and --state-on (highlight of what is on) to customize them.
+         *
+         * Built-in themes: default, dark, grey, green, blue, red, purple, orange, pink, yellow, light.
+         * Add 'color-scheme': 'light' to a custom theme with light panels to get black text and icons.
          */
         themes: {
             /* Example: override default theme background

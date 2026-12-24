@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.36
+ * @version 3.1.40
  *
  */
 
@@ -3889,7 +3889,9 @@ class RoomClient {
             };
 
             if (typeof labelNoiseSuppression !== 'undefined') {
-                labelNoiseSuppression.style.color = processor.noiseSuppressionEnabled ? 'var(--state-on)' : 'white';
+                labelNoiseSuppression.style.color = processor.noiseSuppressionEnabled
+                    ? 'var(--state-on)'
+                    : 'var(--ink)';
             }
 
             return processedStream;
@@ -3905,7 +3907,7 @@ class RoomClient {
         const processedStream = processor?.processedStream;
         processor?.stopProcessing();
         this.handleRNNoiseNotSupported();
-        if (typeof labelNoiseSuppression !== 'undefined') labelNoiseSuppression.style.color = 'white';
+        if (typeof labelNoiseSuppression !== 'undefined') labelNoiseSuppression.style.color = 'var(--ink)';
         let nativeSuppressionEnabled = false;
         const track = stream.getAudioTracks()[0];
         try {
@@ -4444,7 +4446,7 @@ class RoomClient {
         if (myVideoWrap) myVideoWrap.style.display = isHideMeActive ? 'none' : 'block';
         if (myVideoWrapOff) myVideoWrapOff.style.display = isHideMeActive ? 'none' : 'block';
         hideMeIcon.className = isHideMeActive ? html.hideMeOn : html.hideMeOff;
-        hideMeIcon.style.color = isHideMeActive ? 'var(--state-on)' : 'white';
+        hideMeIcon.style.color = isHideMeActive ? 'var(--state-on)' : 'var(--ink)';
         isHideMeActive ? this.sound('left') : this.sound('joined');
         typeof applyParticipantGridVisibility === 'function' ? applyParticipantGridVisibility() : resizeVideoMedia();
     }
@@ -7282,7 +7284,7 @@ class RoomClient {
             });
             videoPlayer.addEventListener('leavepictureinpicture', (event) => {
                 console.log('Exited PiP mode');
-                if (btnPIP) setColor(btnPIP, 'white');
+                if (btnPIP) setColor(btnPIP, 'var(--ink)');
                 if (videoPlayer.paused) {
                     videoPlayer.play().catch((error) => {
                         console.error('Error playing video after exit PIP mode:', error);
@@ -7740,7 +7742,7 @@ class RoomClient {
                 if (cam.parentNode === this.videoPinMediaContainer) this.videoPinMediaContainer.removeChild(cam);
                 cam.className = 'Camera';
                 this.videoMediaContainer.appendChild(cam);
-                setColor(btnPn, 'white');
+                setColor(btnPn, 'var(--ink)');
             };
             btnPn.addEventListener('click', () => {
                 if (!this.isPinSoundMuted) this.sound('click');
@@ -8505,7 +8507,7 @@ class RoomClient {
     setVideoPrivacyStatus(elemName, privacy) {
         if (elemName === this.peer_id) {
             const btnVp = this.getId(this.peer_id + '__vp');
-            if (btnVp) setColor(btnVp, privacy ? 'var(--state-on)' : 'white');
+            if (btnVp) setColor(btnVp, privacy ? 'var(--state-on)' : 'var(--ink)');
         }
         let videoPlayer = this.getName(elemName);
         if (!videoPlayer) return;
@@ -8701,7 +8703,7 @@ class RoomClient {
             return;
         }
         chat.style.marginLeft = isParticipantsListHidden ? 0 : '300px';
-        chat.style.borderLeft = isParticipantsListHidden ? 'none' : '1px solid rgba(255, 255, 255, 0.08)';
+        chat.style.borderLeft = isParticipantsListHidden ? 'none' : '1px solid rgba(var(--ink-rgb), 0.08)';
         if (this.isChatPinned) elemDisplay(chat.id, isParticipantsListHidden, 'flex');
         if (!this.isChatPinned) elemDisplay(chat.id, true, 'flex');
         this.toggleChatHistorySize(isParticipantsListHidden && (this.isChatPinned || this.isChatMaximized));
@@ -16403,7 +16405,7 @@ class RoomClient {
 
         isHideALLVideosActive = focus;
         btnHa = btnHa || videoContainer.querySelector('.focusMode');
-        document.querySelectorAll('.focusMode').forEach((btn) => (btn.style.color = 'white'));
+        document.querySelectorAll('.focusMode').forEach((btn) => (btn.style.color = 'var(--ink)'));
         if (focus && btnHa) btnHa.style.color = 'var(--state-on)';
         if (focus) {
             videoContainer.style.width = '100%';
@@ -16452,7 +16454,7 @@ class RoomClient {
         } else {
             // The focused tile is gone: reset the state instead of leaving every tile hidden
             isHideALLVideosActive = false;
-            document.querySelectorAll('.focusMode').forEach((btn) => (btn.style.color = 'white'));
+            document.querySelectorAll('.focusMode').forEach((btn) => (btn.style.color = 'var(--ink)'));
             for (const child of this.videoMediaContainer.children) child.style.display = 'block';
             typeof applyParticipantGridVisibility === 'function'
                 ? applyParticipantGridVisibility()
@@ -17514,7 +17516,7 @@ class RoomClient {
             li.style.display = shouldDisplay ? '' : 'none';
         }
         this.isToggleRaiseHand = !this.isToggleRaiseHand;
-        setColor(participantsRaiseHandBtn, this.isToggleRaiseHand ? '#FFD700' : 'white');
+        setColor(participantsRaiseHandBtn, this.isToggleRaiseHand ? '#FFD700' : 'var(--ink)');
     }
 
     // ####################################################
@@ -17532,7 +17534,7 @@ class RoomClient {
             li.style.display = shouldDisplay ? '' : 'none';
         }
         this.isToggleUnreadMsg = !this.isToggleUnreadMsg;
-        setColor(participantsUnreadMessagesBtn, this.isToggleUnreadMsg ? 'var(--state-on)' : 'white');
+        setColor(participantsUnreadMessagesBtn, this.isToggleUnreadMsg ? 'var(--state-on)' : 'var(--ink)');
     }
 
     // ####################################################
@@ -19343,7 +19345,7 @@ class RoomClient {
                 }, 2000);
             } else {
                 this.videoAIRecording = false;
-                setColor(micBtn, 'white');
+                setColor(micBtn, 'var(--ink)');
                 console.log('Video AI speech recognition stopped');
             }
         };
@@ -19574,7 +19576,7 @@ class RoomClient {
         this.stopAvatarProducers();
         VideoAI.shareToRoom = false;
         const shareBtn = this.getId('avatar__shareToRoom');
-        if (shareBtn) setColor(shareBtn, 'white');
+        if (shareBtn) setColor(shareBtn, 'var(--ink)');
 
         if (VideoAI.provider === 'anam' && VideoAI.anamClient) {
             VideoAI.anamClient

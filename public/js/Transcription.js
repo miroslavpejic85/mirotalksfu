@@ -155,7 +155,7 @@ class Transcription {
                 console.log('Transcription stopped');
                 hide(transcriptionSpeechStop);
                 show(transcriptionSpeechStart);
-                setColor(transcriptionSpeechStatus, 'white');
+                setColor(transcriptionSpeechStatus, 'var(--ink)');
                 // Prevent stopping in the absence of speech...
                 if (
                     transcription.isPersistentMode &&

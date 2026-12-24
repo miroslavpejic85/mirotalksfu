@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.36
+ * @version 3.1.40
  *
  */
 
@@ -1596,8 +1596,8 @@ async function retryAudioAccess(isPreJoin) {
         initSpeakerSelect.disabled = false;
         if (sinkId && initSpeakerSelect.options.length > 0) show(initSpeakerSelect);
         initAudioButton.className = 'fas fa-microphone';
-        setColor(initAudioButton, 'white');
-        setColor(startAudioButton, 'white');
+        setColor(initAudioButton, 'var(--ink)');
+        setColor(startAudioButton, 'var(--ink)');
         lS.setInitConfig(lS.MEDIA_TYPE.audio, true);
         refreshInitAudioVideoButtons();
     }
@@ -1618,8 +1618,8 @@ async function retryVideoAccess(isPreJoin) {
         show(initVideoButton);
         show(initVideoSelect);
         initVideoButton.className = 'fas fa-video';
-        setColor(initVideoButton, 'white');
-        setColor(startVideoButton, 'white');
+        setColor(initVideoButton, 'var(--ink)');
+        setColor(startVideoButton, 'var(--ink)');
         lS.setInitConfig(lS.MEDIA_TYPE.video, true);
         refreshInitAudioVideoButtons();
         elemDisplay('initVideo', true);
@@ -1643,7 +1643,7 @@ function refreshInitAudioVideoButtons() {
     if (isEnumerateAudioDevices && isEnumerateVideoDevices) {
         show(initAudioVideoButton);
         initAudioVideoButton.className = 'fas fa-eye' + (isAudioVideoAllowed ? '' : '-slash');
-        setColor(initAudioVideoButton, isAudioVideoAllowed ? 'white' : 'red');
+        setColor(initAudioVideoButton, isAudioVideoAllowed ? 'var(--ink)' : 'red');
     }
     if (!isMobileDevice) show(initVideoAudioRefreshButton);
 }
@@ -2489,8 +2489,8 @@ function hideMobileAudioGuidance() {
 function handleAudio() {
     isAudioAllowed = isAudioAllowed ? false : true;
     initAudioButton.className = 'fas fa-microphone' + (isAudioAllowed ? '' : '-slash');
-    setColor(initAudioButton, isAudioAllowed ? 'white' : 'red');
-    setColor(startAudioButton, isAudioAllowed ? 'white' : 'red');
+    setColor(initAudioButton, isAudioAllowed ? 'var(--ink)' : 'red');
+    setColor(startAudioButton, isAudioAllowed ? 'var(--ink)' : 'red');
     checkInitAudio(isAudioAllowed);
     lS.setInitConfig(lS.MEDIA_TYPE.audio, isAudioAllowed);
 }
@@ -2498,8 +2498,8 @@ function handleAudio() {
 function handleVideo() {
     isVideoAllowed = isVideoAllowed ? false : true;
     initVideoButton.className = 'fas fa-video' + (isVideoAllowed ? '' : '-slash');
-    setColor(initVideoButton, isVideoAllowed ? 'white' : 'red');
-    setColor(startVideoButton, isVideoAllowed ? 'white' : 'red');
+    setColor(initVideoButton, isVideoAllowed ? 'var(--ink)' : 'red');
+    setColor(startVideoButton, isVideoAllowed ? 'var(--ink)' : 'red');
     checkInitVideo(isVideoAllowed);
     lS.setInitConfig(lS.MEDIA_TYPE.video, isVideoAllowed);
 
@@ -2528,11 +2528,11 @@ async function handleAudioVideo() {
         hide(initVideoAudioRefreshButton);
     }
     if (isAudioAllowed && isVideoAllowed && !isMobileDevice) show(initVideoAudioRefreshButton);
-    setColor(initAudioVideoButton, isAudioVideoAllowed ? 'white' : 'red');
-    setColor(initAudioButton, isAudioAllowed ? 'white' : 'red');
-    setColor(initVideoButton, isVideoAllowed ? 'white' : 'red');
-    setColor(startAudioButton, isAudioAllowed ? 'white' : 'red');
-    setColor(startVideoButton, isVideoAllowed ? 'white' : 'red');
+    setColor(initAudioVideoButton, isAudioVideoAllowed ? 'var(--ink)' : 'red');
+    setColor(initAudioButton, isAudioAllowed ? 'var(--ink)' : 'red');
+    setColor(initVideoButton, isVideoAllowed ? 'var(--ink)' : 'red');
+    setColor(startAudioButton, isAudioAllowed ? 'var(--ink)' : 'red');
+    setColor(startVideoButton, isVideoAllowed ? 'var(--ink)' : 'red');
     await checkInitVideo(isVideoAllowed);
     checkInitAudio(isAudioAllowed);
 
@@ -3668,7 +3668,7 @@ async function updateMyPeerAvatarByUrl() {
             // Self-hosted avatars
             const localLabel = document.createElement('p');
             localLabel.textContent = 'Pick an avatar:';
-            localLabel.style.cssText = 'color:#aaa;font-size:12px;margin:10px 0 6px;text-align:center;';
+            localLabel.style.cssText = 'color:var(--fg-3);font-size:12px;margin:10px 0 6px;text-align:center;';
 
             const localGrid = document.createElement('div');
             localGrid.className = 'avatar-picker-grid';
@@ -3682,7 +3682,7 @@ async function updateMyPeerAvatarByUrl() {
             // DiceBear random avatars
             const randomAvatarLabel = document.createElement('p');
             randomAvatarLabel.textContent = 'Or pick a random avatar:';
-            randomAvatarLabel.style.cssText = 'color:#aaa;font-size:12px;margin:10px 0 6px;text-align:center;';
+            randomAvatarLabel.style.cssText = 'color:var(--fg-3);font-size:12px;margin:10px 0 6px;text-align:center;';
 
             const randomAvatarGrid = document.createElement('div');
             randomAvatarGrid.style.cssText =
@@ -3952,7 +3952,7 @@ function disable(elem, disabled) {
 function syncKeepControlsVisibleButton() {
     const active = switchKeepButtonsVisible.checked;
     keepControlsVisibleButton.setAttribute('aria-pressed', String(active));
-    setColor(keepControlsVisibleIcon, active ? 'var(--state-on)' : 'white');
+    setColor(keepControlsVisibleIcon, active ? 'var(--state-on)' : 'var(--ink)');
 }
 
 function setColor(elem, color) {
@@ -6213,7 +6213,7 @@ function toggleUsernameEmoji() {
 
 function handleUsernameEmojiPicker() {
     const pickerOptions = {
-        theme: 'dark',
+        theme: getColorScheme(),
         onEmojiSelect: addEmojiToUsername,
     };
     const emojiUsernamePicker = new EmojiMart.Picker(pickerOptions);
@@ -6236,7 +6236,7 @@ function handleUsernameEmojiPicker() {
 
 function handleChatEmojiPicker() {
     const pickerOptions = {
-        theme: 'dark',
+        theme: getColorScheme(),
         dynamicWidth: true, // as many emoji per row as the docked or floating chat can fit
         onEmojiSelect: addEmojiToMsg,
     };
@@ -6416,7 +6416,7 @@ function handleRoomEmojiPicker() {
     emojiMartDiv.className = 'room-emoji-mart';
     emojiMartDiv.setAttribute('role', 'tabpanel');
     const pickerRoomOptions = {
-        theme: 'dark',
+        theme: getColorScheme(),
         onEmojiSelect: sendEmojiToRoom,
     };
     const emojiRoomPicker = new EmojiMart.Picker(pickerRoomOptions);
@@ -6555,7 +6555,7 @@ function handleRoomEmojiPicker() {
         emojiRoomButton.setAttribute('aria-pressed', String(isOpen));
         raiseHandRoomReactionsBtn.classList.toggle('is-active', isOpen);
         raiseHandRoomReactionsBtn.setAttribute('aria-pressed', String(isOpen));
-        setColor(emojiRoomIcon, isOpen ? '#FFD600' : 'white');
+        setColor(emojiRoomIcon, isOpen ? '#FFD600' : 'var(--ink)');
         setColor(raiseHandRoomReactionsBtn.querySelector('i'), isOpen ? '#FFD600' : '');
     }
 }
@@ -6803,7 +6803,7 @@ function handleRoomClientEvents() {
         console.log('Room event: Client lower hand');
         hide(lowerHandButton);
         show(raiseHandButton);
-        setColor(lowerHandIcon, 'white');
+        setColor(lowerHandIcon, 'var(--ink)');
         hand = false;
     });
     rc.on(RoomClient.EVENTS.startAudio, () => {
@@ -10348,7 +10348,7 @@ function toggleLockUnlockWhiteboard() {
 
     const btnToShow = wbIsLock ? whiteboardLockBtn : whiteboardUnlockBtn;
     const btnToHide = wbIsLock ? whiteboardUnlockBtn : whiteboardLockBtn;
-    const btnColor = wbIsLock ? 'red' : 'white';
+    const btnColor = wbIsLock ? 'red' : 'var(--ink)';
     const action = wbIsLock ? 'lock' : 'unlock';
 
     show(btnToShow);
@@ -11882,7 +11882,32 @@ let themeMap = {
         '--btns-bg-color': 'rgba(20, 18, 12, 0.75)',
         '--dd-color': '#D4B85C',
     },
+    // Text and icon colors come from Light.css
+    light: {
+        'color-scheme': 'light',
+        '--body-bg': '#ffffff',
+        '--trx-bg': 'var(--surface-bg)',
+        '--msger-bg': 'var(--surface-bg)',
+        '--left-msg-bg': '#f1f1f3',
+        '--right-msg-bg': '#e6e6ea',
+        '--select-bg': '#f4f4f6',
+        '--select-focus-color': 'rgba(0, 0, 0, 0.45)',
+        '--tab-btn-active': '#e6e6ea',
+        '--settings-bg': 'var(--surface-bg)',
+        '--wb-bg': '#1f1f2b', // dark: the drawings are shared with the dark themes, the default pen is white
+        '--btns-bg-color': 'rgba(255, 255, 255, 0.9)',
+        '--dd-color': '#1A1A1A',
+        '--room-switch-accent': '#1A1A1A',
+        '--room-switch-ink': '#FFFFFF',
+        '--surface-bg': '#ffffff',
+        '--menu-bg': '#ffffff',
+        '--state-on': '#2452cc',
+    },
 };
+
+function getColorScheme() {
+    return document.documentElement.dataset.scheme === 'light' ? 'light' : 'dark';
+}
 
 function applyTheme(props) {
     const root = document.documentElement.style;
@@ -11895,6 +11920,9 @@ function applyTheme(props) {
     for (const name of ['--surface-bg', '--menu-bg', '--state-on', '--tile-bar-bg', '--camera-off-bg']) {
         root.setProperty(name, props[name] || '');
     }
+    root.setProperty('color-scheme', props['color-scheme'] || '');
+    document.documentElement.dataset.scheme = props['color-scheme'] === 'light' ? 'light' : 'dark';
+    document.querySelectorAll('em-emoji-picker').forEach((picker) => picker.setAttribute('theme', getColorScheme()));
     setSwalTheme(props);
     document.body.style.background = props['--body-bg'];
 }
@@ -13360,7 +13388,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.36',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.40',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

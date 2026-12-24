@@ -2,7 +2,7 @@
 
 :root {
     --body-bg: linear-gradient(135deg, #0e0e14, #1e1e28);
-    --border: 0.5px solid rgb(255 255 255 / 18%);
+    --border: 0.5px solid rgba(var(--ink-rgb), 0.18);
     --border-radius: 1.125rem;
     --msger-width: 800px;
     --msger-height: 700px;
@@ -60,19 +60,24 @@
     --color-danger-strong: #dc3545;
     --color-focus: rgba(102, 190, 255, 0.65);
 
+    /* Text, icons and the tints made from them: white on the dark themes, black on the light one (see Light.css).
+       Text over a video, or on a solid color, stays #fff */
+    --ink: #fff;
+    --ink-rgb: 255, 255, 255;
+
     /* Foreground */
-    --fg-1: rgba(255, 255, 255, 0.95);
-    --fg-2: rgba(255, 255, 255, 0.78);
-    --fg-3: rgba(255, 255, 255, 0.62);
-    --fg-muted: rgba(255, 255, 255, 0.48);
-    --fg-disabled: rgba(255, 255, 255, 0.32);
+    --fg-1: rgba(var(--ink-rgb), 0.95);
+    --fg-2: rgba(var(--ink-rgb), 0.78);
+    --fg-3: rgba(var(--ink-rgb), 0.62);
+    --fg-muted: rgba(var(--ink-rgb), 0.48);
+    --fg-disabled: rgba(var(--ink-rgb), 0.32);
 
     /* Surfaces */
-    --surface-1: rgba(255, 255, 255, 0.04);
-    --surface-2: rgba(255, 255, 255, 0.08);
-    --surface-3: rgba(255, 255, 255, 0.14);
-    --border-subtle: rgba(255, 255, 255, 0.1);
-    --border-strong: rgba(255, 255, 255, 0.2);
+    --surface-1: rgba(var(--ink-rgb), 0.04);
+    --surface-2: rgba(var(--ink-rgb), 0.08);
+    --surface-3: rgba(var(--ink-rgb), 0.14);
+    --border-subtle: rgba(var(--ink-rgb), 0.1);
+    --border-strong: rgba(var(--ink-rgb), 0.2);
     /* Opaque and flat, derived from the theme (a theme can override them) */
     --surface-bg: color-mix(in srgb, var(--select-bg) 96%, white);
     --menu-bg: color-mix(in srgb, var(--select-bg) 92%, white);

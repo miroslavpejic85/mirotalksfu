@@ -95,7 +95,7 @@ class WhisperTranscription {
         this.transcription.selectDisabled(false);
         hide(transcriptionSpeechStop);
         show(transcriptionSpeechStart);
-        setColor(transcriptionSpeechStatus, 'white');
+        setColor(transcriptionSpeechStatus, 'var(--ink)');
         userLog('info', 'Whisper transcription stopped', 'top-end');
     }
 

@@ -1,6 +1,6 @@
 .editor-container {
     --editor-accent: var(--state-on);
-    --editor-control-surface: rgba(255, 255, 255, 0.06);
+    --editor-control-surface: rgba(var(--ink-rgb), 0.06);
     z-index: 5;
     position: absolute;
     container-type: inline-size;
@@ -81,9 +81,9 @@
     padding: 5px 6px;
     margin-bottom: 6px;
     width: 100%;
-    color: #ffffff;
+    color: var(--ink);
     cursor: move;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08);
+    border-bottom: 1px solid rgba(var(--ink-rgb), 0.08);
 }
 
 .editor-header-title {
@@ -141,7 +141,7 @@
     border: none !important;
     border-radius: 6px;
     background: transparent;
-    color: #ffffff;
+    color: var(--ink);
     font-size: 0.88rem;
     cursor: pointer;
     transition:
@@ -155,7 +155,7 @@
 }
 
 .editor-header-btns button:hover {
-    background: rgba(255, 255, 255, 0.11);
+    background: rgba(var(--ink-rgb), 0.11);
 }
 
 .editor-header-btns button:focus-visible {
@@ -276,7 +276,7 @@
 
 .editor {
     height: var(--editor-height) !important;
-    color: white !important;
+    color: var(--ink) !important;
     border-radius: 0px 0px 10px 10px; /* Top-left, top-right, bottom-right, bottom-left */
     border: 1px solid transparent !important;
     background: var(--surface-1);
@@ -284,7 +284,7 @@
 
 .ql-toolbar {
     background: transparent !important;
-    color: white !important;
+    color: var(--ink) !important;
     border-radius: 10px 10px 0px 0px; /* Top-left, top-right, bottom-right, bottom-left */
     border: 1px solid transparent !important;
     margin-top: 6px;
@@ -323,7 +323,7 @@
 .editor-container .ql-snow.ql-toolbar button:focus,
 .editor-container .ql-snow.ql-toolbar .ql-picker-label:hover,
 .editor-container .ql-snow.ql-toolbar .ql-picker-label.ql-active {
-    background: rgba(255, 255, 255, 0.11) !important;
+    background: rgba(var(--ink-rgb), 0.11) !important;
 }
 
 .editor-container .ql-snow.ql-toolbar button.ql-active {
@@ -361,7 +361,7 @@
 
 .editor-container .ql-snow .ql-picker-options {
     padding: 6px 10px;
-    border: 1px solid rgba(255, 255, 255, 0.12) !important;
+    border: 1px solid rgba(var(--ink-rgb), 0.12) !important;
 }
 
 /* Optional: Customize code block appearance */
@@ -399,7 +399,7 @@
 }
 
 .ql-picker-options {
-    color: white;
+    color: var(--ink);
     border: none !important;
     border-radius: 14px;
     background: var(--menu-bg);
@@ -408,7 +408,7 @@
 
 select.ql-ui {
     padding: 5px 10px !important;
-    color: #fff !important;
+    color: var(--ink) !important;
     height: 30px;
     border: var(--border);
     border-radius: var(--select-border-radius);
