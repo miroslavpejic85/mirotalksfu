@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.31
+ * @version 3.1.35
  *
  */
 
@@ -2005,7 +2005,7 @@ function notifyRoomTimeLimit(remaining) {
     } else {
         rc.userLog('warning', 'The meeting ends in 5 minutes', 'top-end', 6000);
     }
-    sound('notification');
+    sound('notify');
 }
 
 function endRoomTimeLimit(shared) {
@@ -4212,6 +4212,10 @@ function handleButtons() {
     tabProfileBtn.onclick = (e) => {
         rc.openTab(e, 'tabProfile');
     };
+    tabSoundsBtn.onclick = (e) => {
+        refreshSoundEventSwitches();
+        rc.openTab(e, 'tabSounds');
+    };
     tabShortcutsBtn.onclick = (e) => {
         rc.openTab(e, 'tabShortcuts');
     };
@@ -5533,6 +5537,7 @@ function handleSelects() {
         rc.roomAction('broadcasting');
         localStorageSettings.broadcasting = isBroadcastingEnabled;
         lS.setSettings(localStorageSettings);
+        refreshSoundEventSwitches();
         e.target.blur();
     };
     switchLobby.onchange = (e) => {
@@ -5571,7 +5576,20 @@ function handleSelects() {
         rc.roomMessage('sounds', isSoundEnabled);
         localStorageSettings.sounds = isSoundEnabled;
         lS.setSettings(localStorageSettings);
+        refreshSoundEventSwitches();
         e.target.blur();
+    };
+    getSoundEventSwitches().forEach((input) => {
+        input.onchange = (e) => {
+            setSoundEventChoices({
+                ...localStorageSettings.sound_events,
+                [input.dataset.soundEvent]: e.currentTarget.checked,
+            });
+            e.target.blur();
+        };
+    });
+    soundEventsResetBtn.onclick = () => {
+        setSoundEventChoices({});
     };
     switchShowCameraOffParticipants.onchange = (e) => {
         toggleCameraOffParticipantsVisibility(e.currentTarget.checked);
@@ -6601,6 +6619,32 @@ function applySyntaxHighlighting() {
 }
 
 // ####################################################
+// MEETING SOUNDS SETTINGS
+// ####################################################
+
+function getSoundEventSwitches() {
+    return document.querySelectorAll('#tabSounds [data-sound-event]');
+}
+
+function setSoundEventChoices(choices) {
+    localStorageSettings.sound_events = choices;
+    lS.setSettings(localStorageSettings);
+    refreshSoundEventSwitches();
+}
+
+function refreshSoundEventSwitches() {
+    const state = getSoundEventsState();
+    const isLocked = state.config?.locked === true;
+    getSoundEventSwitches().forEach((input) => {
+        input.checked = SoundEvents.isEnabled(input.dataset.soundEvent, state);
+        input.disabled = isLocked || !isSoundEnabled;
+    });
+    soundEventsLockedHint.classList.toggle('hidden', !isLocked);
+    soundEventsBroadcastHint.classList.toggle('hidden', isLocked || !isBroadcastingEnabled);
+    soundEventsResetBtn.classList.toggle('hidden', isLocked || !Object.keys(state.choices || {}).length);
+}
+
+// ####################################################
 // LOAD SETTINGS FROM LOCAL STORAGE
 // ####################################################
 
@@ -6633,6 +6677,7 @@ function loadSettingsFromLocalStorage() {
     refreshGestureHandRaiseSwitches();
     syncGestureHandRaise();
     switchSounds.checked = isSoundEnabled;
+    refreshSoundEventSwitches();
     switchShowCameraOffParticipants.checked = showCameraOffParticipants;
     switchShare.checked = notify;
     switchKeepButtonsVisible.checked = isKeepButtonsVisible;
@@ -7497,13 +7542,28 @@ async function playSpeaker(deviceId = null, name, path = '../sounds/') {
             console.error('Cannot play test sound:', err);
         }
     } else {
-        sound(name, true);
+        sound(name, { force: true });
     }
 }
 
-async function sound(name, force = false) {
-    if (!isSoundEnabled && !force) return;
-    const sound = '../sounds/' + name + '.wav';
+function getSoundEventsState() {
+    return {
+        config: BUTTONS.sounds,
+        choices: localStorageSettings.sound_events,
+        isBroadcasting: isBroadcastingEnabled,
+    };
+}
+
+/**
+ * Play a meeting sound, if the user wants to hear it
+ * @param {string} name sound file name
+ * @param {object} options
+ * @param {string} options.event SoundEvents event, when the file name alone does not identify it
+ * @param {boolean} options.force play it whatever the sound settings are
+ */
+async function sound(name, { event, force = false, path = '../sounds/', ext = '.wav' } = {}) {
+    if (!force && (!isSoundEnabled || !SoundEvents.shouldPlay(name, event, getSoundEventsState()))) return;
+    const sound = path + name + ext;
     if (window.NotificationSounds?.play(sound)) return;
     const audio = new Audio(sound);
     try {
@@ -13301,7 +13361,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.31',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.35',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
@@ -13385,7 +13445,7 @@ function askBreakoutHelp() {
     });
 
     rc.userLog('info', 'Help request sent to presenter', 'top-end', 3000);
-    sound('notification');
+    sound('notify');
 }
 
 function toggleBreakoutPanel() {
@@ -14118,7 +14178,7 @@ function startBreakoutCountdown(seconds, { warn = false } = {}) {
         if (warn) {
             if ((remaining === 30 || remaining === 10 || remaining === 5) && rc) {
                 rc.userLog('warning', `Returning to main room in ${remaining} seconds`, 'top-end', 3000);
-                sound('notification');
+                sound('notify');
             }
         } else {
             if (remaining <= 30 && remaining > 0 && remaining % 10 === 0 && rc) {

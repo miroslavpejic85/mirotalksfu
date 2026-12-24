@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.31
+ * @version 3.1.35
  *
  */
 
@@ -1219,7 +1219,9 @@ class RoomClient {
         console.log('07.2 Participants Count ---->', participantsCount);
 
         // First in the room: show the "Your meeting's ready" card (non-blocking, unlike the old modal)
-        BUTTONS.popup.shareRoomPopup && notify && participantsCount == 1 ? showShareCardWhenReady() : sound('joined');
+        BUTTONS.popup.shareRoomPopup && notify && participantsCount == 1
+            ? showShareCardWhenReady()
+            : sound('joined', { event: 'participants' });
 
         if (this.isScreenAllowed) {
             this.shareScreen();
@@ -2148,6 +2150,7 @@ class RoomClient {
             this.updateShareMediaControls();
             this.updateBroadcastGuestTools();
             this.syncBroadcastPeers();
+            refreshSoundEventSwitches();
         }
         this.roomAction(action, false);
     };
@@ -2308,19 +2311,19 @@ class RoomClient {
     handleBreakoutRoomMessage = (data) => {
         console.log('SocketOn breakoutRoomMessage', data);
         this.userLog('info', `<b>${data.peer_name}</b>: ${data.message}`, 'top-end', 8000);
-        sound('notification');
+        sound('notify');
     };
 
     handleBreakoutRoomEnd = (data) => {
         console.log('SocketOn breakoutRoomEnd', data);
         this.userLog('info', 'Breakout session ended by presenter. Returning to main room...', 'top-end', 4000);
-        sound('notification');
+        sound('notify');
         setTimeout(() => returnToMainRoom(), 2000);
     };
 
     handleBreakoutRoomCountdown = (data) => {
         console.log('SocketOn breakoutRoomCountdown', data);
-        sound('notification');
+        sound('notify');
         startBreakoutEndCountdown(data.countdown);
     };
 
@@ -2332,7 +2335,7 @@ class RoomClient {
     handleBreakoutRoomHelp = (data) => {
         console.log('SocketOn breakoutRoomHelp', data);
         if (!isPresenter) return;
-        sound('notification');
+        sound('notify');
         const roomIdx = breakoutRooms.findIndex((r) => r.id === data.breakoutRoom);
         const room = roomIdx !== -1 ? breakoutRooms[roomIdx] : null;
         const roomLabel = room ? room.name || `Room ${roomIdx + 1}` : data.breakoutRoom;
@@ -5677,7 +5680,7 @@ class RoomClient {
                 handleAspectRatio();
                 console.log('[addConsumer] Video-element-count', this.videoMediaContainer.childElementCount);
 
-                this.sound('joined');
+                this.sound('joined', { event: 'participants' });
                 break;
             case mediaType.audio:
             case mediaType.audioTab:
@@ -5822,7 +5825,7 @@ class RoomClient {
         });
         this.resumedConsumers.delete(consumer_id);
         // Audio consumers come and go silently (an iOS peer releases its mic on mute)
-        if (consumer_kind !== 'audio') this.sound('left');
+        if (consumer_kind !== 'audio') this.sound('left', { event: 'participants' });
     }
 
     // ####################################################
@@ -6106,7 +6109,7 @@ class RoomClient {
             pvOff.parentNode.removeChild(pvOff);
             handleAspectRatio();
             console.log('[removeVideoOff] Video-element-count', this.videoMediaContainer.childElementCount);
-            if (peer_id != this.peer_id) this.sound('left');
+            if (peer_id != this.peer_id) this.sound('left', { event: 'participants' });
         }
     }
 
@@ -6860,17 +6863,8 @@ class RoomClient {
     // UTILITY
     // ####################################################
 
-    async sound(name, force = false, path = '../sounds/', ext = '.wav') {
-        if (!isSoundEnabled && !force) return;
-        const sound = path + name + ext;
-        if (window.NotificationSounds?.play(sound)) return;
-        const audio = new Audio(sound);
-        try {
-            audio.volume = 0.5;
-            await audio.play();
-        } catch (err) {
-            return false;
-        }
+    sound(name, options) {
+        return sound(name, options);
     }
 
     userLog(icon, message, position = 'top-end', timer = 5000) {
@@ -9602,7 +9596,7 @@ class RoomClient {
                     this.streamingTask(message); // Video AI avatar speak
                     this.speechInMessages && !VideoAI.active
                         ? this.speechMessage(true, 'ChatGPT', message)
-                        : this.sound('message');
+                        : this.sound('message', { event: 'chatPrivate' });
                 })
                 .catch((err) => {
                     this.hideAITypingIndicator('ChatGPT');
@@ -9679,7 +9673,7 @@ class RoomClient {
                     this.streamingTask(message);
                     this.speechInMessages && !VideoAI.active
                         ? this.speechMessage(true, 'DeepSeek', message)
-                        : this.sound('message');
+                        : this.sound('message', { event: 'chatPrivate' });
                 })
                 .catch((err) => {
                     this.hideAITypingIndicator('DeepSeek');
@@ -10101,7 +10095,7 @@ class RoomClient {
                 ? this.streamingTask(`New message from: ${data.peer_name}, the message is: ${data.peer_msg}`)
                 : this.speechMessage(true, data.peer_name, data.peer_msg);
         } else {
-            this.sound('message');
+            this.sound('message', { event: isPublicMessage ? 'chatPublic' : 'chatPrivate' });
         }
 
         // Track unread count when message is not currently visible
@@ -13768,7 +13762,7 @@ class RoomClient {
     }
 
     endFileDownload() {
-        this.sound('download');
+        this.sound('download', { event: 'fileReceived' });
 
         // save received file into Blob
         const blob = new Blob(this.incomingFileData);
@@ -16865,52 +16859,54 @@ class RoomClient {
     }
 
     handleEmojiSound(cmd) {
-        const path = '../sounds/emoji/';
-        const ext = '.mp3';
-        const force = true; // force sound play even if sound effects are disabled
+        const options = {
+            path: '../sounds/emoji/',
+            ext: '.mp3',
+            event: 'reactions',
+        };
 
         switch (cmd.shortcodes) {
             case ':+1:':
             case ':ok_hand:':
-                this.sound('ok', force, path, ext);
+                this.sound('ok', options);
                 break;
             case ':-1:':
-                this.sound('boo', force, path, ext);
+                this.sound('boo', options);
                 break;
             case ':clap:':
-                this.sound('applause', force, path, ext);
+                this.sound('applause', options);
                 break;
             case ':smiley:':
             case ':grinning:':
-                this.sound('smile', force, path, ext);
+                this.sound('smile', options);
                 break;
             case ':joy:':
-                this.sound('laughs', force, path, ext);
+                this.sound('laughs', options);
                 break;
             case ':tada:':
-                this.sound('congrats', force, path, ext);
+                this.sound('congrats', options);
                 break;
             case ':open_mouth:':
-                this.sound('woah', force, path, ext);
+                this.sound('woah', options);
                 break;
             case ':trumpet:':
-                this.sound('trombone', force, path, ext);
+                this.sound('trombone', options);
                 break;
             case ':kissing_heart:':
-                this.sound('kiss', force, path, ext);
+                this.sound('kiss', options);
                 break;
             case ':heart:':
             case ':hearts:':
-                this.sound('heart', force, path, ext);
+                this.sound('heart', options);
                 break;
             case ':rocket:':
-                this.sound('rocket', force, path, ext);
+                this.sound('rocket', options);
                 break;
             case ':sparkles:':
             case ':star:':
             case ':star2:':
             case ':dizzy:':
-                this.sound('tinkerbell', force, path, ext);
+                this.sound('tinkerbell', options);
                 break;
             // ...
             default:

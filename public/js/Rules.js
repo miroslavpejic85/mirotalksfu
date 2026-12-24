@@ -151,6 +151,19 @@ let BUTTONS = {
     whiteboard: {
         whiteboardLockButton: true, // presenter
     },
+    sounds: {
+        chatPublic: true,
+        chatPrivate: true,
+        fileReceived: true,
+        participants: true,
+        raiseHand: true,
+        reactions: true,
+        lobby: true,
+        recording: true,
+        interface: true,
+        chatInterval: 5, // seconds
+        locked: false,
+    },
     //...
 };
 

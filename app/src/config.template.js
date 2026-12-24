@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.1.31 - Configuration File
+ * MiroTalk SFU v3.1.35 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -2022,6 +2022,24 @@ module.exports = {
             // Whiteboard controls
             whiteboard: {
                 whiteboardLockButton: process.env.SHOW_WB_LOCK !== 'false',
+            },
+
+            /**
+             * Meeting sounds, on or off for each event
+             * Priority: locked -> user's choice -> broadcast mode (public chat, participants and reactions silent) -> these defaults
+             */
+            sounds: {
+                chatPublic: process.env.SOUND_CHAT_PUBLIC !== 'false',
+                chatPrivate: process.env.SOUND_CHAT_PRIVATE !== 'false', // Also the AI assistants replies
+                fileReceived: process.env.SOUND_FILE_RECEIVED !== 'false',
+                participants: process.env.SOUND_PARTICIPANTS !== 'false', // Join, leave, camera and screen of the others
+                raiseHand: process.env.SOUND_RAISE_HAND !== 'false',
+                reactions: process.env.SOUND_REACTIONS !== 'false', // Emoji reactions
+                lobby: process.env.SOUND_LOBBY !== 'false',
+                recording: process.env.SOUND_RECORDING !== 'false',
+                interface: process.env.SOUND_INTERFACE !== 'false', // Clicks, panels, own devices
+                chatInterval: Math.max(Number(process.env.SOUND_CHAT_INTERVAL || 5) || 0, 0), // Seconds between two chat sounds, 0 = no limit
+                locked: process.env.SOUND_LOCKED === 'true', // Users can't change the events, only turn all sounds off
             },
         },
     },

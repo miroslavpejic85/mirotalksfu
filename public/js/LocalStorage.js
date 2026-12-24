@@ -51,6 +51,7 @@ class LocalStorage {
             pitch_bar: true, // volume indicator: shows the speaker whether they are loud enough
             speaking_highlight: true, // border around the active speaker's tile
             sounds: true, // room notify sounds
+            sound_events: {}, // events explicitly turned on or off by the user, the others follow the defaults
             show_camera_off_participants: true, // show participants with the camera off in the grid
             keep_buttons_visible: true, // Keep buttons always visible
             keep_video_buttons_visible: false, // Keep the video header buttons always visible (default: only on tile hover)

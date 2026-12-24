@@ -5224,6 +5224,14 @@ img.vb-video-thumb {
     padding: 0;
 }
 
+#mySettings .sound-events-hint {
+    margin: 6px 0;
+    padding: 0;
+    color: color-mix(in srgb, var(--fg-1) 64%, transparent);
+    font-size: 0.8rem;
+    line-height: 1.45;
+}
+
 /* Toggle-only rows: the card already provides the frame, so the table goes flat */
 .settings-card .settingsTable {
     margin-bottom: 0;
