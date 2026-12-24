@@ -18393,17 +18393,8 @@ class RoomClient {
             confirmButtonText: 'Allow control',
             denyButtonText: 'Deny',
             focusConfirm: false,
-            didOpen: () => this.getId('remoteControlId').focus(),
-            preConfirm: () => {
-                // RustDesk shows the ID grouped by spaces (123 456 789)
-                const id = this.getId('remoteControlId').value.replace(/\s+/g, '');
-                const password = this.getId('remoteControlPassword').value.trim();
-                if (!/^[\w.@:-]{6,64}$/.test(id)) return Swal.showValidationMessage('Enter a valid RustDesk ID');
-                if (!/^[^\s<>&"'`]{1,64}$/.test(password)) {
-                    return Swal.showValidationMessage('Enter a valid RustDesk password');
-                }
-                return { id, password };
-            },
+            didOpen: (popup) => this.setupRemoteControlCredentials(popup),
+            preConfirm: () => this.readRemoteControlCredentials(),
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         }).then((result) => {
@@ -18415,6 +18406,62 @@ class RoomClient {
                       `${this.peer_name}: Has declined the remote control request`
                   );
         });
+    }
+
+    setupRemoteControlCredentials(popup) {
+        const id = popup.querySelector('#remoteControlId');
+        const password = popup.querySelector('#remoteControlPassword');
+        const toggle = popup.querySelector('#remoteControlPasswordToggle');
+
+        [id, password].forEach((input) => {
+            input.addEventListener('input', () => this.setRemoteControlInputError(popup, input, false));
+            input.addEventListener('keydown', (e) => {
+                if (e.key !== 'Enter' || e.isComposing) return;
+                e.preventDefault();
+                Swal.clickConfirm();
+            });
+        });
+        toggle.addEventListener('click', () => {
+            const show = password.type === 'password';
+            password.type = show ? 'text' : 'password';
+            toggle.setAttribute('aria-pressed', show);
+            toggle.firstElementChild.className = show ? 'fas fa-eye-slash' : 'fas fa-eye';
+        });
+        id.focus();
+    }
+
+    setRemoteControlInputError(popup, input, hasError) {
+        input.parentElement.classList.toggle('is-invalid', hasError);
+        input.setAttribute('aria-invalid', hasError);
+        popup.querySelector(`#${input.id}Error`).hidden = !hasError;
+    }
+
+    // Returns { id, password }, or false to keep the dialog open
+    readRemoteControlCredentials() {
+        const popup = Swal.getPopup();
+        const inputs = {
+            id: popup.querySelector('#remoteControlId'),
+            password: popup.querySelector('#remoteControlPassword'),
+        };
+        // RustDesk shows the ID grouped by spaces (123 456 789)
+        const id = inputs.id.value.replace(/\s+/g, '');
+        const password = inputs.password.value.trim();
+
+        const invalid = [];
+        if (!/^[\w.@:-]{6,64}$/.test(id)) invalid.push(inputs.id);
+        if (!/^[^\s<>&"'`]{1,64}$/.test(password)) invalid.push(inputs.password);
+        Object.values(inputs).forEach((input) =>
+            this.setRemoteControlInputError(popup, input, invalid.includes(input))
+        );
+        if (invalid.length === 0) return { id, password };
+
+        invalid[0].focus();
+        return false;
+    }
+
+    // Numeric IDs grouped as RustDesk shows them (123 456 789)
+    formatRemoteControlId(id) {
+        return /^\d+$/.test(id) ? id.replace(/\B(?=(\d{3})+$)/g, ' ') : id;
     }
 
     handleRemoteControlOK(cmd) {
@@ -18430,16 +18477,19 @@ class RoomClient {
             position: 'center',
             title: 'Remote control',
             html: renderRoomTemplate('popupRemoteControlReadyTemplate', {
-                text: { name: cmd.from_peer_name, id, password },
+                text: { name: cmd.from_peer_name, id: this.formatRemoteControlId(id), password },
             }),
             showCancelButton: true,
             confirmButtonText: 'Open RustDesk',
             cancelButtonText: 'Cancel',
             didOpen: (popup) => {
                 popup.querySelectorAll('[data-copy]').forEach((btn) => {
-                    btn.addEventListener('click', () =>
-                        copyToClipboard(btn.dataset.copy === 'id' ? id : password, false)
-                    );
+                    btn.addEventListener('click', async () => {
+                        const copied = await copyTextToClipboard(btn.dataset.copy === 'id' ? id : password);
+                        // Toasts wait for the dialog to close: show it on the button
+                        btn.firstElementChild.className = copied ? 'fas fa-check' : 'fas fa-xmark';
+                        setTimeout(() => (btn.firstElementChild.className = 'far fa-copy'), 1500);
+                    });
                 });
             },
             showClass: { popup: 'animate__animated animate__fadeInDown' },

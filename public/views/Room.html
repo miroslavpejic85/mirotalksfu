@@ -5315,96 +5315,144 @@ Note</textarea>
             <div data-template-text="message"></div>
         </template>
 
+        <!-- Same cards as popupShareMediaTemplate -->
         <template id="popupRemoteControlConfirmTemplate">
-            <div class="remote-control remote-control--request">
-                <div class="remote-control__icon"><i class="fas fa-desktop" aria-hidden="true"></i></div>
-                <p class="remote-control__target">
-                    <i class="fas fa-user" aria-hidden="true"></i>
-                    <b data-template-text="name"></b>
-                </p>
-                <p class="remote-control__text">Ask permission to control their mouse and keyboard with RustDesk.</p>
-                <ol class="remote-control__steps remote-control__steps--card">
-                    <li>They can accept or decline your request.</li>
-                    <li>If they accept, they share their RustDesk ID and one-time password.</li>
-                    <li>Open RustDesk and connect with their ID.</li>
-                </ol>
-                <p class="remote-control__note remote-control__note--info">
+            <div class="share-media-popup remote-control">
+                <div class="share-media-popup__card remote-control__row">
+                    <span class="share-media-popup__file-icon"
+                        ><i class="fas fa-computer-mouse" aria-hidden="true"></i
+                    ></span>
+                    <span class="share-media-popup__file-meta">
+                        <strong class="notranslate" data-template-text="name"></strong>
+                        <span>Ask permission to control their mouse and keyboard with RustDesk.</span>
+                    </span>
+                </div>
+                <p class="share-media-popup__hint">
                     <i class="fas fa-circle-info" aria-hidden="true"></i>
                     <span>Both of you need the RustDesk app.</span>
-                </p>
-                <p class="remote-control__note remote-control__note--safe">
-                    <i class="fas fa-shield-halved" aria-hidden="true"></i>
-                    <span
-                        >Sending a request does not start remote control. The participant stays in control and can end
-                        the session anytime.</span
-                    >
                 </p>
             </div>
         </template>
 
         <template id="popupRemoteControlPromptTemplate">
-            <div class="remote-control">
-                <div class="remote-control__icon"><i class="fas fa-computer-mouse"></i></div>
-                <p class="remote-control__text">
-                    <b data-template-text="name"></b> asks to control your mouse and keyboard with RustDesk.
+            <div class="share-media-popup remote-control">
+                <p class="share-media-popup__intro">
+                    <b class="notranslate" data-template-text="name"></b>
+                    <span>asks to control your mouse and keyboard with RustDesk.</span>
                 </p>
-                <ol class="remote-control__steps">
-                    <li>
-                        Open RustDesk
-                        <a data-template-attr-href="downloadUrl" target="_blank" rel="noopener noreferrer"
-                            >(get it here)</a
+                <a
+                    class="share-media-popup__card share-media-popup__file"
+                    data-template-attr-href="downloadUrl"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                >
+                    <span class="share-media-popup__file-icon"
+                        ><i class="fas fa-computer-mouse" aria-hidden="true"></i
+                    ></span>
+                    <span class="share-media-popup__file-meta">
+                        <strong>RustDesk app</strong>
+                        <span>Open it on this device, or install it first.</span>
+                    </span>
+                    <span class="share-media-popup__file-cta">
+                        <i class="fas fa-download" aria-hidden="true"></i>
+                        <span>Get RustDesk</span>
+                    </span>
+                </a>
+                <div class="share-media-popup__card">
+                    <div class="share-media-popup__card-title">
+                        <i class="fas fa-id-badge" aria-hidden="true"></i>
+                        <span>Your RustDesk details</span>
+                    </div>
+                    <p class="share-media-popup__hint">Copy them from the RustDesk window.</p>
+                    <div class="remote-control__input">
+                        <label for="remoteControlId">RustDesk ID</label>
+                        <div class="share-media-popup__field">
+                            <i class="fas fa-hashtag" aria-hidden="true"></i>
+                            <input
+                                id="remoteControlId"
+                                type="text"
+                                inputmode="numeric"
+                                placeholder="123 456 789"
+                                autocomplete="off"
+                                spellcheck="false"
+                                aria-describedby="remoteControlIdError"
+                            />
+                        </div>
+                        <p
+                            id="remoteControlIdError"
+                            class="share-media-popup__status is-invalid"
+                            aria-live="polite"
+                            hidden
                         >
-                    </li>
-                    <li>Enter your ID and one-time password below</li>
-                </ol>
-                <label class="remote-control__field">
-                    <i class="fas fa-id-badge"></i>
-                    <input
-                        id="remoteControlId"
-                        type="text"
-                        inputmode="numeric"
-                        placeholder="RustDesk ID"
-                        autocomplete="off"
-                        spellcheck="false"
-                    />
-                </label>
-                <label class="remote-control__field">
-                    <i class="fas fa-key"></i>
-                    <input
-                        id="remoteControlPassword"
-                        type="password"
-                        placeholder="One-time password"
-                        autocomplete="off"
-                        spellcheck="false"
-                    />
-                </label>
-                <p class="remote-control__warning">
-                    <i class="fas fa-triangle-exclamation"></i>
-                    Only allow people you trust. You can end the session anytime from RustDesk.
+                            <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                            <span>Enter a valid RustDesk ID</span>
+                        </p>
+                    </div>
+                    <div class="remote-control__input">
+                        <label for="remoteControlPassword">One-time password</label>
+                        <div class="share-media-popup__field">
+                            <i class="fas fa-key" aria-hidden="true"></i>
+                            <input
+                                id="remoteControlPassword"
+                                type="password"
+                                autocomplete="off"
+                                spellcheck="false"
+                                aria-describedby="remoteControlPasswordError"
+                            />
+                            <button
+                                id="remoteControlPasswordToggle"
+                                class="remote-control__toggle"
+                                type="button"
+                                aria-label="Show password"
+                                aria-pressed="false"
+                            >
+                                <i class="fas fa-eye" aria-hidden="true"></i>
+                            </button>
+                        </div>
+                        <p
+                            id="remoteControlPasswordError"
+                            class="share-media-popup__status is-invalid"
+                            aria-live="polite"
+                            hidden
+                        >
+                            <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                            <span>Enter a valid RustDesk password</span>
+                        </p>
+                    </div>
+                </div>
+                <p class="share-media-popup__hint remote-control__warning">
+                    <i class="fas fa-triangle-exclamation" aria-hidden="true"></i>
+                    <span>Only allow people you trust. You can end the session anytime from RustDesk.</span>
                 </p>
             </div>
         </template>
 
         <template id="popupRemoteControlReadyTemplate">
-            <div class="remote-control">
-                <div class="remote-control__icon remote-control__icon--ok"><i class="fas fa-circle-check"></i></div>
-                <p class="remote-control__text">
-                    <b data-template-text="name"></b> accepted your
-                    <span class="remote-control__highlight">remote control</span> request.
+            <div class="share-media-popup remote-control">
+                <p class="share-media-popup__intro">
+                    <b class="notranslate" data-template-text="name"></b>
+                    <span>accepted your remote control request.</span>
                 </p>
-                <div class="remote-control__credential">
-                    <span>ID</span>
-                    <code data-template-text="id"></code>
-                    <button type="button" data-copy="id" title="Copy ID"><i class="far fa-copy"></i></button>
+                <div class="share-media-popup__card remote-control__credentials">
+                    <div class="remote-control__credential">
+                        <span>RustDesk ID</span>
+                        <code class="notranslate" data-template-text="id"></code>
+                        <button type="button" data-copy="id" aria-label="Copy ID">
+                            <i class="far fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </div>
+                    <div class="remote-control__credential">
+                        <span>One-time password</span>
+                        <code class="notranslate" data-template-text="password"></code>
+                        <button type="button" data-copy="password" aria-label="Copy password">
+                            <i class="far fa-copy" aria-hidden="true"></i>
+                        </button>
+                    </div>
                 </div>
-                <div class="remote-control__credential">
-                    <span>Password</span>
-                    <code data-template-text="password"></code>
-                    <button type="button" data-copy="password" title="Copy password">
-                        <i class="far fa-copy"></i>
-                    </button>
-                </div>
-                <p class="remote-control__hint">On desktop, RustDesk asks for the password: paste it when prompted.</p>
+                <p class="share-media-popup__hint">
+                    <i class="fas fa-circle-info" aria-hidden="true"></i>
+                    <span>On desktop, RustDesk asks for the password: paste it when prompted.</span>
+                </p>
             </div>
         </template>
 

@@ -6250,211 +6250,6 @@ html body .flatpickr-calendar .flatpickr-time .flatpickr-am-pm:focus {
 }
 
 /*--------------------------------------------------------------
-# Remote control (RustDesk) dialogs
---------------------------------------------------------------*/
-
-.remote-control {
-    display: flex;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 12px;
-    width: min(100%, 360px);
-    margin: 0 auto;
-    text-align: left;
-}
-
-.remote-control--request .remote-control__icon {
-    width: 64px;
-    height: 64px;
-    font-size: 28px;
-    color: var(--room-switch-accent);
-}
-
-.remote-control__target {
-    display: flex;
-    align-items: center;
-    align-self: center;
-    gap: 8px;
-    max-width: 100%;
-    margin: 0;
-    padding: 6px 14px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 999px;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.remote-control__target i {
-    color: var(--room-switch-accent);
-}
-
-.remote-control__target b {
-    min-width: 0;
-    overflow: hidden;
-    text-overflow: ellipsis;
-    white-space: nowrap;
-}
-
-.remote-control__icon {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    align-self: center;
-    width: 56px;
-    height: 56px;
-    border-radius: 50%;
-    font-size: 24px;
-    color: var(--room-accent);
-    background: var(--room-accent-soft);
-}
-
-.remote-control__icon--ok {
-    color: #5ad17f;
-    background: rgba(90, 209, 127, 0.15);
-}
-
-.remote-control__text {
-    margin: 0;
-    font-size: 0.95rem;
-    line-height: 1.5;
-    text-align: center;
-}
-
-.remote-control__highlight {
-    font-weight: 600;
-    color: var(--room-switch-accent);
-}
-
-/* Remote control entries (video dropdown menus and participants list): accent icon.
-   --room-switch-accent is blue on the neutral themes, where --room-accent is near-white. */
-.navbar-dropdown-item:has(button[id$='remoteControl']) button,
-.participant-list-dropdown-menu button[id$='remoteControl'] .participant-action-icon {
-    color: var(--room-switch-accent) !important;
-}
-
-.remote-control__steps {
-    margin: 0;
-    padding-left: 20px;
-    font-size: 0.85rem;
-    line-height: 1.6;
-    color: rgba(255, 255, 255, 0.8);
-}
-
-.remote-control__steps a {
-    color: var(--room-accent);
-}
-
-.remote-control__steps--card {
-    padding: 10px 14px 10px 32px;
-    border: 1px solid rgba(255, 255, 255, 0.12);
-    border-radius: 10px;
-    background: rgba(255, 255, 255, 0.05);
-}
-
-.remote-control__note {
-    display: flex;
-    align-items: flex-start;
-    gap: 8px;
-    margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.4;
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.remote-control__note i {
-    flex: 0 0 auto;
-    margin-top: 0.2em;
-}
-
-.remote-control__note--info i {
-    color: var(--room-switch-accent);
-}
-
-.remote-control__note--safe i {
-    color: #5ad17f;
-}
-
-.remote-control__field {
-    position: relative;
-    display: block;
-    margin: 0;
-}
-
-.remote-control__field i {
-    position: absolute;
-    top: 50%;
-    left: 16px;
-    color: var(--room-accent);
-    pointer-events: none;
-    transform: translateY(-50%);
-}
-
-.remote-control__field input {
-    box-sizing: border-box;
-    width: 100%;
-    min-height: 46px;
-    padding: 0 16px 0 46px;
-    border: 1px solid rgba(255, 255, 255, 0.35);
-    border-radius: 8px;
-    outline: none;
-    color: #fff;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.remote-control__field input::placeholder {
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.remote-control__field input:hover,
-.remote-control__field input:focus {
-    border-color: var(--room-accent);
-    background: rgba(255, 255, 255, 0.12);
-    box-shadow: 0 0 0 3px var(--room-accent-soft);
-}
-
-.remote-control__warning,
-.remote-control__hint {
-    margin: 0;
-    font-size: 0.8rem;
-    line-height: 1.4;
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.remote-control__warning i {
-    margin-right: 4px;
-    color: #ffc107;
-}
-
-.remote-control__credential {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 12px;
-    border: 1px solid rgba(255, 255, 255, 0.25);
-    border-radius: 8px;
-    background: rgba(255, 255, 255, 0.08);
-}
-
-.remote-control__credential span {
-    flex: 0 0 72px;
-    font-size: 0.8rem;
-    color: rgba(255, 255, 255, 0.7);
-}
-
-.remote-control__credential code {
-    flex: 1;
-    overflow-wrap: anywhere;
-    font-size: 1rem;
-    color: #fff;
-}
-
-.remote-control__credential button {
-    border: 0;
-    color: var(--room-accent);
-    background: transparent;
-    cursor: pointer;
-}
-
-/*--------------------------------------------------------------
 # Settings - dynamic colors picker
 --------------------------------------------------------------*/
 
@@ -8082,6 +7877,130 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     font-weight: 600;
     white-space: nowrap;
 }
+
+/*--------------------------------------------------------------
+# Remote control (RustDesk) dialogs: cards of .share-media-popup
+--------------------------------------------------------------*/
+
+.remote-control b,
+.remote-control strong {
+    overflow-wrap: anywhere;
+}
+
+.remote-control a.share-media-popup__card {
+    text-decoration: none;
+}
+
+.remote-control .share-media-popup__card-title i {
+    color: inherit;
+}
+
+.remote-control__row {
+    flex-direction: row;
+    align-items: center;
+    gap: 12px;
+}
+
+.remote-control__warning i {
+    color: #ffc107;
+}
+
+.remote-control__input {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+}
+
+.remote-control__input label {
+    font-size: 0.8rem;
+    font-weight: 600;
+}
+
+/* Room for the show/hide button */
+.remote-control__input #remoteControlPassword {
+    padding-inline-end: 46px;
+}
+
+.remote-control__toggle,
+.remote-control__credential button {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 36px;
+    height: 36px;
+    padding: 0;
+    font-size: 1rem;
+    border: 0;
+    border-radius: 8px;
+    color: rgba(255, 255, 255, 0.75);
+    background: transparent;
+    cursor: pointer;
+}
+
+.remote-control__toggle {
+    position: absolute;
+    top: 50%;
+    inset-inline-end: 4px;
+    transform: translateY(-50%);
+}
+
+/* Not the leading icon of the field */
+.share-media-popup__field .remote-control__toggle i {
+    position: static;
+    color: inherit;
+    transform: none;
+}
+
+.remote-control__toggle:hover,
+.remote-control__toggle:focus-visible,
+.remote-control__credential button:hover,
+.remote-control__credential button:focus-visible {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.12);
+}
+
+.remote-control__credentials {
+    gap: 0;
+    padding-block: 4px;
+}
+
+.remote-control__credential {
+    display: grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    column-gap: 10px;
+    padding: 10px 0;
+}
+
+.remote-control__credential + .remote-control__credential {
+    border-top: 1px solid rgba(255, 255, 255, 0.12);
+}
+
+.remote-control__credential span {
+    font-size: 0.8rem;
+    color: rgba(255, 255, 255, 0.65);
+}
+
+.remote-control__credential code {
+    grid-row: 2;
+    overflow-wrap: anywhere;
+    font-size: 1.1rem;
+    font-weight: 600;
+    color: #fff;
+}
+
+.remote-control__credential button {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+}
+
+/* Remote control entries (video dropdown menus and participants list): accent icon.
+   --room-switch-accent is blue on the neutral themes, where --room-accent is near-white. */
+.navbar-dropdown-item:has(button[id$='remoteControl']) button,
+.participant-list-dropdown-menu button[id$='remoteControl'] .participant-action-icon {
+    color: var(--room-switch-accent) !important;
+}
+
 .swal2-input:-webkit-autofill,
 .swal2-input:-webkit-autofill:hover,
 .swal2-input:-webkit-autofill:focus,
