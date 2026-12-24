@@ -1508,11 +1508,6 @@ img.vb-video-thumb {
     bottom: 14px !important;
 }
 
-/* Popper anchors split menus to the chevron; align them with the main button. */
-#bottomButtons:not([data-position='vertical']) .split-btn .dropdown-menu {
-    translate: -48px 0;
-}
-
 #bottomButtons #participantViewDropdown {
     position: relative;
 }
@@ -1656,7 +1651,6 @@ img.vb-video-thumb {
         left: 50% !important;
         right: auto !important;
         transform: translateX(-50%) !important;
-        translate: 0;
     }
 }
 
@@ -4745,8 +4739,8 @@ img.vb-video-thumb {
     gap: 10px;
     margin: 0;
     padding: 8px 10px 6px;
-    color: rgba(255, 255, 255, 0.55);
-    font-size: 0.68rem;
+    color: rgba(255, 255, 255, 0.7);
+    font-size: 0.735rem; /* 11px: w3.css sets the root to 15px */
     font-weight: 700;
     letter-spacing: 0.04em;
     line-height: 1.2;
@@ -4788,6 +4782,7 @@ img.vb-video-thumb {
         :is(button:not(.device-menu-bg-card, .menu-segment), .menu-switch-row, .device-menu-volume-row),
     .navbar-dropdown-item {
         min-height: 44px;
+        font-size: 0.935rem; /* 14px */
     }
 
     :is(.dropdown-menu, #exitMenu) button.menu-segment {

@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.27
+ * @version 3.1.28
  *
  */
 
@@ -3554,6 +3554,7 @@ function roomIsReady() {
     loadSettingsFromLocalStorage();
     startSessionTimer();
     handleButtonsBar();
+    anchorSplitMenus();
     handleDropdownHover();
     setupSettingsExtraDropdown();
     setupQuickDeviceSwitchDropdowns();
@@ -7309,6 +7310,15 @@ function syncButtonsBarReserve() {
     animateVideoLayout();
     document.documentElement.style.setProperty('--buttons-bar-reserve', `${reserve}px`);
     if (prefersReducedMotion()) resizeVideoMedia();
+}
+
+// Position the toolbar menus against the whole split button, not only its chevron, so they line up with
+// the main button and flip only when they really don't fit. Must run before the instances are created.
+function anchorSplitMenus() {
+    bottomButtons.querySelectorAll('.split-btn').forEach((split) => {
+        const toggle = split.querySelector('.device-dropdown-toggle');
+        if (toggle) new bootstrap.Dropdown(toggle, { reference: split });
+    });
 }
 
 function handleDropdownHover(dropdownElement = null) {
@@ -13290,7 +13300,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.27',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.28',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
