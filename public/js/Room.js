@@ -3671,8 +3671,7 @@ async function updateMyPeerAvatarByUrl() {
             localLabel.style.cssText = 'color:#aaa;font-size:12px;margin:10px 0 6px;text-align:center;';
 
             const localGrid = document.createElement('div');
-            localGrid.style.cssText =
-                'display:flex;flex-wrap:wrap;justify-content:center;gap:8px;max-height:120px;overflow-y:scroll;-webkit-overflow-scrolling:touch;touch-action:pan-y;padding:4px 2px;margin-bottom:4px;';
+            localGrid.className = 'avatar-picker-grid';
             localGrid.addEventListener('touchmove', (e) => e.stopPropagation(), { passive: true });
 
             for (let i = 1; i <= 25; i++) {

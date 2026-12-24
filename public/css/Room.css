@@ -7490,6 +7490,31 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     box-shadow: var(--box-shadow) !important;
 }
 
+/* Heights end half way through a row (48px avatar + 8px gap), so the cut avatars hint at more below:
+   mobile browsers hide idle scrollbars */
+.avatar-picker-grid {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: center;
+    gap: 8px;
+    box-sizing: border-box;
+    max-height: 196px;
+    margin: 0 12px 4px;
+    padding: 4px 2px;
+    overflow-y: scroll;
+    overscroll-behavior: contain;
+    touch-action: pan-y;
+    -webkit-overflow-scrolling: touch;
+    scrollbar-width: thin;
+    scrollbar-color: #4678f9 transparent;
+}
+
+@media (max-height: 640px) {
+    .avatar-picker-grid {
+        max-height: 140px;
+    }
+}
+
 .swal2-validation-message,
 .swal2-title,
 .swal2-content,
