@@ -1,6 +1,6 @@
 {
     "name": "mirotalksfu",
-    "version": "3.1.30",
+    "version": "3.1.31",
     "description": "WebRTC SFU browser-based video calls",
     "main": "Server.js",
     "scripts": {

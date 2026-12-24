@@ -32,7 +32,7 @@ function fireSwalToast(options) {
         ...swalOptions,
         toast: true,
         position: options.position || 'top-end',
-        showConfirmButton: false,
+        showConfirmButton: options.showConfirmButton ?? false,
         showCloseButton: true,
         timer: options.timer ?? 5000,
         timerProgressBar: options.timerProgressBar ?? true,

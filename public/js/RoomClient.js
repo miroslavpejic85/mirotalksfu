@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.30
+ * @version 3.1.31
  *
  */
 
@@ -395,6 +395,8 @@ class RoomClient {
         this.chatDrafts = new Map(); // unsent text of the other conversations
         this.chatDraftPeerId = 'all'; // conversation the text in the message box belongs to
         this.unreadMessageCounts = {};
+        this.privateNoticeShown = null; // senders in the notice on screen
+        this.privateNoticeWaiting = new Map(); // senders for the next one
         this.chatMessageRaw = new Map(); // msg_id -> original text of my own messages (for editing)
         this.chatRecipientsCount = 0; // other participants able to read the chat (no lobby, no virtual peers)
         this.waitingMessages = new WaitingMessages(this.room_id, filterXSS(this.peer_name));
@@ -9967,6 +9969,86 @@ class RoomClient {
         !this.isChatOpen ? this.toggleChat() : this.showPeerAboutAndMessages(to_peer_id, to_peer_name);
     }
 
+    /**
+     * Broadcast guest reading the public chat: a host writing privately can be shown right away.
+     * Not while writing, or with the participants list over the chat.
+     */
+    canSwitchToHostChat() {
+        const isListOverChat = this.isPlistOpen() && (this.isMobileDevice || this.isChatPinned);
+        return (
+            this.isBroadcastGuest() &&
+            this.isChatOpen &&
+            this.showChatOnMessage &&
+            BUTTONS.main.chatButton &&
+            this.chatPeerId === 'all' &&
+            !chatMessage.value.trim() &&
+            !isListOverChat
+        );
+    }
+
+    /**
+     * Broadcast with the chat open elsewhere: tell who wrote privately.
+     * One notice at a time, who writes meanwhile is grouped in the next one.
+     */
+    notifyPrivateMessage({ peer_id, peer_name, peer_avatar }) {
+        if (!isBroadcastingEnabled || !this.isChatOpen || !this.showChatOnMessage || !BUTTONS.main.chatButton) return;
+        if (this.privateNoticeShown?.has(peer_id)) return;
+        this.privateNoticeWaiting.set(peer_id, { peer_id, peer_name, peer_avatar });
+        this.showPrivateMessageNotice();
+    }
+
+    showPrivateMessageNotice() {
+        if (this.privateNoticeShown) return;
+        const isUnread = ({ peer_id }) => this.unreadMessageCounts[peer_id] > 0;
+        const senders = [...this.privateNoticeWaiting.values()].filter(isUnread);
+        this.privateNoticeWaiting.clear();
+        if (!senders.length) return;
+        this.privateNoticeShown = new Set(senders.map(({ peer_id }) => peer_id));
+
+        const [{ peer_id, peer_name, peer_avatar }] = senders;
+        const isGroup = senders.length > 1;
+        const count = senders.reduce((sum, sender) => sum + this.unreadMessageCounts[sender.peer_id], 0);
+        const t = (text, ns) => window.i18n?.t(text, ns) || text;
+
+        showSwalToast({
+            background: swalBackground,
+            titleText: senders.map((sender) => sender.peer_name).join(', '),
+            text: `💬 ${isGroup ? t('New private messages: {count}', 'toasts').replace('{count}', count) : t('New private message', 'toasts')}`,
+            showConfirmButton: true,
+            confirmButtonText: isGroup ? t('Participants', 'labels') : t('Open chat', 'labels'),
+            timer: 8000,
+            customClass: { container: 'toast-corner', popup: 'private-message-notice' },
+            showClass: { popup: 'animate__animated animate__fadeInDown' },
+            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+            didOpen: (popup) => {
+                // Shown late, after other notices: the messages may have been read by now
+                if (!senders.some(isUnread)) return Swal.close();
+                popup.parentElement.style.setProperty('--toast-panel-width', `${this.getPinnedSidePanelWidth()}%`);
+            },
+        })
+            .then(({ isConfirmed }) => {
+                if (!isConfirmed) return;
+                isGroup ? this.openParticipantsList() : this.openPrivateChat(peer_id, peer_name, peer_avatar);
+            })
+            .finally(() => {
+                this.privateNoticeShown = null;
+                this.showPrivateMessageNotice();
+            });
+    }
+
+    openParticipantsList() {
+        if (!this.isChatOpen) return this.toggleParticipants();
+        if (!this.isPlistOpen()) this.toggleShowParticipants();
+    }
+
+    openPrivateChat(peer_id, peer_name, peer_avatar) {
+        if (this.isChatOpen) return this.showPeerAboutAndMessages(peer_id, peer_name, peer_avatar);
+        this.chatPeerId = peer_id;
+        this.chatPeerName = peer_name;
+        this.chatPeerAvatar = peer_avatar || '';
+        this.toggleChat();
+    }
+
     async showMessage(data, toggleChat = true) {
         const isPublicMessage = data.to_peer_id === 'all';
         const messagePeerId = isPublicMessage ? 'all' : data.peer_id;
@@ -9987,6 +10069,8 @@ class RoomClient {
                 this.chatPeerAvatar = data.peer_avatar || '';
             }
             await this.toggleChat();
+        } else if (toggleChat && !isPublicMessage && this.canSwitchToHostChat()) {
+            this.showPeerAboutAndMessages(data.peer_id, data.peer_name, data.peer_avatar);
         }
 
         this.setMsgAvatar('right', data.peer_name, data.peer_avatar);
@@ -10025,6 +10109,7 @@ class RoomClient {
         if (!isMessageVisible) {
             this.unreadMessageCounts[messagePeerId] = (this.unreadMessageCounts[messagePeerId] || 0) + 1;
             this.updateUnreadCountBadge(messagePeerId);
+            if (toggleChat && !isPublicMessage) this.notifyPrivateMessage(data);
         }
 
         const participantsList = this.getId('participantsList');
@@ -10042,6 +10127,16 @@ class RoomClient {
                     // unread-count badge handled by updateUnreadCountBadge
                 }
             }
+        }
+    }
+
+    // The participants list was rebuilt: mark again who has unread messages
+    refreshUnreadParticipants() {
+        for (const [peerId, count] of Object.entries(this.unreadMessageCounts)) {
+            const participant = count > 0 && this.getId(peerId);
+            if (!participant) continue;
+            participant.classList.add('pulsate');
+            this.updateUnreadCountBadge(peerId);
         }
     }
 
@@ -10232,6 +10327,7 @@ class RoomClient {
                 break;
             default:
                 chatPrivateMessages.insertAdjacentHTML('beforeend', newMessageHTML);
+                this.filterPrivateMessage(chatPrivateMessages.lastElementChild, this.chatPeerId);
                 break;
         }
 
@@ -17541,12 +17637,7 @@ class RoomClient {
                 this.setChatAbout({ label: 'Private chat', name: peer_name, avatar: avatarImg, isPeer: true });
                 chatPrivateMessages.style.display = 'block';
                 for (let i = 0; i < messagePrivateListItems.length; i++) {
-                    const li = messagePrivateListItems[i];
-                    const itemFromId = li.getAttribute('data-from-id');
-                    const itemToId = li.getAttribute('data-to-id');
-                    const shouldDisplay =
-                        (itemFromId && itemFromId.includes(peer_id)) || (itemToId && itemToId.includes(peer_id));
-                    li.style.display = shouldDisplay ? '' : 'none';
+                    this.filterPrivateMessage(messagePrivateListItems[i], peer_id);
                 }
                 break;
         }
@@ -17602,6 +17693,12 @@ class RoomClient {
         this.getId('chatAboutLock').classList.toggle('hidden', !isPeer);
         this.getId('chatBackBtn').classList.toggle('hidden', isPublic);
         this.getId('chatHeader').classList.toggle('is-private', !isPublic);
+    }
+
+    // All the private chats share one list: show only the messages of the open one
+    filterPrivateMessage(li, peer_id) {
+        const isInChat = [li.getAttribute('data-from-id'), li.getAttribute('data-to-id')].includes(peer_id);
+        li.style.display = isInChat ? '' : 'none';
     }
 
     hidePeerMessages() {

@@ -28,6 +28,7 @@ const METHODS = [
     'async sendMessage()',
     "appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '', createdAt = 0)",
     'updateChatRecipientsCount(chatPeersCount)',
+    'filterPrivateMessage(li, peer_id)',
     'getChatMessageElement(msgId)',
     'getWaitingMessageId(message)',
     'showWaitingMessage(message)',
@@ -324,6 +325,20 @@ describe('chat after a page reload', () => {
         assert.equal(message.dataset.msgId, 'Bob-1_1');
         assert.equal(message.dataset.fromId, 'Bob-1');
         assert.deepEqual(reload(back, 'alice-3').texts(), ['New link']);
+    });
+
+    it('shows a private message only in the chat of who wrote it, not in the one that is open', () => {
+        alice.rc.chatPeerId = 'Bob-1';
+        receive(alice, 'Bob', 'from Bob', 'Bob-1_1', 'alice-1');
+        receive(alice, 'Carl', 'from Carl', 'Carl-1_1', 'alice-1');
+        const items = [...alice.window.document.querySelectorAll('#chatPrivateMessages > li')];
+        assert.deepEqual(
+            items.map((li) => [li.dataset.fromName, li.style.display]),
+            [
+                ['Bob', ''],
+                ['Carl', 'none'],
+            ]
+        );
     });
 
     it('is not shown in another call of the same room, nor to someone else using the tab', () => {

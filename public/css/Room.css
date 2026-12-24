@@ -8031,6 +8031,67 @@ html body.swal2-toast-shown .swal2-container.swal2-top-end > .swal2-popup {
     justify-self: center;
 }
 
+/* Private message notice: in the corner, out of the presenter's way, but never over the pinned panel */
+@media (min-width: 768px) {
+    html body.swal2-toast-shown .swal2-container.swal2-top-end.toast-corner {
+        right: var(--toast-panel-width, 0);
+        width: 440px;
+        left: auto;
+        transform: none;
+    }
+
+    html body.swal2-toast-shown .swal2-container.swal2-top-end.toast-corner > .swal2-popup {
+        justify-self: end;
+    }
+}
+
+/* Name on one line, what it is below, button and close beside them */
+.swal2-popup.swal2-toast.private-message-notice {
+    grid-template-columns: minmax(0, 1fr) auto auto;
+    align-items: center;
+    padding: 12px 8px 14px 16px;
+}
+
+.swal2-popup.swal2-toast.private-message-notice .swal2-title,
+.swal2-popup.swal2-toast.private-message-notice .swal2-html-container {
+    grid-column: 1;
+    max-width: 100%;
+    margin: 0;
+    padding: 0 !important;
+}
+
+.swal2-popup.swal2-toast.private-message-notice .swal2-title {
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.swal2-popup.swal2-toast.private-message-notice .swal2-html-container {
+    margin-top: 2px;
+    font-size: 0.85em;
+    opacity: 0.8;
+}
+
+.swal2-popup.swal2-toast.private-message-notice .swal2-actions {
+    grid-column: 2;
+    grid-row: 1 / span 2;
+    margin: 0;
+    padding: 0 0 0 12px;
+}
+
+.swal2-popup.swal2-toast.private-message-notice .swal2-confirm {
+    margin: 0;
+    padding: 8px 12px;
+    font-size: 0.85em;
+    white-space: nowrap;
+}
+
+.swal2-popup.swal2-toast.private-message-notice .swal2-close {
+    position: static;
+    grid-row: 1 / span 2;
+    font-size: 1.6em;
+}
+
 .img-about {
     margin: 0 !important;
 }
