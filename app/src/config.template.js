@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.1.41 - Configuration File
+ * MiroTalk SFU v3.1.42 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -559,6 +559,17 @@ module.exports = {
          * - maxWidth / maxHeight : Output resolution limit, aspect ratio kept (default: 1280x720)
          * - fps                  : Output frame rate (default: 15)
          * - videoBitrate         : Output bitrate in kbps (default: 1500)
+         * - keyframeInterval     : Seconds between key frames, 1-10 (default: 2). It is the longest wait for the
+         *                          first picture when joining: 1 is faster, with slightly lower quality
+         *
+         * Passthrough
+         * -----------
+         * - passthrough          : Forward H.264 cameras without transcoding, to save CPU (default: false)
+         * - Used only while the camera stream suits browsers: H.264 Baseline/Main/High, no B-frames, progressive,
+         *   within maxWidth/maxHeight, at least one key frame every 5 seconds. Otherwise the camera is transcoded
+         *   automatically, to H264 whatever videoCodec is (needs libx264).
+         * - fps, videoBitrate and keyframeInterval don't apply to forwarded streams: set them on the camera
+         *   (suggested: H.264, B-frames off, one key frame every 1-2 seconds).
          *
          * Reconnection
          * ------------
@@ -597,6 +608,8 @@ module.exports = {
             maxHeight: parseInt(process.env.IP_CAMERA_MAX_HEIGHT) || 720,
             fps: parseInt(process.env.IP_CAMERA_FPS) || 15,
             videoBitrate: parseInt(process.env.IP_CAMERA_VIDEO_BITRATE) || 1500,
+            keyframeInterval: parseInt(process.env.IP_CAMERA_KEYFRAME_INTERVAL) || 2,
+            passthrough: process.env.IP_CAMERA_PASSTHROUGH === 'true',
             reconnect: process.env.IP_CAMERA_RECONNECT !== 'false',
             reconnectMaxDelay: parseInt(process.env.IP_CAMERA_RECONNECT_MAX_DELAY) || 30,
             maxReconnectAttempts: parseInt(process.env.IP_CAMERA_MAX_RECONNECT_ATTEMPTS) || 0,

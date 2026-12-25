@@ -9,6 +9,8 @@
  *   RTSP camera -> FFmpeg (transcode to VP8/H264) -> RTP on loopback -> RtpRelay -> PlainTransport -> Producer
  *
  * - FFmpeg is spawned without a shell, with an argument array and a protocol whitelist.
+ * - Optional passthrough: H.264 cameras are forwarded without transcoding while their stream suits
+ *   WebRTC (see H264PassthroughGuard.js), otherwise FFmpeg restarts and transcodes to H264.
  * - The relay keeps a single, stable source port for the mediasoup PlainTransport (comedia mode
  *   locks onto the first sender), so FFmpeg can be restarted on reconnect without recreating the
  *   producer, and it rewrites sequence numbers/timestamps so the consumers see one seamless stream.
@@ -28,6 +30,7 @@ const { spawn } = require('node:child_process');
 const { EventEmitter } = require('node:events');
 const { v4: uuidv4 } = require('uuid');
 const config = require('./config');
+const H264PassthroughGuard = require('./H264PassthroughGuard');
 const Peer = require('./Peer');
 const RtspRelay = require('./RtspRelay');
 const Validator = require('./Validator');
@@ -54,6 +57,9 @@ const STDERR_TAIL_LENGTH = 4096;
 const KILL_TIMEOUT_MS = 3000;
 const WATCHDOG_INTERVAL_MS = 1000;
 const RECONNECT_MIN_DELAY_MS = 2000;
+const PASSTHROUGH_MAX_KEYFRAME_INTERVAL = 5; // seconds
+const PASSTHROUGH_ERROR =
+    /bitstream filter|\bmux(er|ing)\b|could not write header|timestamps are unset|non[- ]monoton/i;
 const INPUT_PROTOCOLS = 'rtsp,tcp,udp,rtp'; // TLS (rtsps) is handled by RtspRelay
 const SENSITIVE_QUERY_KEY = /pass|pwd|token|key|secret|auth|user|login|sig/i;
 
@@ -121,6 +127,7 @@ function parseAllowedHosts(value) {
 }
 
 function normalizeConfig(cfg = {}) {
+    const passthrough = cfg.passthrough === true;
     return {
         enabled: cfg.enabled === true,
         ffmpegPath: cfg.ffmpegPath || 'ffmpeg',
@@ -130,11 +137,14 @@ function normalizeConfig(cfg = {}) {
         allowedHosts: parseAllowedHosts(cfg.allowedHosts),
         allowedHostsOnly: cfg.allowedHostsOnly === true,
         rtspTransport: String(cfg.rtspTransport || '').toLowerCase() === 'udp' ? 'udp' : 'tcp',
-        videoCodec: String(cfg.videoCodec || '').toLowerCase() === 'h264' ? 'h264' : 'vp8',
+        passthrough,
+        // The producer codec can't change: the passthrough fallback must be H264 too
+        videoCodec: passthrough || String(cfg.videoCodec || '').toLowerCase() === 'h264' ? 'h264' : 'vp8',
         maxWidth: toInt(cfg.maxWidth, 1280, 160, 3840),
         maxHeight: toInt(cfg.maxHeight, 720, 120, 2160),
         fps: toInt(cfg.fps, 15, 1, 60),
         videoBitrate: toInt(cfg.videoBitrate, 1500, 100, 20000),
+        keyframeInterval: toInt(cfg.keyframeInterval, 2, 1, 10),
         connectTimeoutMs: toInt(cfg.connectTimeout, 20, 3, 300) * 1000,
         stallTimeoutMs: toInt(cfg.stallTimeout, 10, 3, 300) * 1000,
         reconnect: cfg.reconnect !== false,
@@ -300,8 +310,12 @@ async function resolveCameraHost(parsed, policy, lookup = dns.lookup) {
 // FFMPEG
 // ####################################################
 
-function buildFfmpegArgs({ inputUrl, rtpPort, payloadType, ssrc, cfg }) {
-    const gop = String(Math.max(cfg.fps * 2, 2));
+// Forwards the camera H.264 as is. SPS/PPS are repeated before each key frame: many cameras only send
+// them in the SDP, but participants need them to start decoding. Fails for other codecs (HEVC, MJPEG...).
+const PASSTHROUGH_ARGS = ['-c:v', 'copy', '-copyinkf', '-bsf:v', 'h264_mp4toannexb,dump_extra=freq=keyframe'];
+
+function buildTranscodeArgs(cfg) {
+    const gop = String(cfg.fps * cfg.keyframeInterval);
     const bitrate = `${cfg.videoBitrate}k`;
     const bufsize = `${cfg.videoBitrate * 2}k`;
     const codecArgs =
@@ -338,6 +352,23 @@ function buildFfmpegArgs({ inputUrl, rtpPort, payloadType, ssrc, cfg }) {
               ];
 
     return [
+        '-vf',
+        `scale=w='min(iw,${cfg.maxWidth})':h='min(ih,${cfg.maxHeight})':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=${cfg.fps},format=yuv420p`,
+        ...codecArgs,
+        '-b:v',
+        bitrate,
+        '-maxrate',
+        bitrate,
+        '-bufsize',
+        bufsize,
+        // Frequent key frames: the producer can't forward keyframe requests to FFmpeg
+        '-g',
+        gop,
+    ];
+}
+
+function buildFfmpegArgs({ inputUrl, rtpPort, payloadType, ssrc, cfg, passthrough = false }) {
+    return [
         '-hide_banner',
         '-nostdin',
         '-nostats',
@@ -358,18 +389,7 @@ function buildFfmpegArgs({ inputUrl, rtpPort, payloadType, ssrc, cfg }) {
         '-an',
         '-sn',
         '-dn',
-        '-vf',
-        `scale=w='min(iw,${cfg.maxWidth})':h='min(ih,${cfg.maxHeight})':force_original_aspect_ratio=decrease:force_divisible_by=2,fps=${cfg.fps},format=yuv420p`,
-        ...codecArgs,
-        '-b:v',
-        bitrate,
-        '-maxrate',
-        bitrate,
-        '-bufsize',
-        bufsize,
-        // Frequent key frames: the producer can't forward keyframe requests to FFmpeg
-        '-g',
-        gop,
+        ...(passthrough ? PASSTHROUGH_ARGS : buildTranscodeArgs(cfg)),
         '-f',
         'rtp',
         '-payload_type',
@@ -460,15 +480,17 @@ function isLoopback(address) {
  * sends it to mediasoup, so mediasoup always sees the same source address across FFmpeg restarts.
  * Each FFmpeg run starts its own sequence/timestamp space: they are rewritten to continue the
  * previous run, and the SSRC is forced to the producer's one. RTCP is dropped.
+ * With a guard (passthrough runs), packets stop being forwarded as soon as it rejects the stream.
  */
 class RtpRelay {
-    constructor({ payloadType, ssrc, targetIp = '127.0.0.1', targetPort, bindIp = '127.0.0.1', onPacket }) {
+    constructor({ payloadType, ssrc, targetIp = '127.0.0.1', targetPort, bindIp = '127.0.0.1', onPacket, onReject }) {
         this.payloadType = payloadType;
         this.ssrc = ssrc >>> 0;
         this.targetIp = targetIp;
         this.targetPort = targetPort;
         this.bindIp = bindIp;
         this.onPacket = onPacket || (() => {});
+        this.onReject = onReject || (() => {});
         this.socket = null;
         this.port = null;
         this.closed = false;
@@ -495,7 +517,8 @@ class RtpRelay {
     }
 
     // Called before each FFmpeg (re)start
-    newRun() {
+    newRun(guard = null) {
+        this.guard = guard;
         this.runSourcePort = null;
         this.runStarted = false;
         this.seqOffset = 0;
@@ -508,7 +531,10 @@ class RtpRelay {
         if (rinfo.port === this.targetPort) return;
         if (!isLoopback(rinfo.address)) return;
         const packet = this.rewrite(msg, rinfo.port);
-        if (!packet) return;
+        if (!packet) {
+            if (this.guard?.rejected) this.onReject(this.guard.rejected);
+            return;
+        }
         this.socket.send(packet, this.targetPort, this.targetIp);
         this.onPacket(packet);
     }
@@ -526,6 +552,8 @@ class RtpRelay {
         // Only one sender per run: the FFmpeg process that sent the first packet
         if (this.runSourcePort === null) this.runSourcePort = sourcePort;
         else if (sourcePort !== this.runSourcePort) return null;
+
+        if (this.guard && !this.guard.check(msg)) return null;
 
         const seqIn = msg.readUInt16BE(2);
         const tsIn = msg.readUInt32BE(4);
@@ -684,6 +712,7 @@ class IpCameraManager {
             addedBy: typeof addedBy === 'string' ? addedBy : null,
             createdAt: Date.now(),
             attempts: 0,
+            passthrough: false,
             nextRetryAt: null,
             active: false,
             session: null,
@@ -737,6 +766,7 @@ class IpCameraManager {
         camera.active = true;
         camera.session = session;
         camera.attempts = 0;
+        camera.passthrough = this.cfg.passthrough;
         runningCameras.add(camera);
         this.setStatus(camera, STATUS.CONNECTING, null);
 
@@ -849,6 +879,7 @@ class IpCameraManager {
             targetPort: transport.tuple.localPort,
             bindIp: cfg.listenIp,
             onPacket: () => this.onPacket(camera),
+            onReject: (reason) => this.rejectPassthrough(camera, camera.run, reason),
         });
         camera.relay = relay;
         await relay.open();
@@ -916,6 +947,13 @@ class IpCameraManager {
         const run = {
             session,
             rtspRelay,
+            guard: camera.passthrough
+                ? new H264PassthroughGuard({
+                      maxWidth: this.cfg.maxWidth,
+                      maxHeight: this.cfg.maxHeight,
+                      maxKeyframeInterval: PASSTHROUGH_MAX_KEYFRAME_INTERVAL,
+                  })
+                : null,
             child: null,
             stderr: '',
             killedReason: null,
@@ -936,13 +974,14 @@ class IpCameraManager {
             return;
         }
 
-        camera.relay.newRun();
+        camera.relay.newRun(run.guard);
         const args = buildFfmpegArgs({
             inputUrl: buildRtspUrl({ ...camera.parsed, scheme: 'rtsp', port: rtspRelay.port }, rtspRelay.bindIp),
             rtpPort: camera.relay.port,
             payloadType: camera.payloadType,
             ssrc: camera.ssrc,
             cfg: { ...this.cfg, rtspTransport },
+            passthrough: camera.passthrough,
         });
         camera.run = run;
 
@@ -976,6 +1015,7 @@ class IpCameraManager {
             url: camera.displayUrl,
             attempt: camera.attempts,
             codec: this.cfg.videoCodec,
+            passthrough: camera.passthrough,
             pid: child.pid,
         });
     }
@@ -983,10 +1023,24 @@ class IpCameraManager {
     onPacket(camera) {
         camera.lastPacketAt = Date.now();
         const run = camera.run;
-        if (run && !run.live) {
+        // Passthrough: shown to the participants only once the stream is known to be playable
+        if (run && !run.live && (!run.guard || run.guard.approved)) {
             run.live = true;
             this.onRunLive(camera, run);
         }
+    }
+
+    // The camera stream can't be sent as is: restart FFmpeg in transcode mode, until the camera is started again
+    rejectPassthrough(camera, run, reason) {
+        if (!camera.active || !camera.passthrough || !run) return;
+        camera.passthrough = false;
+        log.info('IP camera passthrough not possible, transcoding', {
+            room_id: this.room.id,
+            camera_id: camera.id,
+            name: camera.name,
+            reason,
+        });
+        this.killRun(run, 'passthrough');
     }
 
     onRunLive(camera, run) {
@@ -1038,7 +1092,8 @@ class IpCameraManager {
         if (!camera.active || !run || run.exited || run.killedReason) return;
         const now = Date.now();
         if (!run.live && now - run.startedAt > this.cfg.connectTimeoutMs) {
-            this.killRun(run, 'connect timeout');
+            if (run.guard?.started) this.rejectPassthrough(camera, run, 'stream not verified in time');
+            else this.killRun(run, 'connect timeout');
         } else if (run.live && now - camera.lastPacketAt > this.cfg.stallTimeoutMs) {
             this.killRun(run, 'stalled');
         }
@@ -1070,6 +1125,15 @@ class IpCameraManager {
         run.rtspRelay.close();
         if (camera.run === run) camera.run = null;
         if (!camera.active || camera.session !== run.session || run.killedReason === 'stop') return;
+
+        if (run.guard && !run.killedReason && !run.spawnError && PASSTHROUGH_ERROR.test(run.stderr)) {
+            this.rejectPassthrough(camera, run, 'not supported by FFmpeg stream copy');
+        }
+        // One connection at a time: the camera is contacted again only after the passthrough FFmpeg is gone
+        if (run.guard && !camera.passthrough) {
+            this.spawnRun(camera, run.session);
+            return;
+        }
 
         const { message, fatal } =
             code === 0 && !run.killedReason && !run.spawnError

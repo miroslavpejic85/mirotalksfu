@@ -13,6 +13,7 @@ const mediasoup = require('mediasoup');
 const Room = require('../app/src/Room');
 const Peer = require('../app/src/Peer');
 const IpCamera = require('../app/src/IpCamera');
+const H264PassthroughGuard = require('../app/src/H264PassthroughGuard');
 const { assignFallbackPresenter } = require('../app/src/PresenterManager');
 
 const {
@@ -52,6 +53,27 @@ function rtpPacket({ pt = 101, seq = 1, ts = 1000, ssrc = 1234, marker = false, 
     buf.writeUInt32BE(ts >>> 0, 4);
     buf.writeUInt32BE(ssrc, 8);
     return buf;
+}
+
+// H.264 RTP payloads. SPS from real x264 streams
+const hex = (value) => Buffer.from(value, 'hex');
+const SPS_MAIN_720P = hex('674d401fd9005005bb011000000300100000030320f1832480');
+const SPS_HIGH_1080P = hex('67640028acb200f0044fcb80880000030008000003019078c19240');
+const SPS_HIGH10 = hex('676e001ea6cb201405ff2e0220000003002000000641e2c5c9');
+const SPS_INTERLACED = hex('67640028ace401e0113f78088000000300800000190f8b1724');
+const IDR = hex('65888400');
+const P_SLICE = hex('419a0000');
+const B_SLICE = hex('019e0000');
+
+function stapA(...nals) {
+    return Buffer.concat([Buffer.from([0x78]), ...nals.flatMap((nal) => [Buffer.from([0, nal.length]), nal])]);
+}
+
+const fuA = (nal, start = true) =>
+    Buffer.concat([Buffer.from([(nal[0] & 0xe0) | 28, (start ? 0x80 : 0) | (nal[0] & 0x1f)]), nal.subarray(1)]);
+
+function h264Packet(payload, options) {
+    return Buffer.concat([rtpPacket({ pt: 102, payload: 0, ...options }), payload]);
 }
 
 const lookupReturning =
@@ -231,6 +253,88 @@ describe('test-IpCamera', function () {
             assert.equal(h264[h264.indexOf('-profile:v') + 1], 'baseline');
             assert.equal(h264[h264.indexOf('-rtsp_transport') + 1], 'udp');
         });
+
+        it('uses the configured seconds between key frames, whatever the frame rate', () => {
+            const gop = (extra) => {
+                const args = buildFfmpegArgs({
+                    inputUrl,
+                    rtpPort: 1,
+                    payloadType: 101,
+                    ssrc: 1,
+                    cfg: normalizeConfig({ enabled: true, ...extra }),
+                });
+                return args[args.indexOf('-g') + 1];
+            };
+            assert.equal(gop({}), '30');
+            assert.equal(gop({ keyframeInterval: 1, fps: 25 }), '25');
+            assert.equal(gop({ keyframeInterval: 0 }), '15');
+        });
+
+        it('passthrough copies the video without encoder options, and falls back to H264', () => {
+            const passthroughCfg = normalizeConfig({ enabled: true, passthrough: true, videoCodec: 'vp8' });
+            const options = { inputUrl, rtpPort: 1, payloadType: 102, ssrc: 1, cfg: passthroughCfg };
+            const copy = buildFfmpegArgs({ ...options, passthrough: true });
+            assert.equal(copy[copy.indexOf('-c:v') + 1], 'copy');
+            assert.ok(!copy.includes('-vf') && !copy.includes('-b:v') && !copy.includes('-g'));
+            const fallback = buildFfmpegArgs(options);
+            assert.equal(fallback[fallback.indexOf('-c:v') + 1], 'libx264');
+        });
+    });
+
+    describe('H264PassthroughGuard', () => {
+        const FRAME = 3600; // 25 fps
+
+        function run(payloads, { step = FRAME, ...options } = {}) {
+            const guard = new H264PassthroughGuard({
+                maxWidth: 1280,
+                maxHeight: 720,
+                maxKeyframeInterval: 5,
+                ...options,
+            });
+            payloads.forEach((payload, i) => guard.check(h264Packet(payload, { ts: i * step })));
+            return guard;
+        }
+
+        it('approves a clean stream, also when it starts in the middle of a GOP', () => {
+            const clean = [stapA(SPS_MAIN_720P, IDR), ...Array(4).fill(fuA(P_SLICE))];
+            assert.equal(run(clean).approved, true);
+            assert.equal(run(clean.slice(0, 4)).approved, false);
+            const midGop = run([...Array(20).fill(P_SLICE), ...clean]);
+            assert.equal(midGop.approved, true);
+            assert.equal(midGop.rejected, null);
+            assert.equal(run(Array(20).fill(P_SLICE)).approved, false);
+        });
+
+        it('rejects B-frames in every packetization, even after the stream was approved', () => {
+            const clean = [SPS_MAIN_720P, IDR, ...Array(10).fill(P_SLICE)];
+            for (const slice of [B_SLICE, fuA(B_SLICE), stapA(B_SLICE)]) {
+                assert.equal(run([...clean, slice]).rejected, 'B-frames');
+            }
+            // Only the first fragment holds the slice header
+            assert.equal(run([...clean, fuA(B_SLICE, false)]).rejected, null);
+        });
+
+        it('rejects streams that browsers or the configured resolution do not support', () => {
+            assert.match(run([SPS_HIGH_1080P]).rejected, /1920x1080 is over the 1280x720 limit/);
+            assert.equal(run([SPS_HIGH_1080P], { maxWidth: 1920, maxHeight: 1080 }).rejected, null);
+            assert.match(run([SPS_HIGH10]).rejected, /profile \(110\)/);
+            assert.match(run([SPS_INTERLACED], { maxWidth: 1920, maxHeight: 1080 }).rejected, /interlaced/);
+            assert.match(run([IDR]).rejected, /without stream parameters/);
+            assert.match(run([SPS_MAIN_720P.subarray(0, 6)]).rejected, /unreadable/);
+        });
+
+        it('rejects rare key frames, but not a gap in the video', () => {
+            const gop = (frames) => [stapA(SPS_MAIN_720P, IDR), ...Array(frames).fill(P_SLICE)];
+            assert.equal(run([...gop(120), ...gop(120)]).rejected, null);
+            assert.match(run(gop(130)).rejected, /key frames/);
+            assert.equal(
+                run(
+                    [IDR, P_SLICE].map((nal) => stapA(SPS_MAIN_720P, nal)),
+                    { step: 900000 }
+                ).rejected,
+                null
+            );
+        });
     });
 
     describe('classifyFfmpegError', () => {
@@ -325,7 +429,8 @@ describe('test-IpCamera', function () {
         let rtpTimers;
 
         // Behaves like FFmpeg: sends VP8-tagged RTP to the relay until killed
-        function fakeSpawn({ sendRtp = true, stderr = '' } = {}) {
+        // payloads: H.264 sent by passthrough runs, copyError: they fail with this output instead
+        function fakeSpawn({ sendRtp = true, stderr = '', payloads = null, copyError = '' } = {}) {
             return (command, args) => {
                 const child = new EventEmitter();
                 child.pid = 10000 + spawned.length;
@@ -338,17 +443,17 @@ describe('test-IpCamera', function () {
                 const payloadType = Number(args[args.indexOf('-payload_type') + 1]);
                 const socket = dgram.createSocket('udp4');
                 let seq = 1;
-                const timer = sendRtp
-                    ? setInterval(
-                          () =>
-                              socket.send(
-                                  rtpPacket({ pt: payloadType, seq: seq++, ts: seq * 3000 }),
-                                  port,
-                                  '127.0.0.1'
-                              ),
-                          20
-                      )
-                    : null;
+                const copy = args.includes('copy');
+                const nextPacket = () => {
+                    const header = { pt: payloadType, seq: seq++, ts: seq * 3000 };
+                    return copy && payloads
+                        ? h264Packet(payloads[(seq - 2) % payloads.length], header)
+                        : rtpPacket(header);
+                };
+                const timer =
+                    sendRtp && !(copy && copyError)
+                        ? setInterval(() => socket.send(nextPacket(), port, '127.0.0.1'), 20)
+                        : null;
                 rtpTimers.push(timer);
                 child.exit = (code, signal = null) => {
                     if (child.exited) return;
@@ -364,6 +469,10 @@ describe('test-IpCamera', function () {
                     return true;
                 };
                 spawned.push(child);
+                if (copy && copyError) {
+                    child.stderr.write(copyError);
+                    setTimeout(() => child.exit(1), 30);
+                }
                 if (!sendRtp && stderr) setTimeout(() => child.exit(1), 30);
                 return child;
             };
@@ -491,6 +600,71 @@ describe('test-IpCamera', function () {
             assert.equal(spawned.length, 2);
             assert.equal(room.ipCameras.list()[0].peer_id, peerId);
             assert.ok(!producer.closed);
+        });
+
+        const isCopy = (child) => child.args.includes('copy');
+        const cleanGop = [stapA(SPS_MAIN_720P, IDR), ...Array(24).fill(P_SLICE)];
+
+        it('passthrough forwards a browser-ready H.264 camera without transcoding', async () => {
+            room = await createRoom({ passthrough: true }, { payloads: cleanGop });
+            await room.ipCameras.add({ name: 'Cam', url: 'rtsp://127.0.0.1/cam' });
+            await waitFor(() => room.ipCameras.list()[0].status === STATUS.LIVE);
+            await wait(200);
+            assert.equal(spawned.length, 1);
+            assert.ok(isCopy(spawned[0]));
+        });
+
+        it('passthrough switches to transcoding on B-frames before participants see the camera', async () => {
+            const payloads = [stapA(SPS_MAIN_720P, IDR), P_SLICE, B_SLICE];
+            room = await createRoom({ passthrough: true }, { payloads });
+            await room.ipCameras.add({ name: 'Cam', url: 'rtsp://127.0.0.1/cam' });
+            assert.ok(isCopy(spawned[0]));
+            await waitFor(() => spawned.length === 2);
+            assert.equal(spawned[0].killed, 'SIGTERM');
+            assert.ok(!isCopy(spawned[1]));
+            assert.equal(room.getPeersCount(), 1, 'not announced yet');
+            await waitFor(() => room.ipCameras.list()[0].status === STATUS.LIVE);
+            assert.ok(!emitted.some((e) => e.data?.status === STATUS.RECONNECTING));
+        });
+
+        it('passthrough keeps the tile and producer when a live camera starts sending B-frames', async () => {
+            const payloads = [...cleanGop, B_SLICE];
+            room = await createRoom({ passthrough: true }, { payloads });
+            await room.ipCameras.add({ name: 'Cam', url: 'rtsp://127.0.0.1/cam' });
+            await waitFor(() => room.ipCameras.list()[0].status === STATUS.LIVE);
+            const peerId = room.ipCameras.list()[0].peer_id;
+            const producer = [...room.getPeer(peerId).producers.values()][0];
+            await waitFor(() => spawned.length === 2);
+            assert.equal(room.ipCameras.list()[0].peer_id, peerId);
+            assert.equal(room.ipCameras.list()[0].status, STATUS.LIVE);
+            assert.ok(!producer.closed);
+
+            // Not tried again on reconnect, only when the presenter starts the camera again
+            spawned[1].exit(1);
+            await waitFor(() => spawned.length === 3, 6000);
+            assert.ok(!isCopy(spawned[2]));
+            const { id } = room.ipCameras.list()[0];
+            room.ipCameras.stop(id);
+            await room.ipCameras.start(id);
+            assert.ok(isCopy(spawned[3]));
+        });
+
+        it('passthrough transcodes other codecs right away, but not on connection errors', async () => {
+            const copyError =
+                "Codec 'hevc' (172) is not supported by the bitstream filter 'h264_mp4toannexb'. Supported codecs are: h264 (27)";
+            room = await createRoom({ passthrough: true }, { copyError });
+            await room.ipCameras.add({ name: 'Cam', url: 'rtsp://127.0.0.1/cam' });
+            await waitFor(() => room.ipCameras.list()[0].status === STATUS.LIVE, 1500);
+            assert.equal(spawned.length, 2);
+            assert.ok(!isCopy(spawned[1]));
+            room.close();
+
+            spawned = [];
+            room = await createRoom({ passthrough: true }, { copyError: 'Connection refused' }, 'ipcam-room-2');
+            await room.ipCameras.add({ name: 'Cam', url: 'rtsp://127.0.0.1/cam' });
+            await waitFor(() => room.ipCameras.list()[0].status === STATUS.RECONNECTING);
+            await waitFor(() => spawned.length === 2, 4000);
+            assert.ok(isCopy(spawned[1]));
         });
 
         it('stops retrying on fatal errors (bad credentials) and keeps the camera with its error', async () => {
