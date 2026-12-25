@@ -575,6 +575,7 @@
         "Zoom to fit content": "Tosheleza maudhui"
     },
     "labels": {
+        "(You)": "(Wewe)",
         "{count} answers": "{count} majibu",
         "{count} participants": "{count} washiriki",
         "{count} questions": "{count} maswali",

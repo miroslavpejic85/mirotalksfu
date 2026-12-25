@@ -575,6 +575,7 @@
         "Zoom to fit content": "Passend maken voor inhoud"
     },
     "labels": {
+        "(You)": "(Jij)",
         "{count} answers": "{count} antwoorden",
         "{count} participants": "{count} deelnemers",
         "{count} questions": "{count} vragen",

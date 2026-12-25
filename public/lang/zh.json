@@ -575,6 +575,7 @@
         "Zoom to fit content": "适应内容"
     },
     "labels": {
+        "(You)": "(您)",
         "{count} answers": "{count} 个回答",
         "{count} participants": "{count} 位参与者",
         "{count} questions": "{count} 个问题",

@@ -575,6 +575,7 @@
         "Zoom to fit content": "콘텐츠에 맞추기"
     },
     "labels": {
+        "(You)": "(나)",
         "{count} answers": "{count} 답변",
         "{count} participants": "{count} 참가자",
         "{count} questions": "{count} 질문",

@@ -575,6 +575,7 @@
         "Zoom to fit content": "ซูมให้พอดีกับเนื้อหา"
     },
     "labels": {
+        "(You)": "(คุณ)",
         "{count} answers": "{count} คำตอบ",
         "{count} participants": "ผู้เข้าร่วม {count} คน",
         "{count} questions": "{count} คำถาม",

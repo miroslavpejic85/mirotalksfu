@@ -575,6 +575,7 @@
         "Zoom to fit content": "İçeriğe sığdır"
     },
     "labels": {
+        "(You)": "(Siz)",
         "{count} answers": "{count} cevaplar",
         "{count} participants": "{count} katılımcı",
         "{count} questions": "{count} soru",

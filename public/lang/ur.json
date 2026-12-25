@@ -575,6 +575,7 @@
         "Zoom to fit content": "مواد کے مطابق فٹ کریں"
     },
     "labels": {
+        "(You)": "(آپ)",
         "{count} answers": "{count} جوابات",
         "{count} participants": "{count} شرکاء",
         "{count} questions": "{count} سوالات",

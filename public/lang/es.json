@@ -575,6 +575,7 @@
         "Zoom to fit content": "Ajustar al contenido"
     },
     "labels": {
+        "(You)": "(Tú)",
         "{count} answers": "{count} respuestas",
         "{count} participants": "{count} participantes",
         "{count} questions": "{count} preguntas",

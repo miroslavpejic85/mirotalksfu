@@ -575,6 +575,7 @@
         "Zoom to fit content": "تكبير لملاءمة المحتوى"
     },
     "labels": {
+        "(You)": "(أنت)",
         "{count} answers": "{count} الإجابات",
         "{count} participants": "{count} المشاركين",
         "{count} questions": "{count} أسئلة",

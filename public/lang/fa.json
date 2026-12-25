@@ -575,6 +575,7 @@
         "Zoom to fit content": "متناسب با محتوا"
     },
     "labels": {
+        "(You)": "(شما)",
         "{count} answers": "{count} پاسخ",
         "{count} participants": "{count} شرکت کننده",
         "{count} questions": "{count} سوال",

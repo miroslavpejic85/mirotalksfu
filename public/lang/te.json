@@ -575,6 +575,7 @@
         "Zoom to fit content": "కంటెంట్‌కు సరిపోయేలా చేయండి"
     },
     "labels": {
+        "(You)": "(మీరు)",
         "{count} answers": "{count} సమాధానాలు",
         "{count} participants": "{count} పాల్గొనేవారు",
         "{count} questions": "{count} ప్రశ్నలు",

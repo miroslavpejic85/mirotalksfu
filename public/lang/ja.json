@@ -575,6 +575,7 @@
         "Zoom to fit content": "コンテンツに合わせる"
     },
     "labels": {
+        "(You)": "(あなた)",
         "{count} answers": "{count} 件の回答",
         "{count} participants": "{count} 人の参加者",
         "{count} questions": "{count} 件の質問",

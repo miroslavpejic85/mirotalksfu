@@ -575,6 +575,7 @@
         "Zoom to fit content": "सामग्री के अनुसार ज़ूम करें"
     },
     "labels": {
+        "(You)": "(आप)",
         "{count} answers": "{count} उत्तर",
         "{count} participants": "{count} प्रतिभागी",
         "{count} questions": "{count} प्रश्न",

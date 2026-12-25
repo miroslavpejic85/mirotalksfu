@@ -575,6 +575,7 @@
         "Zoom to fit content": "По размеру содержимого"
     },
     "labels": {
+        "(You)": "(Вы)",
         "{count} answers": "{count} ответы",
         "{count} participants": "{count} участников",
         "{count} questions": "{count} вопросы",

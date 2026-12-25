@@ -4555,7 +4555,8 @@ class RoomClient {
                 p = document.createElement('p');
                 p.id = this.peer_id + '__name';
                 p.className = html.userName;
-                this.setPeerNameWithPresenter(p, isPresenter, this.peer_name + ' (me)');
+                this.setPeerNameWithPresenter(p, isPresenter, this.peer_name);
+                p.appendChild(this.createSelfNameLabel());
 
                 ri = this.createElement(this.peer_id + '__recIndicator', 'span', 'rec-indicator');
                 ri.innerHTML = '🔴 ';
@@ -5967,11 +5968,12 @@ class RoomClient {
         this.setPeerNameWithPresenter(
             p,
             peer_presenter,
-            peer_name + (remotePeer ? '' : ' (me) '),
+            peer_name,
             !canInteract && this.getMediaOnlyBadgeLabel(peer_info)
         );
 
         if (!remotePeer) {
+            p.appendChild(this.createSelfNameLabel());
             ri = this.createElement(peer_id + '__recIndicator', 'span', 'rec-indicator');
             ri.innerHTML = '🔴 ';
             p.appendChild(ri);
@@ -16195,6 +16197,14 @@ class RoomClient {
         badge.className = 'whip-name-badge';
         badge.textContent = label;
         return badge;
+    }
+
+    // Kept apart from the name, so a long name is truncated without hiding the label
+    createSelfNameLabel() {
+        const label = document.createElement('span');
+        label.className = 'username-self';
+        label.textContent = ` ${window.i18n?.t('(You)', 'labels') || '(You)'}`;
+        return label;
     }
 
     // is_whip: true (WHIP badge) or the badge label of a media-only peer ('WHIP', 'CAM')

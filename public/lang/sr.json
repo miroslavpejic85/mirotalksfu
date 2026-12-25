@@ -575,6 +575,7 @@
         "Zoom to fit content": "Prilagodi sadržaju"
     },
     "labels": {
+        "(You)": "(Vi)",
         "{count} answers": "{count} одговора",
         "{count} participants": "{count} учесника",
         "{count} questions": "{count} питања",

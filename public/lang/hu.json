@@ -575,6 +575,7 @@
         "Zoom to fit content": "Igazítás a tartalomhoz"
     },
     "labels": {
+        "(You)": "(Te)",
         "{count} answers": "{count} válasz",
         "{count} participants": "{count} résztvevő",
         "{count} questions": "{count} kérdés",

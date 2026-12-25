@@ -226,6 +226,10 @@
     text-overflow: ellipsis;
 }
 
+.username > .username-self {
+    white-space: pre;
+}
+
 /* Screen share with the presenter camera overlaid bottom-left (ScreenCameraLayout.js): keep its name on the right,
    always clear of the level meter lane (right 10px + 6px) so it never jumps when the meter appears */
 :has(> .screen-cam-overlay) > .username {
