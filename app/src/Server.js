@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.40
+ * @version 3.1.41
  *
  */
 
@@ -7771,7 +7771,8 @@ function startServer() {
         return axios
             .get(endpoint, requestOptions)
             .then((response) => response.data)
-            .catch((error) => log.error(error));
+            // Log only the message: the axios error includes the Authorization header (API key)
+            .catch((error) => log.error('Get peer geo error', error.message));
     }
 
     function getIP(req) {
