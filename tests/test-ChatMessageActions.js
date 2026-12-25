@@ -64,6 +64,7 @@ function setup() {
     Object.assign(rc, {
         peer_id: 'me',
         isSpeechSynthesisSupported: true,
+        speechUtterances: new Map(),
         isMobileDevice: true,
         getId: (id) => window.document.getElementById(id),
         isValidAvatarURL: () => false,
@@ -107,6 +108,90 @@ describe('chat message actions', () => {
         rc.appendMessage('right', '', 'ChatGPT', 'me', 'Hi, how can I help?', 'ChatGPT', 'ChatGPT');
         assert.deepEqual(buttons(window, 0), ['copy', 'react', 'delete']);
         assert.deepEqual(buttons(window, 1), ['copy', 'speech', 'react', 'delete']);
+    });
+
+    describe('stop reading aloud', () => {
+        function setupSpeech() {
+            const { window, rc } = setup();
+            const queue = [];
+            const track = { enabled: true };
+            Object.assign(window, {
+                SpeechSynthesisUtterance: class {
+                    constructor(text) {
+                        this.text = text;
+                    }
+                },
+                speechSynthesis: {
+                    speaking: true,
+                    speak: (speech) => queue.push(speech),
+                    // Browsers report canceled speech later, through onerror
+                    cancel: () => queue.splice(0).forEach((speech) => setImmediate(() => speech.onerror())),
+                },
+                VideoAI: { active: false },
+                mediaType: { audio: 'audio' },
+            });
+            window.icons.speechStop = 'STOP';
+            window.document.body.insertAdjacentHTML('beforeend', '<button id="chatStopSpeakingButton" class="hidden">');
+            window.eval(
+                `window.Speech = class { ${[
+                    'speechMessage(newMsg = true, from, msg, msgEl = null)',
+                    "speak(text, elemId = '')",
+                    'stopSpeaking()',
+                    'updateSpeechControls()',
+                    'onSpeechDone(speech)',
+                    'setMicSilenced(silenced)',
+                    "speechText(msg, elemId = '')",
+                ]
+                    .map(extractMethod)
+                    .join('\n')} };`
+            );
+            delete rc.speechText;
+            Object.getOwnPropertyNames(window.Speech.prototype)
+                .filter((name) => name !== 'constructor')
+                .forEach((name) => (rc[name] = window.Speech.prototype[name]));
+            Object.assign(rc, {
+                setTippy() {},
+                producerLabel: new Map([['audio', 'mic']]),
+                producers: new Map([['mic', { track, paused: false }]]),
+            });
+            const first = rc.appendMessage('right', '', 'ChatGPT', 'me', 'A long answer', 'ChatGPT', 'ChatGPT');
+            const second = rc.appendMessage('right', '', 'Bob', 'bob', 'hello', 'all', 'all');
+            const state = () => ({
+                stopShown: !window.document.getElementById('chatStopSpeakingButton').classList.contains('hidden'),
+                icons: [0, 1].map((n) => window.document.getElementById(`msg-speech-${n}`).textContent.trim()),
+                queued: queue.length,
+                micOn: track.enabled,
+            });
+            after(() => window.close());
+            return { rc, queue, first, second, state };
+        }
+        const idle = { stopShown: false, icons: ['S', 'S'], queued: 0, micOn: true };
+
+        it('stops the current and queued messages at once, then reads new ones normally', async () => {
+            const { rc, queue, first, second, state } = setupSpeech();
+            rc.speechMessage(true, 'ChatGPT', 'A long answer', first);
+            rc.speechMessage(true, 'Bob', 'hello', second);
+            assert.deepEqual(state(), { stopShown: true, icons: ['STOP', 'STOP'], queued: 2, micOn: false });
+
+            rc.stopSpeaking();
+            assert.deepEqual(state(), idle);
+
+            // The late events of the canceled speech must not end the new one (mic open while reading)
+            rc.speechMessage(true, 'Bob', 'hello', second);
+            await new Promise((r) => setTimeout(r, 5));
+            assert.deepEqual(state(), { stopShown: true, icons: ['S', 'STOP'], queued: 1, micOn: false });
+
+            queue.shift().onend();
+            assert.deepEqual(state(), idle);
+        });
+
+        it('stops from the Speech button of the message being read', () => {
+            const { rc, state } = setupSpeech();
+            rc.speechElementText('message-0');
+            assert.deepEqual(state(), { stopShown: true, icons: ['STOP', 'S'], queued: 1, micOn: false });
+            rc.speechElementText('message-0');
+            assert.deepEqual(state(), idle);
+        });
     });
 
     it('turns only real addresses into links, not text like "Agenda: intro"', () => {

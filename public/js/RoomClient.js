@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.52
+ * @version 3.1.53
  *
  */
 
@@ -93,6 +93,7 @@ const icons = {
     user: '<i class="fas fa-user"></i>',
     transcript: '<i class="fas fa-closed-captioning"></i>',
     speech: '<i class="fas fa-volume-high"></i>',
+    speechStop: '<i class="fas fa-circle-stop"></i>',
     share: '<i class="fas fa-share-alt"></i>',
     ptt: '<i class="fa-solid fa-hand-pointer"></i>',
     lobby: '<i class="fas fa-shield-halved"></i>',
@@ -491,7 +492,7 @@ class RoomClient {
         this.isParticipantsOpen = false;
         this.isChatOpenedByParticipantsBtn = false;
         this.speechInMessages = false;
-        this.speechUtterances = new Set(); // queued TTS, the mic stays silenced while not empty
+        this.speechUtterances = new Map(); // queued TTS => id of the chat text being read, the mic stays silenced while not empty
         this.speechWatchdog = null;
         this.showChatOnMessage = true;
         this.isChatBgTransparent = false;
@@ -9608,10 +9609,18 @@ class RoomClient {
                     this.chatGPTContext = context ? context : [];
                     console.log('Receive message:', message);
                     this.setMsgAvatar('right', 'ChatGPT');
-                    this.appendMessage('right', image.chatgpt, 'ChatGPT', this.peer_id, message, 'ChatGPT', 'ChatGPT');
+                    const msgEl = this.appendMessage(
+                        'right',
+                        image.chatgpt,
+                        'ChatGPT',
+                        this.peer_id,
+                        message,
+                        'ChatGPT',
+                        'ChatGPT'
+                    );
                     this.streamingTask(message); // Video AI avatar speak
                     this.speechInMessages && !VideoAI.active
-                        ? this.speechMessage(true, 'ChatGPT', message)
+                        ? this.speechMessage(true, 'ChatGPT', message, msgEl)
                         : this.sound('message', { event: 'chatPrivate' });
                 })
                 .catch((err) => {
@@ -9672,7 +9681,7 @@ class RoomClient {
                     this.deepSeekContext = context ? context : [];
                     console.log('Receive message:', message);
                     this.setMsgAvatar('right', 'DeepSeek');
-                    this.appendMessage(
+                    const msgEl = this.appendMessage(
                         'right',
                         image.deepSeek,
                         'DeepSeek',
@@ -9683,7 +9692,7 @@ class RoomClient {
                     );
                     this.streamingTask(message);
                     this.speechInMessages && !VideoAI.active
-                        ? this.speechMessage(true, 'DeepSeek', message)
+                        ? this.speechMessage(true, 'DeepSeek', message, msgEl)
                         : this.sound('message', { event: 'chatPrivate' });
                 })
                 .catch((err) => {
@@ -10079,7 +10088,7 @@ class RoomClient {
         }
 
         this.setMsgAvatar('right', data.peer_name, data.peer_avatar);
-        this.appendMessage(
+        const msgEl = this.appendMessage(
             'right',
             this.rightMsgAvatar,
             data.peer_name,
@@ -10104,7 +10113,7 @@ class RoomClient {
         if (this.speechInMessages) {
             VideoAI.active
                 ? this.streamingTask(`New message from: ${data.peer_name}, the message is: ${data.peer_msg}`)
-                : this.speechMessage(true, data.peer_name, data.peer_msg);
+                : this.speechMessage(true, data.peer_name, data.peer_msg, msgEl);
         } else {
             this.sound('message', { event: isPublicMessage ? 'chatPublic' : 'chatPrivate' });
         }
@@ -11093,24 +11102,50 @@ class RoomClient {
         this.saveChatHistory();
     }
 
-    speechMessage(newMsg = true, from, msg) {
-        this.speak((newMsg ? 'New' : '') + ' message from:' + from + '. The message is:' + msg);
+    speechMessage(newMsg = true, from, msg, msgEl = null) {
+        const elemId = msgEl ? msgEl.id.replace('msg-', 'message-') : '';
+        this.speak((newMsg ? 'New' : '') + ' message from:' + from + '. The message is:' + msg, elemId);
     }
 
     // Speak text locally with the outgoing mic silenced, so speakers never leak it (e.g. private messages) into the call
-    speak(text) {
+    speak(text, elemId = '') {
         const speech = new SpeechSynthesisUtterance(text);
         speech.rate = 0.9;
         speech.onend = speech.onerror = () => this.onSpeechDone(speech);
         // Strong reference: Chrome may garbage-collect queued utterances and never fire onend
-        this.speechUtterances.add(speech);
+        this.speechUtterances.set(speech, elemId);
         this.setMicSilenced(true);
+        this.updateSpeechControls();
         window.speechSynthesis.speak(speech);
     }
 
+    // Stop the text being read and drop what is queued; new messages are still read aloud if enabled
+    stopSpeaking() {
+        if (!this.speechUtterances.size) return;
+        this.speechUtterances.clear();
+        window.speechSynthesis.cancel();
+        this.setMicSilenced(false);
+        this.updateSpeechControls();
+    }
+
+    updateSpeechControls() {
+        this.getId('chatStopSpeakingButton')?.classList.toggle('hidden', !this.speechUtterances.size);
+
+        const reading = new Set(this.speechUtterances.values());
+        document.querySelectorAll('button[id^="msg-speech-"]').forEach((button) => {
+            const isReading = reading.has(button.id.replace('msg-speech-', 'message-'));
+            if (button.classList.contains('is-reading') === isReading) return;
+            button.classList.toggle('is-reading', isReading);
+            button.innerHTML = isReading ? icons.speechStop : icons.speech;
+            this.setTippy(button.id, isReading ? 'Stop speech' : 'Speech', 'top');
+        });
+    }
+
     onSpeechDone(speech) {
-        this.speechUtterances.delete(speech);
+        // Already dropped by stopSpeaking()
+        if (!this.speechUtterances.delete(speech)) return;
         if (!this.speechUtterances.size) this.setMicSilenced(false);
+        this.updateSpeechControls();
     }
 
     // Local only: peers see no mute state change, the sent track just carries silence
@@ -11122,6 +11157,7 @@ class RoomClient {
                 if (window.speechSynthesis.speaking || window.speechSynthesis.pending) return;
                 this.speechUtterances.clear();
                 this.setMicSilenced(false);
+                this.updateSpeechControls();
             }, 1000);
         }
         const producer = this.producers.get(this.producerLabel.get(mediaType.audio));
@@ -11129,17 +11165,18 @@ class RoomClient {
     }
 
     speechElementText(elemId) {
+        if ([...this.speechUtterances.values()].includes(elemId)) return this.stopSpeaking();
         const element = this.getId(elemId);
         const text = element ? element.innerText.trim() : '';
         if (!text) return;
-        this.speechText(text);
+        this.speechText(text, elemId);
     }
 
-    speechText(msg) {
+    speechText(msg, elemId = '') {
         if (VideoAI.active) {
             this.streamingTask(msg);
         } else {
-            this.speak(msg);
+            this.speak(msg, elemId);
         }
     }
 

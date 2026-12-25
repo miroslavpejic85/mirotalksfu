@@ -4672,11 +4672,21 @@
                         </div>
                     </div>
 
-                    <!-- CHAT TYPING INDICATOR -->
-                    <div id="chatTypingIndicator" class="chat-typing-indicator" aria-live="polite">
-                        <span id="chatTypingAvatars" class="chat-typing-avatars" aria-hidden="true"></span>
-                        <span id="chatTypingText" class="chat-typing-text"></span>
-                        <span class="chat-typing-dots" aria-hidden="true"><span></span><span></span><span></span></span>
+                    <div class="chat-status-row">
+                        <!-- CHAT TYPING INDICATOR -->
+                        <div id="chatTypingIndicator" class="chat-typing-indicator" aria-live="polite">
+                            <span id="chatTypingAvatars" class="chat-typing-avatars" aria-hidden="true"></span>
+                            <span id="chatTypingText" class="chat-typing-text"></span>
+                            <span class="chat-typing-dots" aria-hidden="true"
+                                ><span></span><span></span><span></span
+                            ></span>
+                        </div>
+
+                        <!-- STOP READING MESSAGES ALOUD -->
+                        <button id="chatStopSpeakingButton" class="chat-stop-speaking-btn hidden" type="button">
+                            <i class="fas fa-circle-stop"></i>
+                            <span>Stop speech</span>
+                        </button>
                     </div>
 
                     <!-- CHAT MESSAGE -->
