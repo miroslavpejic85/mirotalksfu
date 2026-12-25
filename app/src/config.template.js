@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.1.42 - Configuration File
+ * MiroTalk SFU v3.1.50 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -26,6 +26,12 @@ const { parseHostUsers } = require('./HostUsers');
 const os = require('os');
 const fs = require('fs');
 const splitChar = ',';
+
+const parseList = (value) =>
+    (value || '')
+        .split(splitChar)
+        .map((entry) => entry.trim())
+        .filter(Boolean);
 
 // ==============================================
 // 1. Environment Detection & System Configuration
@@ -932,6 +938,7 @@ module.exports = {
             temperature: parseInt(process.env.CHATGPT_TEMPERATURE) || 0.7,
             reasoning_effort: process.env.CHATGPT_REASONING_EFFORT ?? 'none',
             timeout: parseInt(process.env.CHATGPT_TIMEOUT) || 120000,
+            allowedUsers: parseList(process.env.CHATGPT_ALLOWED_USERS), // Login usernames, OIDC emails or subs, '*' any logged-in user, empty = everyone
         },
 
         /**
@@ -979,6 +986,24 @@ module.exports = {
             max_tokens: parseInt(process.env.DEEP_SEEK_MAX_TOKENS) || 1024,
             temperature: parseInt(process.env.DEEP_SEEK_TEMPERATURE) || 0.7,
             timeout: parseInt(process.env.DEEP_SEEK_TIMEOUT) || 120000,
+            allowedUsers: parseList(process.env.DEEP_SEEK_ALLOWED_USERS), // Login usernames, OIDC emails or subs, '*' any logged-in user, empty = everyone
+        },
+
+        /**
+         * AI Usage Limits
+         * ===============
+         * ChatGPT and DeepSeek requests are counted together, 0 = unlimited.
+         *
+         * - perMinute       : Max requests per user per minute, guests are counted per connection (default: 20)
+         * - perDay          : Max requests per user per day (UTC), guests are counted per IP (default: 0)
+         * - maxPromptChars  : Max characters of a message (default: 10000)
+         * - maxContextChars : Max characters of the previous messages sent with it (default: 60000)
+         */
+        aiLimits: {
+            perMinute: parseInt(process.env.AI_RATE_LIMIT ?? 20, 10),
+            perDay: parseInt(process.env.AI_DAILY_LIMIT ?? 0, 10),
+            maxPromptChars: parseInt(process.env.AI_MAX_PROMPT_CHARS ?? 10000, 10),
+            maxContextChars: parseInt(process.env.AI_MAX_CONTEXT_CHARS ?? 60000, 10),
         },
 
         /**

@@ -6,6 +6,7 @@ const RtmpStreaming = require('./RtmpStreaming');
 const IpCameraManager = require('./IpCamera');
 const RoomPolls = require('./RoomPolls');
 const { ServerRecorder } = require('./ServerRecording');
+const { AiAccess, resolveAllowedUsers } = require('./AiAccess');
 const Logger = require('./Logger');
 const log = new Logger('Room');
 
@@ -83,12 +84,12 @@ module.exports = class Room {
             screen_annotations_cant_draw: false,
             chat_cant_privately: false,
             chat_cant_publicly: false,
-            chat_cant_chatgpt: false,
-            chat_cant_deep_seek: false,
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
         };
+        // Who can use ChatGPT / DeepSeek: server-owned, never part of the client supplied moderator data
+        this.aiAccess = new AiAccess(resolveAllowedUsers(config?.integrations));
         this._followMe = null;
         this.survey = config?.features?.survey;
         this.redirect = config?.features?.redirect;
@@ -792,12 +793,6 @@ module.exports = class Room {
             case 'chat_cant_publicly':
                 this._moderator.chat_cant_publicly = data.status;
                 break;
-            case 'chat_cant_chatgpt':
-                this._moderator.chat_cant_chatgpt = data.status;
-                break;
-            case 'chat_cant_deep_seek':
-                this._moderator.chat_cant_deep_seek = data.status;
-                break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
                 break;
@@ -948,6 +943,7 @@ module.exports = class Room {
 
         this.routerPool?.releasePeer(socket_id);
         this.fileTargets?.delete(socket_id);
+        this.aiAccess.removePeer(socket_id);
 
         this.delPeer(peer);
 

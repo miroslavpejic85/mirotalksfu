@@ -87,6 +87,8 @@ describe('test-LobbyAuthorization', () => {
                 getRoom: () => room,
                 isPeerPresenter: () => true,
                 handleJoinWebHook: () => {},
+                getAIAccessState: () => ({}),
+                notifyAIAccessManagers: () => {},
                 log: { debug: () => {}, warn: () => {} },
             });
             room.peers.set('host', { peer_lobby: false, peer_info: {} });

@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.42
+ * @version 3.1.50
  *
  */
 
@@ -93,6 +93,8 @@ const _PEER = {
     pinPeer: '<i class="fas fa-map-pin"></i>',
     gridShow: '<i class="fas fa-eye"></i>',
     gridHide: '<i class="fas fa-eye-slash"></i>',
+    ai: '<i class="fas fa-robot"></i>',
+    aiAllowed: '<i class="fas fa-robot" style="color: #5ad17f;"></i>',
 };
 
 const initUser = document.getElementById('initUser');
@@ -5880,20 +5882,12 @@ function handleSelects() {
         lS.setSettings(localStorageSettings);
         e.target.blur();
     };
-    switchEveryoneCantChatChatGPT.onchange = (e) => {
-        const chatCantChatGPT = e.currentTarget.checked;
-        rc.updateRoomModerator({ type: 'chat_cant_chatgpt', status: chatCantChatGPT });
-        rc.roomMessage('chat_cant_chatgpt', chatCantChatGPT);
-        localStorageSettings.moderator_chat_cant_chatgpt = chatCantChatGPT;
-        lS.setSettings(localStorageSettings);
+    chatGPTAccessSelect.onchange = (e) => {
+        rc.setAIAccessMode('chatGPT', e.currentTarget.value);
         e.target.blur();
     };
-    switchEveryoneCantChatDeepSeek.onchange = (e) => {
-        const chatCantDeepSeek = e.currentTarget.checked;
-        rc.updateRoomModerator({ type: 'chat_cant_deep_seek', status: chatCantDeepSeek });
-        rc.roomMessage('chat_cant_deep_seek', chatCantDeepSeek);
-        localStorageSettings.moderator_chat_cant_deep_seek = chatCantDeepSeek;
-        lS.setSettings(localStorageSettings);
+    deepSeekAccessSelect.onchange = (e) => {
+        rc.setAIAccessMode('deepSeek', e.currentTarget.value);
         e.target.blur();
     };
     switchEveryoneCantMediaSharing.onchange = (e) => {
@@ -10810,7 +10804,7 @@ function getParticipantsList(peers) {
         });
     }
 
-    // Disabled by the moderator: hidden to guests, marked as disabled to who can enable it again
+    // Not allowed: hidden, or marked as disabled to who can enable it again
     const canModerateChats = !isRulesActive || isPresenter;
     const isChatGPTDisabled = rc.isAIChatDisabled('ChatGPT');
     const isDeepSeekDisabled = rc.isAIChatDisabled('DeepSeek');
@@ -10825,7 +10819,7 @@ function getParticipantsList(peers) {
     const chatGPT = BUTTONS.chat.chatGPT !== undefined ? BUTTONS.chat.chatGPT : true;
 
     // CHAT-GPT
-    if (chatGPT && (!isChatGPTDisabled || canModerateChats)) {
+    if (chatGPT && (!isChatGPTDisabled || rc.canManageAIChat('ChatGPT'))) {
         const chatgpt_active = rc.chatPeerName === 'ChatGPT' ? ' active' : '';
 
         li = renderParticipantItem({
@@ -10844,7 +10838,7 @@ function getParticipantsList(peers) {
     const deepSeek = BUTTONS.chat.deepSeek !== undefined ? BUTTONS.chat.deepSeek : true;
 
     // DEEP-SEEK
-    if (deepSeek && (!isDeepSeekDisabled || canModerateChats)) {
+    if (deepSeek && (!isDeepSeekDisabled || rc.canManageAIChat('DeepSeek'))) {
         const deepSeek_active = rc.chatPeerName === 'DeepSeek' ? ' active' : '';
 
         li += renderParticipantItem({
@@ -11171,6 +11165,20 @@ function getParticipantsList(peers) {
                             onClick: `rc.peerAction('me','${peer_id}','noiseToggle')`,
                             iconHtml: _PEER.noiseSuppressionOn,
                             label: 'Toggle noise suppression',
+                        })
+                    );
+                }
+
+                // Presenters already have access
+                const aiGrants = peer_is_presenter ? [] : rc.getAIGrants(peer_id);
+                for (const { provider, label, isAllowed } of aiGrants) {
+                    menuItems += renderParticipantMenuItem(
+                        renderParticipantActionButton({
+                            buttonClass: 'btn-sm ml5',
+                            buttonId: `${peer_id}___${provider}Access`,
+                            onClick: `rc.setPeerAIAccess('${provider}', '${peer_id}', ${!isAllowed})`,
+                            iconHtml: isAllowed ? _PEER.aiAllowed : _PEER.ai,
+                            label,
                         })
                     );
                 }
@@ -13388,7 +13396,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.42',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.50',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

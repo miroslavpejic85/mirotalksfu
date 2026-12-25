@@ -348,6 +348,7 @@ function syncModeratorData() {
     const syncModeratorData = getModeratorData();
     console.log('Sync moderator data ---->', syncModeratorData);
     rc.updateRoomModeratorALL(syncModeratorData);
+    rc.syncAIAccess();
 }
 
 function loadModeratorData() {
@@ -361,8 +362,6 @@ function loadModeratorData() {
     switchEveryoneCantDrawScreenAnnotations.checked = localStorageSettings.moderator_screen_annotations_cant_draw;
     switchEveryoneCantChatPrivately.checked = localStorageSettings.moderator_chat_cant_privately;
     switchEveryoneCantChatPublicly.checked = localStorageSettings.moderator_chat_cant_publicly;
-    switchEveryoneCantChatChatGPT.checked = localStorageSettings.moderator_chat_cant_chatgpt;
-    switchEveryoneCantChatDeepSeek.checked = localStorageSettings.moderator_chat_cant_deep_seek;
     switchEveryoneCantMediaSharing.checked = localStorageSettings.moderator_media_cant_sharing;
     switchEveryoneCantMediaControl.checked = !!localStorageSettings.moderator_media_cant_control;
     switchEveryoneCantPolls.checked = localStorageSettings.moderator_polls_cant_create;
@@ -387,8 +386,6 @@ function loadModeratorDataFromRoom() {
     switchEveryoneCantDrawScreenAnnotations.checked = !!moderator.screen_annotations_cant_draw;
     switchEveryoneCantChatPrivately.checked = !!moderator.chat_cant_privately;
     switchEveryoneCantChatPublicly.checked = !!moderator.chat_cant_publicly;
-    switchEveryoneCantChatChatGPT.checked = !!moderator.chat_cant_chatgpt;
-    switchEveryoneCantChatDeepSeek.checked = !!moderator.chat_cant_deep_seek;
     switchEveryoneCantMediaSharing.checked = !!moderator.media_cant_sharing;
     switchEveryoneCantMediaControl.checked = !!moderator.media_cant_control;
     switchEveryoneCantPolls.checked = !!moderator.polls_cant_create;
@@ -409,14 +406,34 @@ function updateModeratorSwitchUI(type, status) {
         screen_annotations_cant_draw: switchEveryoneCantDrawScreenAnnotations,
         chat_cant_privately: switchEveryoneCantChatPrivately,
         chat_cant_publicly: switchEveryoneCantChatPublicly,
-        chat_cant_chatgpt: switchEveryoneCantChatChatGPT,
-        chat_cant_deep_seek: switchEveryoneCantChatDeepSeek,
         media_cant_sharing: switchEveryoneCantMediaSharing,
         media_cant_control: switchEveryoneCantMediaControl,
         polls_cant_create: switchEveryoneCantPolls,
     };
     const switchEl = switchByType[type];
     if (switchEl) switchEl.checked = !!status;
+}
+
+// Who can use the AI assistants: the server decides, the controls only reflect its answer
+function updateAIAccessUI(aiAccess) {
+    const controls = {
+        chatGPT: { select: chatGPTAccessSelect, hint: chatGPTAccessHint },
+        deepSeek: { select: deepSeekAccessSelect, hint: deepSeekAccessHint },
+    };
+    for (const [provider, { select, hint }] of Object.entries(controls)) {
+        const { mode, canManage, restricted } = aiAccess[provider];
+        select.value = mode;
+        select.disabled = !canManage;
+        if (!canManage) {
+            hint.textContent = 'Only presenters allowed by the server can change this';
+        } else if (mode === 'selected') {
+            hint.textContent = 'Presenters and the people you allow from their menu in the participants list';
+        } else if (restricted) {
+            hint.textContent = 'Only people allowed by the server can use it';
+        } else {
+            hint.textContent = 'Choose who can use it in this room';
+        }
+    }
 }
 
 function getModeratorData() {
@@ -431,8 +448,6 @@ function getModeratorData() {
         screen_annotations_cant_draw: switchEveryoneCantDrawScreenAnnotations.checked,
         chat_cant_privately: switchEveryoneCantChatPrivately.checked,
         chat_cant_publicly: switchEveryoneCantChatPublicly.checked,
-        chat_cant_chatgpt: switchEveryoneCantChatChatGPT.checked,
-        chat_cant_deep_seek: switchEveryoneCantChatDeepSeek.checked,
         media_cant_sharing: switchEveryoneCantMediaSharing.checked,
         media_cant_control: switchEveryoneCantMediaControl.checked,
         polls_cant_create: switchEveryoneCantPolls.checked,

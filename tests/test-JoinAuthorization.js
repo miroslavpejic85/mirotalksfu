@@ -7,6 +7,7 @@ const vm = require('vm');
 const sinon = require('sinon');
 const { isConfiguredPresenter } = require('../app/src/PresenterManager');
 const { findHostUser } = require('../app/src/HostUsers');
+const { createIdentity } = require('../app/src/AiAccess');
 const { BreakoutAccess, getBreakoutMainRoomId } = require('../app/src/BreakoutAccess');
 
 const serverSource = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'Server.js'), 'utf8');
@@ -41,6 +42,7 @@ describe('Socket.IO join authorization', () => {
             broadCast: sinon.spy(),
             getSessionId: () => 'session-id',
             toJson: sinon.stub().returns({ id: roomId }),
+            aiAccess: { setIdentity: sinon.spy() },
         };
         const hostCfg = {
             protected: false,
@@ -79,6 +81,10 @@ describe('Socket.IO join authorization', () => {
             getAuthPeer: (username, password) => findHostUser(hostCfg.users, username, password),
             isConfiguredPresenter,
             isOidcPresenterTokenValid: () => false,
+            getOidcTokenUser: () => null,
+            createAIIdentity: createIdentity,
+            getAIAccessState: () => ({}),
+            notifyAIAccessManagers() {},
             isPeerPresenter: () => false,
             breakoutAccess: new BreakoutAccess(),
             getBreakoutMainRoomId,
@@ -267,6 +273,21 @@ describe('Socket.IO join authorization', () => {
         assert.equal(result.id, 'room-b');
         assert.equal(state.presenters['room-b'][state.socket.id].is_configured_presenter, true);
         assert.equal(state.data.oidc_presenter_token, undefined);
+    });
+
+    it('identifies the logged-in user for the AI access, never from the client supplied name', async () => {
+        const state = setup({ protected: false, user_auth: false, presenters: { list: [], join_first: false } });
+        state.data.peer_info.peer_token = '';
+        state.data.oidc_identity_token = 'identity-proof';
+        state.context.getOidcTokenUser = (token) => (token === 'identity-proof' ? { sub: 'auth0|1' } : null);
+        await joinExistingRoom(state);
+        assert.equal(state.data.oidc_identity_token, undefined);
+        assert.equal(state.room.aiAccess.setIdentity.firstCall.args[1].sub, 'auth0|1');
+
+        const anonymous = setup({ protected: false, user_auth: false, presenters: { list: [], join_first: false } });
+        anonymous.data.peer_info.peer_token = '';
+        await joinExistingRoom(anonymous);
+        assert.equal(anonymous.room.aiAccess.setIdentity.firstCall.args[1], null);
     });
 
     it('does not grant presenter when the OIDC presenter proof is invalid', async () => {

@@ -44,6 +44,7 @@ describe('Room creation authorization (Socket.IO createRoom)', () => {
             config: { mediasoup: { router: { mediaCodecs: [] } } },
             io: {},
             applyBreakoutRoomName() {},
+            inheritAIAccess() {},
             Room: class {
                 constructor(id) {
                     this.id = id;

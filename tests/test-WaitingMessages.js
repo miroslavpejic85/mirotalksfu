@@ -6,6 +6,7 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { PROVIDERS } = require('../app/src/AiAccess');
 const { JSDOM } = require('jsdom');
 
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
@@ -66,6 +67,7 @@ function createRoom() {
         const handlers = {};
         vm.runInNewContext(messageHandlerSource, {
             socket: { id, on: (event, handler) => (handlers[event] = handler) },
+            AI_PROVIDERS: PROVIDERS,
             roomExists: () => true,
             getRoomAndPeer: () => ({ room, peer: { peer_name } }),
             getIpSocket: () => '127.0.0.1',

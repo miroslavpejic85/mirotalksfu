@@ -3476,6 +3476,16 @@ img.vb-video-thumb {
     width: 100px !important;
 }
 
+.settingsTable select.ai-access-select {
+    width: 170px !important;
+    margin: 0 0 0 auto !important;
+}
+
+.settingsTable select.ai-access-select:disabled {
+    cursor: not-allowed;
+    opacity: 0.55;
+}
+
 @media screen and (max-width: 830px) {
     .tabcontent {
         padding: 8px 10px 12px;

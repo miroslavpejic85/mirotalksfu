@@ -1825,46 +1825,54 @@
                                             </div>
                                         </td>
                                     </tr>
-                                    <tr id="everyoneCantChatGPTBtn">
+                                    <tr id="chatGPTAccessRow">
                                         <td>
                                             <div class="title">
-                                                <i class="fa-solid fa-robot red"></i>
+                                                <i class="fa-solid fa-robot"></i>
                                                 <span class="settings-option-copy">
-                                                    <strong>Disable ChatGPT</strong>
-                                                    <small>Nobody can use it, presenters included</small>
+                                                    <strong>Who can use ChatGPT</strong>
+                                                    <small id="chatGPTAccessHint"
+                                                        >Choose who can use it in this room</small
+                                                    >
                                                 </span>
                                             </div>
                                         </td>
                                         <td>
-                                            <div class="form-check form-switch form-switch-md">
-                                                <input
-                                                    id="switchEveryoneCantChatChatGPT"
-                                                    class="form-check-input"
-                                                    type="checkbox"
-                                                    checked
-                                                />
-                                            </div>
+                                            <select
+                                                id="chatGPTAccessSelect"
+                                                class="form-select text-light bg-dark ai-access-select"
+                                                aria-label="Who can use ChatGPT"
+                                            >
+                                                <option value="everyone">Everyone</option>
+                                                <option value="presenters">Presenters</option>
+                                                <option value="selected">Selected people</option>
+                                                <option value="nobody">Nobody</option>
+                                            </select>
                                         </td>
                                     </tr>
-                                    <tr id="everyoneCantChatDeepSeek">
+                                    <tr id="deepSeekAccessRow">
                                         <td>
                                             <div class="title">
-                                                <i class="fa-solid fa-robot red"></i>
+                                                <i class="fa-solid fa-robot"></i>
                                                 <span class="settings-option-copy">
-                                                    <strong>Disable DeepSeek</strong>
-                                                    <small>Nobody can use it, presenters included</small>
+                                                    <strong>Who can use DeepSeek</strong>
+                                                    <small id="deepSeekAccessHint"
+                                                        >Choose who can use it in this room</small
+                                                    >
                                                 </span>
                                             </div>
                                         </td>
                                         <td>
-                                            <div class="form-check form-switch form-switch-md">
-                                                <input
-                                                    id="switchEveryoneCantChatDeepSeek"
-                                                    class="form-check-input"
-                                                    type="checkbox"
-                                                    checked
-                                                />
-                                            </div>
+                                            <select
+                                                id="deepSeekAccessSelect"
+                                                class="form-select text-light bg-dark ai-access-select"
+                                                aria-label="Who can use DeepSeek"
+                                            >
+                                                <option value="everyone">Everyone</option>
+                                                <option value="presenters">Presenters</option>
+                                                <option value="selected">Selected people</option>
+                                                <option value="nobody">Nobody</option>
+                                            </select>
                                         </td>
                                     </tr>
                                 </table>

@@ -16,6 +16,7 @@ const PURPOSES = {
     createRoom: 'create-room',
     rcSetup: 'rc-setup',
     oidcPresenter: 'oidc-presenter',
+    oidcIdentity: 'oidc-identity',
     whip: 'whip',
     rtcStats: 'rtcstats',
 };
@@ -55,6 +56,7 @@ function getJwtKeys(rawSecret = process.env.JWT_SECRET) {
                 createRoom: deriveKey(secret, PURPOSES.createRoom),
                 rcSetup: deriveKey(secret, PURPOSES.rcSetup),
                 oidcPresenter: deriveKey(secret, PURPOSES.oidcPresenter),
+                oidcIdentity: deriveKey(secret, PURPOSES.oidcIdentity),
                 whip: deriveKey(secret, PURPOSES.whip),
                 rtcStats: deriveKey(secret, PURPOSES.rtcStats),
             }),

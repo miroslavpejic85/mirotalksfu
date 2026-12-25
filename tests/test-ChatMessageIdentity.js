@@ -4,6 +4,7 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { PROVIDERS } = require('../app/src/AiAccess');
 const sinon = require('sinon');
 
 const serverSource = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'Server.js'), 'utf8');
@@ -26,6 +27,7 @@ describe('Socket.IO chat message sender identity', () => {
 
         const context = vm.createContext({
             socket,
+            AI_PROVIDERS: PROVIDERS,
             roomExists: () => true,
             getRoomAndPeer: () => ({ room, peer }),
             getIpSocket: () => '127.0.0.1',

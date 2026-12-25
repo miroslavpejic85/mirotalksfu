@@ -32,8 +32,8 @@ class LocalStorage {
             moderator_screen_annotations_cant_draw: false, // Only presenter can draw screen annotations
             moderator_chat_cant_privately: false, // Everyone can't chat privately, only Public chat allowed
             moderator_chat_cant_publicly: false, // Everyone can't chat publicly, only Private chat allowed
-            moderator_chat_cant_chatgpt: false, // Everyone can't chat with ChatGPT
-            moderator_chat_cant_deep_seek: false, // Everyone can't chat with DeepSeek
+            moderator_chatgpt_access: 'everyone', // Who can use ChatGPT: everyone | presenters | selected | nobody
+            moderator_deep_seek_access: 'everyone', // Who can use DeepSeek: everyone | presenters | selected | nobody
             moderator_media_cant_sharing: false, // Everyone can't share media
             moderator_media_cant_control: false, // Only presenters and the sharer can play/pause/seek/close shared media
             moderator_polls_cant_create: false, // Only presenter can create/edit/delete polls

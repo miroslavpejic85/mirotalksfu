@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.42
+ * @version 3.1.50
  *
  */
 
@@ -99,6 +99,14 @@ const IpCamera = require('./IpCamera');
 const RtcStats = require('./RtcStats');
 const { createScaling } = require('./scaling');
 const scalingAdapter = require('./ScalingAdapter');
+const {
+    PROVIDERS: AI_PROVIDERS,
+    isProvider: isAIProvider,
+    resolveLimits: resolveAILimits,
+    createIdentity: createAIIdentity,
+    createUsageLimiter: createAIUsageLimiter,
+    prepareConversation: prepareAIConversation,
+} = require('./AiAccess');
 const { assignFallbackPresenter, isConfiguredPresenter, isOidcConfiguredPresenter } = require('./PresenterManager');
 const { BreakoutAccess, getBreakoutMainRoomId } = require('./BreakoutAccess');
 const ServerApi = require('./ServerApi');
@@ -376,6 +384,27 @@ function isOidcPresenterTokenValid(token, roomId) {
     }
 }
 
+// Same for the logged-in OIDC user, whoever it is: lets features restricted to some users recognize it
+function createOidcIdentityToken(roomId, { sub, email, email_verified }) {
+    return jwt.sign(
+        { scope: 'oidc-identity', roomId: String(roomId), user: { sub, email, email_verified } },
+        jwtKeys.oidcIdentity,
+        {
+            expiresIn: OIDC_PRESENTER_TOKEN_EXP,
+        }
+    );
+}
+
+function getOidcTokenUser(token, roomId) {
+    if (!token || typeof token !== 'string') return null;
+    try {
+        const decoded = jwt.verify(token, jwtKeys.oidcIdentity, JWT_VERIFY_OPTIONS);
+        return decoded?.scope === 'oidc-identity' && decoded.roomId === String(roomId) ? decoded.user : null;
+    } catch {
+        return null;
+    }
+}
+
 const hostCfg = {
     protected: config?.security?.host?.protected,
     authenticated: !config?.security?.host?.protected,
@@ -529,6 +558,10 @@ if (config?.integrations?.chatGPT?.enabled) {
         log.warn('ChatGPT seems enabled, but you missing the apiKey!');
     }
 }
+
+// Usage limits of the AI assistants, shared by ChatGPT and DeepSeek
+const aiLimits = resolveAILimits(config?.integrations?.aiLimits);
+const aiUsageLimiter = createAIUsageLimiter(aiLimits);
 
 // GIF search (KLIPY)
 const GIF_CONTENT_FILTERS = ['off', 'low', 'medium', 'high'];
@@ -1292,11 +1325,13 @@ function startServer() {
             return res.json({ token: null });
         }
 
+        const identityToken = createOidcIdentityToken(room, req.oidc.user || {});
+
         if (!isOidcConfiguredPresenter(req.oidc.user, hostCfg?.presenters?.list)) {
-            return res.json({ token: null });
+            return res.json({ token: null, identityToken });
         }
 
-        return res.json({ token: createOidcPresenterToken(room) });
+        return res.json({ token: createOidcPresenterToken(room), identityToken });
     });
 
     // Issue a short-lived token that authorizes the Socket.IO `createRoom` event for this room.
@@ -3054,6 +3089,7 @@ function startServer() {
                 }
                 roomList.set(socket.room_id, room);
                 applyBreakoutRoomName(room);
+                inheritAIAccess(room);
                 log.debug('Created room', { room_id: socket.room_id });
                 callback({ room_id: socket.room_id });
             } catch (error) {
@@ -3127,6 +3163,8 @@ function startServer() {
             // Proof of an OIDC presenter session (presenters.list), consumed here and never stored on the peer
             const oidcPresenter = isOidcPresenterTokenValid(data.oidc_presenter_token, socket.room_id);
             delete data.oidc_presenter_token;
+            const oidcUser = getOidcTokenUser(data.oidc_identity_token, socket.room_id);
+            delete data.oidc_identity_token;
 
             // Breakout room pass issued by the main room presenter, consumed here and never stored on the peer
             const breakoutPass = data.breakout_pass;
@@ -3321,6 +3359,7 @@ function startServer() {
             const newPeer = new Peer(socket.id, data);
             newPeer.authUser = authenticatedUsername;
             room.addPeer(newPeer);
+            room.aiAccess.setIdentity(socket.id, createAIIdentity({ username: authenticatedUsername, oidcUser }));
 
             const activeRooms = getActiveRooms();
 
@@ -3450,7 +3489,11 @@ function startServer() {
                 roomJson.rtmpStreamToken = createRtmpStreamToken(room.id);
             }
 
+            roomJson.aiAccess = getAIAccessState(room, socket.id);
+
             cb(roomJson);
+
+            notifyAIAccessManagers(room, socket.id);
         });
 
         socket.on('getRouterRtpCapabilities', (_, callback) => {
@@ -4291,7 +4334,10 @@ function startServer() {
             const send_to_pears_id = pears_id.concat(room.getPresenterPeers().map((peer) => peer.id));
 
             for (const peer_id of send_to_pears_id) {
-                room.sendTo(peer_id, 'roomLobby', { ...data, room: room.toJson(peer_id) });
+                room.sendTo(peer_id, 'roomLobby', {
+                    ...data,
+                    room: { ...room.toJson(peer_id), aiAccess: getAIAccessState(room, peer_id) },
+                });
             }
 
             if (data.lobby_status === 'accept') {
@@ -4310,6 +4356,7 @@ function startServer() {
 
                     handleJoinWebHook(room.id, room.getSessionId(), peer.peer_info);
                 }
+                notifyAIAccessManagers(room);
             }
 
             if (data.lobby_status === 'reject') {
@@ -4680,6 +4727,7 @@ function startServer() {
                 is_presenter: grant,
                 from_peer_name: data.from_peer_name,
             });
+            notifyAIAccess(room, { peerIds: [data.peer_id] });
         });
 
         socket.on('updatePeerInfo', (dataObject) => {
@@ -4765,8 +4813,6 @@ function startServer() {
                 case 'screen_annotations_cant_draw':
                 case 'chat_cant_privately':
                 case 'chat_cant_publicly':
-                case 'chat_cant_chatgpt':
-                case 'chat_cant_deep_seek':
                 case 'media_cant_sharing':
                 case 'media_cant_control':
                 case 'polls_cant_create':
@@ -4795,6 +4841,48 @@ function startServer() {
             room.updateRoomModeratorALL(moderator);
 
             room.broadCast(socket.id, 'updateRoomModeratorALL', moderator);
+        });
+
+        /**
+         * Who can use an AI assistant: { provider, mode, initial } changes the rule of the room,
+         * { provider, peer_id, allowed } picks a person for the 'selected' mode.
+         */
+        socket.on('updateAIAccess', (dataObject, cb) => {
+            const callback = typeof cb === 'function' ? cb : () => {};
+            if (!roomExists(socket)) return callback({ error: 'Room not found' });
+
+            const { provider, mode, initial, peer_id, allowed } = dataObject || {};
+            if (!isAIProvider(provider)) return callback({ error: 'Invalid request' });
+
+            const room = getRoom(socket);
+            if (!room.aiAccess.canManage(provider, socket.id, isRoomPresenter(room.id, socket.id))) {
+                log.debug('updateAIAccess blocked', { room_id: room.id, peer_id: socket.id, provider });
+                return callback({ error: 'Not allowed' });
+            }
+
+            const changesMode = mode !== undefined;
+            if (changesMode) {
+                if (!room.aiAccess.setMode(provider, mode, initial === true)) return callback({ error: 'Not applied' });
+            } else {
+                const target = typeof peer_id === 'string' ? room.getPeer(peer_id) : null;
+                if (!target || target.isMediaOnly || isPeerInLobby(target)) {
+                    return callback({ error: 'Participant not found' });
+                }
+                if (!room.aiAccess.setSelected(provider, peer_id, allowed === true)) {
+                    return callback({ error: 'Not allowed' });
+                }
+            }
+
+            log.debug('updateAIAccess', { room_id: room.id, provider, mode, peer_id, allowed });
+
+            const silent = initial === true;
+            notifyAIAccess(room, { silent });
+            for (const breakoutRoom of roomList.values()) {
+                if (getBreakoutMainRoomId(breakoutRoom.id) !== room.id) continue;
+                breakoutRoom.aiAccess.copyPolicies(room.aiAccess);
+                notifyAIAccess(breakoutRoom, { silent });
+            }
+            callback({ success: true });
         });
 
         socket.on('followMe', (dataObject) => {
@@ -5812,26 +5900,17 @@ function startServer() {
 
             // Enforce moderator chat restrictions server-side
             const isPublicMessage = data.to_peer_id === 'all';
-            const isChatGPTMessage = data.to_peer_id === 'ChatGPT';
-            const isDeepSeekMessage = data.to_peer_id === 'DeepSeek';
-            if (room._moderator) {
-                if (isChatGPTMessage && room._moderator.chat_cant_chatgpt) {
-                    log.debug('Blocking ChatGPT message: disabled by moderator', { peer_name });
+            const aiProvider = Object.keys(AI_PROVIDERS).find((key) => AI_PROVIDERS[key].name === data.to_peer_id);
+            if (aiProvider) {
+                if (getAIDenial(socket, aiProvider)) return;
+            } else if (room._moderator) {
+                if (isPublicMessage && room._moderator.chat_cant_publicly) {
+                    log.debug('Blocking public message: disabled by moderator', { peer_name });
                     return;
                 }
-                if (isDeepSeekMessage && room._moderator.chat_cant_deep_seek) {
-                    log.debug('Blocking DeepSeek message: disabled by moderator', { peer_name });
+                if (!isPublicMessage && room._moderator.chat_cant_privately) {
+                    log.debug('Blocking private message: disabled by moderator', { peer_name });
                     return;
-                }
-                if (!isChatGPTMessage && !isDeepSeekMessage) {
-                    if (isPublicMessage && room._moderator.chat_cant_publicly) {
-                        log.debug('Blocking public message: disabled by moderator', { peer_name });
-                        return;
-                    }
-                    if (!isPublicMessage && room._moderator.chat_cant_privately) {
-                        log.debug('Blocking private message: disabled by moderator', { peer_name });
-                        return;
-                    }
                 }
             }
 
@@ -5990,16 +6069,13 @@ function startServer() {
                 : room.sendTo(to_peer_id, 'editChatMessage', data);
         });
 
-        socket.on('getChatGPT', async ({ time, room, name, prompt, context }, cb) => {
+        socket.on('getChatGPT', async ({ time, room, name, prompt, context: clientContext }, cb) => {
             if (!roomExists(socket)) {
                 return cb({ message: 'Room not found' });
             }
 
-            const roomObj = getRoom(socket);
-            if (roomObj && roomObj._moderator && roomObj._moderator.chat_cant_chatgpt) {
-                log.debug('Blocking ChatGPT request: disabled by moderator', { name });
-                return cb({ message: 'The moderator does not allow you to chat with ChatGPT' });
-            }
+            const denial = getAIDenial(socket, 'chatGPT');
+            if (denial) return cb({ message: denial });
 
             if (!config?.integrations?.chatGPT?.enabled) {
                 return cb({ message: 'ChatGPT integration is disabled. Please try again later!' });
@@ -6007,9 +6083,10 @@ function startServer() {
 
             // https://platform.openai.com/docs/api-reference/completions/create
             try {
-                if (!prompt || !Array.isArray(context)) {
-                    throw new Error('Invalid input: Prompt or context is missing or invalid');
-                }
+                const request = prepareAIRequest(socket, prompt, clientContext);
+                if (request.error) return cb({ message: request.error });
+                const context = request.history;
+
                 // Add the prompt to the context
                 context.push({ role: 'user', content: prompt });
 
@@ -6077,25 +6154,22 @@ function startServer() {
             }
         });
 
-        socket.on('getDeepSeek', async ({ time, room, name, prompt, context }, cb) => {
+        socket.on('getDeepSeek', async ({ time, room, name, prompt, context: clientContext }, cb) => {
             if (!roomExists(socket)) {
                 return cb({ message: 'Room not found' });
             }
 
-            const roomObj = getRoom(socket);
-            if (roomObj && roomObj._moderator && roomObj._moderator.chat_cant_deep_seek) {
-                log.debug('Blocking DeepSeek request: disabled by moderator', { name });
-                return cb({ message: 'The moderator does not allow you to chat with DeepSeek' });
-            }
+            const denial = getAIDenial(socket, 'deepSeek');
+            if (denial) return cb({ message: denial });
 
             if (!config?.integrations?.deepSeek?.enabled) {
                 return cb({ message: 'DeepSeek integration is disabled. Please try again later!' });
             }
 
             try {
-                if (!prompt || !Array.isArray(context)) {
-                    throw new Error('Invalid input: Prompt or context is missing or invalid.');
-                }
+                const request = prepareAIRequest(socket, prompt, clientContext);
+                if (request.error) return cb({ message: request.error });
+                const context = request.history;
 
                 // Add the prompt to the context
                 context.push({ role: 'user', content: prompt });
@@ -6312,12 +6386,20 @@ function startServer() {
             }
         });
 
-        socket.on('talkToOpenAI', async ({ text, context }, cb) => {
+        socket.on('talkToOpenAI', async ({ text, context: clientContext }, cb) => {
             if (!roomExists(socket)) return;
 
             if (!config?.integrations?.videoAI?.enabled) return cb({ error: 'Video AI seems disabled, try later!' });
 
+            // It spends the same OpenAI tokens as the ChatGPT chat
+            const denial = getAIDenial(socket, 'chatGPT');
+            if (denial) return cb({ error: denial });
+
             try {
+                const request = prepareAIRequest(socket, text, clientContext);
+                if (request.error) return cb({ error: request.error });
+                const context = request.history;
+
                 const systemLimit = config?.integrations?.videoAI?.systemLimit;
                 const arr = getChatGPTParams([
                     ...context,
@@ -6348,7 +6430,7 @@ function startServer() {
                     }
                 }
                 const chatText = chatCompletion.choices[0].message.content;
-                context.push({ role: 'system', content: chatText });
+                context.push({ role: 'user', content: text });
                 context.push({ role: 'assistant', content: chatText });
 
                 const data = { response: chatText, context: context };
@@ -7047,6 +7129,7 @@ function startServer() {
 
         socket.on('disconnect', (reason) => {
             chatTranslationLimiter?.remove(socket.id);
+            aiUsageLimiter.removePeer(socket.id);
 
             if (!roomExists(socket)) {
                 // Clean up socket listeners even if room doesn't exist
@@ -7104,6 +7187,7 @@ function startServer() {
                     peer_id: fallbackPresenter.id,
                     peer_name: fallbackPresenter.peer_name,
                 });
+                notifyAIAccess(room, { peerIds: [fallbackPresenter.id] });
             }
 
             if (room.getPeersCount() === 0) {
@@ -7183,6 +7267,7 @@ function startServer() {
                     peer_id: fallbackPresenter.id,
                     peer_name: fallbackPresenter.peer_name,
                 });
+                notifyAIAccess(room, { peerIds: [fallbackPresenter.id] });
             }
 
             if (room.getPeersCount() === 0) {
@@ -7229,6 +7314,34 @@ function startServer() {
                     .then((response) => log.debug('Join event tracked:', response.data))
                     .catch((error) => log.error('Error tracking join event:', error.message));
             }
+        }
+
+        // Who denies the AI assistant to this socket, as a message for the user, null when it can use it
+        function getAIDenial(socket, provider) {
+            const { room, peer } = getRoomAndPeer(socket);
+            if (!peer || isPeerInLobby(peer)) return 'Room not found';
+
+            const denial = room.aiAccess.getDenial(provider, socket.id, isRoomPresenter(room.id, socket.id));
+            if (!denial) return null;
+
+            const { name } = AI_PROVIDERS[provider];
+            log.debug('Blocking AI request', { provider, denied_by: denial, peer_name: peer.peer_name });
+            return denial === 'server'
+                ? `You are not allowed to use ${name} on this server`
+                : `The moderator does not allow you to chat with ${name}`;
+        }
+
+        // Size and usage limits, checked right before a paid request
+        function prepareAIRequest(socket, prompt, context) {
+            const conversation = prepareAIConversation(prompt, context, aiLimits);
+            if (conversation.error) return conversation;
+
+            const identity = getRoom(socket)?.aiAccess.identities.get(socket.id);
+            if (!aiUsageLimiter.allow({ identity, peerId: socket.id, ip: getIpSocket(socket) })) {
+                log.warn('AI usage limit reached', { room_id: socket.room_id, peer_id: socket.id });
+                return { error: 'You have reached the AI usage limit, please try again later' };
+            }
+            return conversation;
         }
 
         function getRoomAndPeer(socket) {
@@ -7406,6 +7519,39 @@ function startServer() {
         if (!policy || !moderator[policy]) return null;
 
         return isPeerPresenter(socket.room_id, socket.id, peer.peer_name, peer.peer_uuid) ? null : policy;
+    }
+
+    // Socket-bound presenter check, for the callers that hold no client supplied identity to compare
+    function isRoomPresenter(room_id, peer_id) {
+        return presenters[room_id]?.[peer_id]?.is_presenter === true;
+    }
+
+    function getAIAccessState(room, peerId) {
+        const peerIds = [...room.getPeers().values()]
+            .filter((peer) => !peer.isMediaOnly && !peer.peer_lobby)
+            .map((peer) => peer.id);
+        return room.aiAccess.getState(peerId, { isPresenter: isRoomPresenter(room.id, peerId), peerIds });
+    }
+
+    // Each peer gets its own view: what it can use and, for who manages the room, the people to pick
+    function notifyAIAccess(room, { peerIds = room.getAdmittedPeerIds(), silent = false } = {}) {
+        for (const peerId of peerIds) {
+            room.sendTo(peerId, 'aiAccess', { access: getAIAccessState(room, peerId), silent });
+        }
+    }
+
+    // Someone entered: only who picks the people allowed to use the assistants needs to know it
+    function notifyAIAccessManagers(room, exceptPeerId = null) {
+        if (!room.aiAccess.hasSelectedMode()) return;
+        const peerIds = room
+            .getAdmittedPeerIds()
+            .filter((peerId) => peerId !== exceptPeerId && isRoomPresenter(room.id, peerId));
+        notifyAIAccess(room, { peerIds, silent: true });
+    }
+
+    function inheritAIAccess(room) {
+        const mainRoom = roomList.get(getBreakoutMainRoomId(room.id));
+        if (mainRoom && mainRoom !== room) room.aiAccess.copyPolicies(mainRoom.aiAccess);
     }
 
     function isPeerPresenter(room_id, peer_id, peer_name, peer_uuid) {

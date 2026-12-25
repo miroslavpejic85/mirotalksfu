@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.42
+ * @version 3.1.50
  *
  */
 
@@ -374,11 +374,15 @@ class RoomClient {
             screen_annotations_cant_draw: false,
             chat_cant_privately: false,
             chat_cant_publicly: false,
-            chat_cant_chatgpt: false,
-            chat_cant_deep_seek: false,
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
+        };
+
+        // Who can use the AI assistants, as decided by the server for this peer
+        this.aiAccess = {
+            chatGPT: { mode: 'everyone', canUse: true, canManage: false },
+            deepSeek: { mode: 'everyone', canUse: true, canManage: false },
         };
 
         // Chat messages
@@ -815,25 +819,28 @@ class RoomClient {
         return true;
     }
 
-    // Short-lived token proving the OIDC session is a configured presenter (presenters.list), null otherwise
-    async getOidcPresenterToken(room_id) {
+    // Short-lived tokens of the OIDC session: the logged-in user, and whether it is a configured presenter (presenters.list)
+    async getOidcTokens(room_id) {
         try {
             const query = new URLSearchParams({ room: room_id });
             const response = await fetch(`/oidcPresenterToken?${query}`, { credentials: 'same-origin' });
-            if (!response.ok) return null;
-            const data = await response.json();
-            return data?.token || null;
+            if (!response.ok) return {};
+            const { token, identityToken } = (await response.json()) || {};
+            return {
+                ...(token && { oidc_presenter_token: token }),
+                ...(identityToken && { oidc_identity_token: identityToken }),
+            };
         } catch (err) {
-            console.warn('OIDC presenter token not available', err);
-            return null;
+            console.warn('OIDC tokens not available', err);
+            return {};
         }
     }
 
     async join(data) {
         this.joinData = data;
-        const oidc_presenter_token = await this.getOidcPresenterToken(data.room_id);
+        const oidcTokens = await this.getOidcTokens(data.room_id);
         this.socket
-            .request('join', oidc_presenter_token ? { ...data, oidc_presenter_token } : data)
+            .request('join', { ...data, ...oidcTokens })
             .then(async (room) => {
                 console.log('##### JOIN ROOM #####', room);
 
@@ -1022,6 +1029,9 @@ class RoomClient {
             // RTSP IP cameras on this server: handleRules shows the IP cameras tab to presenters
             this.ipCameraEnabled = room.ipCamera?.enabled === true;
 
+            // Before the rules: a presenter applies its saved choice only where it can manage it
+            if (room.aiAccess) this.handleAIAccess({ access: room.aiAccess, silent: true });
+
             handleRules(isPresenter);
 
             // ###################################################################################################
@@ -1097,7 +1107,7 @@ class RoomClient {
                 if (this._moderator.video_cant_unhide) hide(tabVirtualBackgroundBtn);
                 if (this._moderator.video_cant_unhide) hide(tabVideoEffectsBtn);
                 updateDevicesNavLabel();
-                this.refreshAIChats();
+                if (isParticipantsListOpen) getRoomParticipants();
             }
             // Handle Follow Me state for late joiners
             if (room.followMe && room.followMe.enabled && !isPresenter) {
@@ -1907,6 +1917,7 @@ class RoomClient {
         this.socket.on('dominantSpeaker', this.handleDominantSpeakerData);
         this.socket.on('updateRoomModerator', this.handleUpdateRoomModeratorData);
         this.socket.on('updateRoomModeratorALL', this.handleUpdateRoomModeratorALLData);
+        this.socket.on('aiAccess', this.handleAIAccessData);
         this.socket.on('recordingAction', this.handleRecordingActionData);
         this.socket.on('serverRecording', this.handleServerRecordingData);
         this.socket.on('endRTMP', this.handleEndRTMP);
@@ -2248,6 +2259,11 @@ class RoomClient {
     handleUpdateRoomModeratorALLData = (data) => {
         console.log('SocketOn Update room moderator ALL', data);
         this.handleUpdateRoomModeratorALL(data);
+    };
+
+    handleAIAccessData = (data) => {
+        console.log('SocketOn AI access', data);
+        this.handleAIAccess(data);
     };
 
     handleRecordingActionData = (data) => {
@@ -6204,6 +6220,7 @@ class RoomClient {
                 this.socket.off('dominantSpeaker');
                 this.socket.off('updateRoomModerator');
                 this.socket.off('updateRoomModeratorALL');
+                this.socket.off('aiAccess');
                 this.socket.off('recordingAction');
                 this.socket.off('serverRecording');
                 this.socket.off('endRTMP');
@@ -9530,14 +9547,9 @@ class RoomClient {
         };
 
         if (isChatGPTOn) {
-            if (this._moderator.chat_cant_chatgpt) {
+            if (this.isAIChatDisabled('ChatGPT')) {
                 this.cleanMessage();
-                return this.userLog(
-                    'warning',
-                    'The moderator does not allow you to chat with ChatGPT',
-                    'top-end',
-                    6000
-                );
+                return this.warnAIChatDenied('ChatGPT');
             }
             // If VideoAI is active and ChatGPT interaction is off (toggled or disabled), speak via avatar instead
             if (VideoAI.enabled && VideoAI.active && !VideoAI.useChatGPT) {
@@ -9617,14 +9629,9 @@ class RoomClient {
         }
 
         if (isDeepSeekOn) {
-            if (this._moderator.chat_cant_deep_seek) {
+            if (this.isAIChatDisabled('DeepSeek')) {
                 this.cleanMessage();
-                return this.userLog(
-                    'warning',
-                    'The moderator does not allow you to chat with DeepSeek',
-                    'top-end',
-                    6000
-                );
+                return this.warnAIChatDenied('DeepSeek');
             }
             data.to_peer_id = 'DeepSeek';
             data.to_peer_name = 'DeepSeek';
@@ -14985,12 +14992,6 @@ class RoomClient {
             case 'chat_cant_publicly':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't chat publicly ${status}`);
                 break;
-            case 'chat_cant_chatgpt':
-                notifySwitch(`${icons.moderator} Moderator: everyone can't chat with ChatGPT ${status}`);
-                break;
-            case 'chat_cant_deep_seek':
-                notifySwitch(`${icons.moderator} Moderator: everyone can't chat with DeepSeek ${status}`);
-                break;
             case 'media_cant_sharing':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't share media ${status}`);
                 break;
@@ -17544,12 +17545,7 @@ class RoomClient {
     showPeerAboutAndMessages(peer_id, peer_name, peer_avatar = false, event = null) {
         // Early moderator guards: refuse to switch (and to mutate any state) when the
         // requested chat is currently blocked by the moderator.
-        if (peer_id === 'ChatGPT' && this._moderator.chat_cant_chatgpt) {
-            return userLog('warning', 'The moderator does not allow you to chat with ChatGPT', 'top-end', 6000);
-        }
-        if (peer_id === 'DeepSeek' && this._moderator.chat_cant_deep_seek) {
-            return userLog('warning', 'The moderator does not allow you to chat with DeepSeek', 'top-end', 6000);
-        }
+        if (this.isAIChatDisabled(peer_id)) return this.warnAIChatDenied(peer_id);
         if (peer_id === 'all' && this._moderator.chat_cant_publicly) {
             return userLog('warning', 'The moderator does not allow you to chat publicly', 'top-end', 6000);
         }
@@ -17601,22 +17597,11 @@ class RoomClient {
 
         switch (peer_id) {
             case 'ChatGPT':
-                if (this._moderator.chat_cant_chatgpt) {
-                    return userLog('warning', 'The moderator does not allow you to chat with ChatGPT', 'top-end', 6000);
-                }
                 isChatGPTOn = true;
                 this.setChatAbout({ label: 'AI assistant', name: 'ChatGPT', avatar: image.chatgpt });
                 this.getId('chatGPTMessages').style.display = 'block';
                 break;
             case 'DeepSeek':
-                if (this._moderator.chat_cant_deep_seek) {
-                    return userLog(
-                        'warning',
-                        'The moderator does not allow you to chat with DeepSeek',
-                        'top-end',
-                        6000
-                    );
-                }
                 isDeepSeekOn = true;
                 this.setChatAbout({ label: 'AI assistant', name: 'DeepSeek', avatar: image.deepSeek });
                 this.getId('deepSeekMessages').style.display = 'block';
@@ -17716,11 +17701,6 @@ class RoomClient {
                 this._moderator.screen_annotations_cant_draw = data.status;
                 if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
             }
-            // The server refuses the AI chats to everyone, the presenter included
-            if (['chat_cant_chatgpt', 'chat_cant_deep_seek'].includes(data.type)) {
-                this._moderator[data.type] = data.status;
-                this.refreshAIChats();
-            }
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModerator', moderator);
         }
@@ -17728,18 +17708,125 @@ class RoomClient {
 
     updateRoomModeratorALL(data) {
         if (!isRulesActive || isPresenter) {
-            this._moderator.chat_cant_chatgpt = data.chat_cant_chatgpt;
-            this._moderator.chat_cant_deep_seek = data.chat_cant_deep_seek;
-            this.refreshAIChats();
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModeratorALL', moderator);
         }
     }
 
+    // ####################################################
+    // AI ASSISTANTS ACCESS
+    // ####################################################
+
+    getAIChatAccess(peer_id) {
+        if (peer_id === 'ChatGPT') return this.aiAccess.chatGPT;
+        if (peer_id === 'DeepSeek') return this.aiAccess.deepSeek;
+        return null;
+    }
+
     isAIChatDisabled(peer_id) {
-        if (peer_id === 'ChatGPT') return !!this._moderator.chat_cant_chatgpt;
-        if (peer_id === 'DeepSeek') return !!this._moderator.chat_cant_deep_seek;
+        const access = this.getAIChatAccess(peer_id);
+        return !!access && !access.canUse;
+    }
+
+    canManageAIChat(peer_id) {
+        return !!this.getAIChatAccess(peer_id)?.canManage;
+    }
+
+    warnAIChatDenied(peer_id) {
+        const isChatGPT = peer_id === 'ChatGPT';
+        if (this.getAIChatAccess(peer_id)?.reason === 'server') {
+            return isChatGPT
+                ? this.userLog('warning', 'You are not allowed to use ChatGPT on this server', 'top-end', 6000)
+                : this.userLog('warning', 'You are not allowed to use DeepSeek on this server', 'top-end', 6000);
+        }
+        return isChatGPT
+            ? this.userLog('warning', 'The moderator does not allow you to chat with ChatGPT', 'top-end', 6000)
+            : this.userLog('warning', 'The moderator does not allow you to chat with DeepSeek', 'top-end', 6000);
+    }
+
+    // Changes are applied only when the server confirms them with an 'aiAccess' event
+    async requestAIAccess(data) {
+        const result = await this.socket.request('updateAIAccess', data).catch((error) => ({ error }));
+        if (!result?.error) return true;
+        console.warn('AI access not updated', result.error);
+        updateAIAccessUI(this.aiAccess);
         return false;
+    }
+
+    async setAIAccessMode(provider, mode) {
+        if (!(await this.requestAIAccess({ provider, mode }))) {
+            return this.userLog(
+                'warning',
+                'You are not allowed to change who can use the AI assistant',
+                'top-end',
+                6000
+            );
+        }
+        localStorageSettings[this.getAIAccessSettingKey(provider)] = mode;
+        lS.setSettings(localStorageSettings);
+    }
+
+    async setPeerAIAccess(provider, peer_id, allowed) {
+        if (await this.requestAIAccess({ provider, peer_id, allowed })) return;
+        this.userLog('warning', 'You are not allowed to change who can use the AI assistant', 'top-end', 6000);
+    }
+
+    getAIAccessSettingKey(provider) {
+        return provider === 'chatGPT' ? 'moderator_chatgpt_access' : 'moderator_deep_seek_access';
+    }
+
+    getSavedAIAccessMode(provider) {
+        // Settings saved before the access modes: a disabled assistant stays disabled
+        const wasDisabled =
+            provider === 'chatGPT'
+                ? localStorageSettings.moderator_chat_cant_chatgpt
+                : localStorageSettings.moderator_chat_cant_deep_seek;
+        return localStorageSettings[this.getAIAccessSettingKey(provider)] || (wasDisabled ? 'nobody' : 'everyone');
+    }
+
+    // Presenter that joins: its saved choice, ignored by the server once another presenter made one
+    syncAIAccess() {
+        for (const [provider, { canManage }] of Object.entries(this.aiAccess)) {
+            if (!canManage) continue;
+            const mode = this.getSavedAIAccessMode(provider);
+            this.socket.emit('updateAIAccess', { provider, mode, initial: true });
+        }
+    }
+
+    // Participant menu: the assistants this presenter can allow, or not, to one person
+    getAIGrants(peer_id) {
+        const labels = {
+            chatGPT: { allow: 'Allow ChatGPT', remove: 'Remove ChatGPT access' },
+            deepSeek: { allow: 'Allow DeepSeek', remove: 'Remove DeepSeek access' },
+        };
+        return Object.entries(this.aiAccess)
+            .filter(([, { mode, canManage, eligible }]) => {
+                return canManage && mode === 'selected' && eligible?.includes(peer_id);
+            })
+            .map(([provider, { selected }]) => {
+                const isAllowed = selected.includes(peer_id);
+                return { provider, isAllowed, label: labels[provider][isAllowed ? 'remove' : 'allow'] };
+            });
+    }
+
+    handleAIAccess({ access, silent = false }) {
+        const previous = this.aiAccess;
+        this.aiAccess = access;
+        updateAIAccessUI(access);
+        this.refreshAIChats();
+        if (silent) return;
+
+        const isChanged = (provider) => previous[provider].canUse !== access[provider].canUse;
+        if (isChanged('chatGPT')) {
+            access.chatGPT.canUse
+                ? this.userLog('info', 'You can now use ChatGPT', 'top-end')
+                : this.userLog('info', 'You can no longer use ChatGPT', 'top-end');
+        }
+        if (isChanged('deepSeek')) {
+            access.deepSeek.canUse
+                ? this.userLog('info', 'You can now use DeepSeek', 'top-end')
+                : this.userLog('info', 'You can no longer use DeepSeek', 'top-end');
+        }
     }
 
     refreshAIChats() {
@@ -17834,16 +17921,6 @@ class RoomClient {
                 if (isParticipantsListOpen) getRoomParticipants();
                 rc.roomMessage('chat_cant_publicly', data.status);
                 break;
-            case 'chat_cant_chatgpt':
-                this._moderator.chat_cant_chatgpt = data.status;
-                this.refreshAIChats();
-                rc.roomMessage('chat_cant_chatgpt', data.status);
-                break;
-            case 'chat_cant_deep_seek':
-                this._moderator.chat_cant_deep_seek = data.status;
-                this.refreshAIChats();
-                rc.roomMessage('chat_cant_deep_seek', data.status);
-                break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
                 rc.roomMessage('media_cant_sharing', data.status);
@@ -17868,7 +17945,7 @@ class RoomClient {
         this._moderator = data;
         if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
         this.updateShareMediaControls();
-        this.refreshAIChats();
+        if (isParticipantsListOpen) getRoomParticipants();
         console.log('Update Room Moderator data all', this._moderator);
         // Reflect the full moderator state on the switches so every presenter stays aligned
         if (typeof loadModeratorDataFromRoom === 'function') loadModeratorDataFromRoom();

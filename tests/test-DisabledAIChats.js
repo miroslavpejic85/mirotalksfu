@@ -18,20 +18,34 @@ function extractMethod(name) {
 }
 
 const AI_CHATS = [
-    { id: 'ChatGPT', rule: 'chat_cant_chatgpt' },
-    { id: 'DeepSeek', rule: 'chat_cant_deep_seek' },
+    { id: 'ChatGPT', provider: 'chatGPT' },
+    { id: 'DeepSeek', provider: 'deepSeek' },
 ];
 
-describe('AI chats disabled by the moderator', () => {
+// Access as sent by the server: `denied` are the providers this peer can't use
+function buildAccess({ denied = [], reason = 'moderator', ...state } = {}) {
+    const access = {};
+    for (const { provider } of AI_CHATS) {
+        const canUse = !denied.includes(provider);
+        access[provider] = { mode: 'everyone', canUse, reason: canUse ? null : reason, canManage: false, ...state };
+    }
+    return access;
+}
+
+describe('AI chats access', () => {
     let context;
     let rc;
     let shown;
     let refreshes;
+    let toasts;
+    let emitted;
 
     beforeEach(() => {
         const noop = () => {};
         shown = [];
         refreshes = 0;
+        toasts = [];
+        emitted = [];
         context = vm.createContext({
             isRulesActive: true,
             isPresenter: false,
@@ -42,12 +56,20 @@ describe('AI chats disabled by the moderator', () => {
             chatMessage: { blur: noop },
             rc: { roomMessage: noop },
             elemDisplay: noop,
+            updateAIAccessUI: noop,
+            localStorageSettings: {},
             getRoomParticipants: () => refreshes++,
         });
         const methods = [
-            'updateRoomModerator',
             'handleUpdateRoomModerator',
+            'getAIChatAccess',
             'isAIChatDisabled',
+            'warnAIChatDenied',
+            'getAIAccessSettingKey',
+            'getSavedAIAccessMode',
+            'syncAIAccess',
+            'getAIGrants',
+            'handleAIAccess',
             'refreshAIChats',
             'leaveDisabledAIChat',
             'leaveCurrentChat',
@@ -56,9 +78,11 @@ describe('AI chats disabled by the moderator', () => {
         rc = new RoomClient();
         Object.assign(rc, {
             _moderator: {},
+            aiAccess: buildAccess(),
+            userLog: (icon, message) => toasts.push(message),
             chatPeerId: 'all',
             isChatOpen: true,
-            socket: { emit: noop },
+            socket: { emit: (event, data) => emitted.push({ event, ...data }) },
             getModeratorData: (data) => data,
             showPeerAboutAndMessages: (id) => shown.push(id),
             toggleChat: () => (rc.isChatOpen = false),
@@ -69,26 +93,57 @@ describe('AI chats disabled by the moderator', () => {
         });
     });
 
-    for (const { id, rule } of AI_CHATS) {
-        it(`applies the ${id} rule to the guests already in the room`, () => {
+    for (const { id, provider } of AI_CHATS) {
+        it(`applies a ${id} change to the people already in the room`, () => {
             rc.chatPeerId = id;
-            rc.handleUpdateRoomModerator({ type: rule, status: true });
+            rc.handleAIAccess({ access: buildAccess({ denied: [provider] }) });
             assert.equal(rc.isAIChatDisabled(id), true);
             assert.deepEqual(shown, ['all']);
             assert.equal(refreshes, 1);
 
-            rc.handleUpdateRoomModerator({ type: rule, status: false });
+            rc.handleAIAccess({ access: buildAccess() });
             assert.equal(rc.isAIChatDisabled(id), false);
             assert.equal(refreshes, 2);
+            assert.deepEqual(toasts, [`You can no longer use ${id}`, `You can now use ${id}`]);
         });
 
-        it(`applies the ${id} rule to the presenter that changes it`, () => {
-            context.isPresenter = true;
-            rc.updateRoomModerator({ type: rule, status: true });
-            assert.equal(rc.isAIChatDisabled(id), true);
-            assert.equal(refreshes, 1);
+        it(`tells who denies ${id}`, () => {
+            rc.aiAccess = buildAccess({ denied: [provider], reason: 'server' });
+            rc.warnAIChatDenied(id);
+            rc.aiAccess = buildAccess({ denied: [provider] });
+            rc.warnAIChatDenied(id);
+            assert.deepEqual(toasts, [
+                `You are not allowed to use ${id} on this server`,
+                `The moderator does not allow you to chat with ${id}`,
+            ]);
         });
     }
+
+    it('applies the saved choice, a disabled assistant of older settings included, only where it can manage it', () => {
+        rc.aiAccess = buildAccess({ canManage: true });
+        context.localStorageSettings = { moderator_chat_cant_chatgpt: true, moderator_deep_seek_access: 'presenters' };
+        rc.syncAIAccess();
+        assert.deepEqual(emitted, [
+            { event: 'updateAIAccess', provider: 'chatGPT', mode: 'nobody', initial: true },
+            { event: 'updateAIAccess', provider: 'deepSeek', mode: 'presenters', initial: true },
+        ]);
+
+        emitted = [];
+        rc.aiAccess = buildAccess();
+        rc.syncAIAccess();
+        assert.deepEqual(emitted, []);
+    });
+
+    it('offers to allow only the people the server accepts, in the selected people mode', () => {
+        const people = { canManage: true, eligible: ['bob', 'carol'], selected: ['bob'] };
+        const labels = (id) => Array.from(rc.getAIGrants(id), ({ label }) => label);
+        rc.aiAccess = buildAccess({ ...people, mode: 'selected' });
+        assert.deepEqual(labels('bob'), ['Remove ChatGPT access', 'Remove DeepSeek access']);
+        assert.deepEqual(labels('carol'), ['Allow ChatGPT', 'Allow DeepSeek']);
+        assert.deepEqual(labels('guest'), []);
+        rc.aiAccess = buildAccess({ ...people, mode: 'everyone' });
+        assert.deepEqual(labels('carol'), []);
+    });
 
     it('refreshes the list when the public chat is disabled or enabled again', () => {
         rc.handleUpdateRoomModerator({ type: 'chat_cant_publicly', status: true });
@@ -99,7 +154,7 @@ describe('AI chats disabled by the moderator', () => {
 
     it('keeps the open conversation when another assistant is disabled', () => {
         rc.chatPeerId = 'DeepSeek';
-        rc.handleUpdateRoomModerator({ type: 'chat_cant_chatgpt', status: true });
+        rc.handleAIAccess({ access: buildAccess({ denied: ['chatGPT'] }) });
         assert.deepEqual(shown, []);
         assert.equal(rc.chatPeerId, 'DeepSeek');
     });
@@ -108,7 +163,7 @@ describe('AI chats disabled by the moderator', () => {
         context.isChatGPTOn = true;
         rc.chatPeerId = 'ChatGPT';
         rc._moderator.chat_cant_publicly = true;
-        rc.handleUpdateRoomModerator({ type: 'chat_cant_chatgpt', status: true });
+        rc.handleAIAccess({ access: buildAccess({ denied: ['chatGPT'] }) });
         assert.equal(rc.isChatOpen, false);
         assert.equal(rc.chatPeerId, 'all');
         assert.equal(context.isChatGPTOn, false);
@@ -118,7 +173,7 @@ describe('AI chats disabled by the moderator', () => {
     it('does not mark public messages as read while the chat is closed', () => {
         rc.isChatOpen = false;
         rc.chatPeerId = 'ChatGPT';
-        rc.handleUpdateRoomModerator({ type: 'chat_cant_chatgpt', status: true });
+        rc.handleAIAccess({ access: buildAccess({ denied: ['chatGPT'] }) });
         assert.equal(rc.chatPeerId, 'all');
         assert.deepEqual(shown, []);
     });
@@ -141,6 +196,7 @@ describe('AI chats in the participants list', () => {
                 chatPeerName: 'all',
                 _moderator: { chat_cant_publicly: isPublicChatDisabled },
                 isAIChatDisabled: (id) => disabled.includes(id),
+                canManageAIChat: () => isPresenter,
             },
             renderRoomTemplate: (template, { text = {}, html = {}, attrs = {} }) => {
                 if (template === 'participantListStatusTemplate') return text.statusText;
