@@ -14945,17 +14945,13 @@ class RoomClient {
                 notifySwitch(`${icons.recording} Only host recording ${status}`);
                 break;
             case 'showChat':
-                active
-                    ? notifySwitch(`${icons.chat} Chat will be shown, when you receive a message`)
-                    : notifySwitch(`${icons.chat} Chat not will be shown, when you receive a message`);
+                notifySwitch(`${icons.chat} Auto-open chat ${status}`);
                 break;
             case 'speechMessages':
-                notifySwitch(`${icons.speech} Speech incoming messages ${status}`);
+                notifySwitch(`${icons.speech} Read incoming messages aloud ${status}`);
                 break;
             case 'transcriptShowOnMsg':
-                active
-                    ? notifySwitch(`${icons.transcript} Transcript will be shown, when you receive a message`)
-                    : notifySwitch(`${icons.transcript} Transcript not will be shown, when you receive a message`);
+                notifySwitch(`${icons.transcript} Auto-open transcript ${status}`);
                 break;
             case 'transcriptSendToAll':
                 active

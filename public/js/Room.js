@@ -839,9 +839,9 @@ async function initClient() {
         setTippy('chatCleanTextButton', 'Clear', 'top');
         setTippy('chatPasteButton', 'Paste', 'top');
         setTippy('chatSendButton', 'Send', 'top');
-        setTippy('showChatOnMsg', 'Show chat on new message comes', 'bottom');
-        setTippy('speechIncomingMsg', 'Speech the incoming messages', 'bottom');
-        setTippy('chatTime12h', 'Show message time in 12-hour AM/PM format', 'bottom');
+        setTippy('showChatOnMsg', 'Open chat on new messages', 'bottom');
+        setTippy('speechIncomingMsg', 'Read incoming messages aloud', 'bottom');
+        setTippy('chatTime12h', 'Use 12-hour AM/PM time', 'bottom');
         setTippy('chatSpeechStartButton', 'Start speech recognition', 'top');
         setTippy('chatSpeechStopButton', 'Stop speech recognition', 'top');
         setTippy('chatEmojiButton', 'Emoji', 'top');
@@ -889,7 +889,7 @@ async function initClient() {
         setTippy('transcriptionMaxBtn', 'Maximize', 'bottom');
         setTippy('transcriptionMinBtn', 'Minimize', 'bottom');
         setTippy('transcriptionSpeechStatus', 'Status', 'bottom');
-        setTippy('transcriptShowOnMsg', 'Show transcript on new message comes', 'bottom');
+        setTippy('transcriptShowOnMsg', 'Open transcript on new messages', 'bottom');
         setTippy('transcriptSendToAll', 'When enabled, your transcription will be sent to all participants', 'bottom');
         setTippy(
             'transcriptWhisperMode',
