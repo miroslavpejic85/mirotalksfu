@@ -5,14 +5,12 @@ class LocalStorage {
         this.MEDIA_TYPE = {
             audio: 'audio',
             video: 'video',
-            audioVideo: 'audioVideo',
             speaker: 'speaker',
         };
 
         this.INIT_CONFIG = {
             audio: true,
             video: true,
-            audioVideo: true,
         };
 
         this.SFU_SETTINGS = {
@@ -121,9 +119,6 @@ class LocalStorage {
                 break;
             case this.MEDIA_TYPE.video:
                 this.INIT_CONFIG.video = status;
-                break;
-            case this.MEDIA_TYPE.audioVideo:
-                this.INIT_CONFIG.audioVideo = status;
                 break;
             default:
                 break;

@@ -456,7 +456,6 @@ let unusableSavedDevices = { audio: false, video: false }; // saved device is pr
 let isRetryingMedia = false;
 let isVideoPrivacyActive = false;
 let isRecording = false;
-let isAudioVideoAllowed = false;
 let isParticipantsListOpen = false;
 let isBreakoutPanelOpen = false;
 let breakoutRooms = [];
@@ -1381,9 +1380,6 @@ function setupInitButtons() {
         if (isMediaUnavailable('audio')) return showMediaUnavailable('audio');
         handleAudio();
     };
-    initAudioVideoButton.onclick = async (e) => {
-        await handleAudioVideo(e);
-    };
     initStartScreenButton.onclick = async () => {
         await toggleScreenSharing();
     };
@@ -1601,7 +1597,7 @@ async function retryAudioAccess(isPreJoin) {
         setColor(initAudioButton, 'var(--ink)');
         setColor(startAudioButton, 'var(--ink)');
         lS.setInitConfig(lS.MEDIA_TYPE.audio, true);
-        refreshInitAudioVideoButtons();
+        if (!isMobileDevice) show(initVideoAudioRefreshButton);
     }
     return true;
 }
@@ -1623,7 +1619,7 @@ async function retryVideoAccess(isPreJoin) {
         setColor(initVideoButton, 'var(--ink)');
         setColor(startVideoButton, 'var(--ink)');
         lS.setInitConfig(lS.MEDIA_TYPE.video, true);
-        refreshInitAudioVideoButtons();
+        if (!isMobileDevice) show(initVideoAudioRefreshButton);
         elemDisplay('initVideo', true);
         elemDisplay('initVideoLoader', true, 'flex');
         updateInitVideoOff();
@@ -1635,19 +1631,6 @@ async function retryVideoAccess(isPreJoin) {
     showVirtualBackgroundTab();
     showVideoEffectsTab();
     return true;
-}
-
-/**
- * Re-evaluate the pre-join "audio & video" and refresh buttons after a device became available
- */
-function refreshInitAudioVideoButtons() {
-    isAudioVideoAllowed = isAudioAllowed && isVideoAllowed;
-    if (isEnumerateAudioDevices && isEnumerateVideoDevices) {
-        show(initAudioVideoButton);
-        initAudioVideoButton.className = 'fas fa-eye' + (isAudioVideoAllowed ? '' : '-slash');
-        setColor(initAudioVideoButton, isAudioVideoAllowed ? 'var(--ink)' : 'red');
-    }
-    if (!isMobileDevice) show(initVideoAudioRefreshButton);
 }
 
 // ####################################################
@@ -2066,16 +2049,12 @@ function isValidDuration(duration) {
 // INIT CONFIG
 // ####################################################
 
-async function checkInitConfig() {
+function checkInitConfig() {
     const localStorageInitConfig = lS.getLocalStorageInitConfig();
     console.log('04.5 ----> Get init config', localStorageInitConfig);
     if (localStorageInitConfig) {
-        if (isAudioVideoAllowed && !localStorageInitConfig.audioVideo) {
-            await handleAudioVideo();
-        } else {
-            if (isAudioAllowed && !localStorageInitConfig.audio) handleAudio();
-            if (isVideoAllowed && !localStorageInitConfig.video) handleVideo();
-        }
+        if (isAudioAllowed && !localStorageInitConfig.audio) handleAudio();
+        if (isVideoAllowed && !localStorageInitConfig.video) handleVideo();
     }
 }
 
@@ -2270,7 +2249,6 @@ async function whoAreYou() {
         elemDisplay('initVideo', false);
         elemDisplay('initVideoLoader', false);
         elemDisplay('initVideoButton', false);
-        elemDisplay('initAudioVideoButton', false);
         elemDisplay('initVideoAudioRefreshButton', false);
         elemDisplay('initVideoSelect', false);
         initVideoContainerShow(false);
@@ -2278,7 +2256,6 @@ async function whoAreYou() {
     if (!BUTTONS.main.startAudioButton) {
         isAudioAllowed = false;
         elemDisplay('initAudioButton', false);
-        elemDisplay('initAudioVideoButton', false);
         elemDisplay('initVideoAudioRefreshButton', false);
         elemDisplay('initMicrophoneSelect', false);
         elemDisplay('initSpeakerSelect', false);
@@ -2504,39 +2481,6 @@ function handleVideo() {
     setColor(startVideoButton, isVideoAllowed ? 'var(--ink)' : 'red');
     checkInitVideo(isVideoAllowed);
     lS.setInitConfig(lS.MEDIA_TYPE.video, isVideoAllowed);
-
-    hideInitImageGrids();
-    hideInitVideoEffects();
-
-    isVideoAllowed && isVirtualBackgroundAvailable()
-        ? show(initVirtualBackgroundButton)
-        : hide(initVirtualBackgroundButton);
-    isVideoAllowed && isVideoEffectsAvailable() ? show(initVideoEffectsButton) : hide(initVideoEffectsButton);
-}
-
-async function handleAudioVideo() {
-    isAudioVideoAllowed = isAudioVideoAllowed ? false : true;
-    isAudioAllowed = isAudioVideoAllowed;
-    isVideoAllowed = isAudioVideoAllowed;
-    lS.setInitConfig(lS.MEDIA_TYPE.audio, isAudioVideoAllowed);
-    lS.setInitConfig(lS.MEDIA_TYPE.video, isAudioVideoAllowed);
-    lS.setInitConfig(lS.MEDIA_TYPE.audioVideo, isAudioVideoAllowed);
-    initAudioButton.className = 'fas fa-microphone' + (isAudioVideoAllowed ? '' : '-slash');
-    initVideoButton.className = 'fas fa-video' + (isAudioVideoAllowed ? '' : '-slash');
-    initAudioVideoButton.className = 'fas fa-eye' + (isAudioVideoAllowed ? '' : '-slash');
-    if (!isAudioVideoAllowed) {
-        hide(initAudioButton);
-        hide(initVideoButton);
-        hide(initVideoAudioRefreshButton);
-    }
-    if (isAudioAllowed && isVideoAllowed && !isMobileDevice) show(initVideoAudioRefreshButton);
-    setColor(initAudioVideoButton, isAudioVideoAllowed ? 'var(--ink)' : 'red');
-    setColor(initAudioButton, isAudioAllowed ? 'var(--ink)' : 'red');
-    setColor(initVideoButton, isVideoAllowed ? 'var(--ink)' : 'red');
-    setColor(startAudioButton, isAudioAllowed ? 'var(--ink)' : 'red');
-    setColor(startVideoButton, isVideoAllowed ? 'var(--ink)' : 'red');
-    await checkInitVideo(isVideoAllowed);
-    checkInitAudio(isAudioAllowed);
 
     hideInitImageGrids();
     hideInitVideoEffects();
@@ -4849,7 +4793,6 @@ function setButtonsInit() {
     if (!isMobileDevice) {
         setTippy('initAudioButton', 'Toggle the audio', 'top');
         setTippy('initVideoButton', 'Toggle the video', 'top');
-        setTippy('initAudioVideoButton', 'Toggle the audio & video', 'top');
         setTippy('initStartScreenButton', 'Toggle screen sharing', 'top');
         setTippy('initStopScreenButton', 'Toggle screen sharing', 'top');
         setTippy('initVideoMirrorButton', 'Toggle video mirror', 'top');
@@ -4860,9 +4803,7 @@ function setButtonsInit() {
     }
     if (!isAudioAllowed && !isMediaUnavailable('audio')) hide(initAudioButton);
     if (!isVideoAllowed && !isMediaUnavailable('video')) hide(initVideoButton);
-    if (!isAudioAllowed || !isVideoAllowed) hide(initAudioVideoButton);
     if ((!isAudioAllowed && !isVideoAllowed) || isMobileDevice) hide(initVideoAudioRefreshButton);
-    isAudioVideoAllowed = isAudioAllowed && isVideoAllowed;
 }
 
 function handleSelectsInit() {
@@ -5014,7 +4955,6 @@ async function changeCamera(deviceId) {
             isInitVideoLoaded = true;
             initVideoSelect.disabled = true;
             hide(initVideoSelect);
-            hide(initAudioVideoButton);
             elemDisplay('initVideo', false);
             elemDisplay('initVideoLoader', false);
             initVideoOffShow();
@@ -5181,7 +5121,6 @@ async function toggleScreenSharing() {
                 hide(initStartScreenButton);
                 disable(initVideoSelect, true);
                 disable(initVideoButton, true);
-                disable(initAudioVideoButton, true);
                 disable(initVideoAudioRefreshButton, true);
                 disable(initVirtualBackgroundButton, true);
                 disable(initVideoEffectsButton, true);
@@ -5198,7 +5137,6 @@ async function toggleScreenSharing() {
         show(initStartScreenButton);
         disable(initVideoSelect, false);
         disable(initVideoButton, false);
-        disable(initAudioVideoButton, false);
         disable(initVideoAudioRefreshButton, false);
         disable(initVirtualBackgroundButton, false);
         disable(initVideoEffectsButton, false);

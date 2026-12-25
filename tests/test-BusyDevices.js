@@ -107,7 +107,6 @@ describe('busy or broken default media devices', () => {
             initStream: null,
             joinRoomWithScreen: false,
             isInitVideoLoaded: false,
-            initAudioVideoButton: {},
             initVideoOffShow() {},
             elemDisplay() {},
             updateMediaUnavailableUI: sinon.spy(),
