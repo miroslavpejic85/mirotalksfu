@@ -116,7 +116,7 @@ function sendEmailNotifications(event, data, notifications) {
         sendEmail(subject, body, emailSendTo);
         return true;
     }
-    log.error('sendEmailNotifications: Invalid email', { email: emailTo });
+    log.error('sendEmailNotifications: Invalid email', { email: emailSendTo });
     return false;
 }
 
