@@ -289,6 +289,7 @@ function resetZoom() {
         video.style.scale = '';
         video.style.translate = '';
         video.style.transformOrigin = 'center';
+        video.dispatchEvent(new Event('zoomreset')); // Also forget the mouse zoom
     });
 }
 
