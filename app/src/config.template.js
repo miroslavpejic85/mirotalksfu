@@ -1427,25 +1427,36 @@ module.exports = {
         /**
          * IP Geolocation Service Configuration
          * ===================================
-         * Enables lookup of geographical information based on IP addresses using the GeoJS.io API.
+         * Enables lookup of geographical information based on IP addresses.
          *
          * Core Settings:
          * ---------------------
          * - enabled: Enable/disable the IP lookup functionality [true/false] default false
+         * - provider: Geolocation provider ('geojs' or 'ip2location') default 'geojs'
+         * - apiKey: Optional IP2Location.io API key (sent as Bearer token when provider is 'ip2location')
          *
          * Service Details:
          * --------------
-         * - Uses GeoJS.io free API service (https://www.geojs.io/)
-         * - Returns JSON data containing:
-         *   - Country, region, city
-         *   - Latitude/longitude
-         *   - Timezone and organization
-         * - Rate limits: 60 requests/minute (free tier)
+         * - geojs: GeoJS.io free API service (https://www.geojs.io/), 60 requests/minute
+         * - ip2location: IP2Location.io API (https://www.ip2location.io/), 1,000 queries/day keyless
+         *   or 50,000 queries/month with a free API key; returns country_code, country_name,
+         *   region_name, city_name, latitude, longitude, zip_code, time_zone (UTC offset), asn, as, is_proxy
          */
         IPLookup: {
             enabled: process.env.IP_LOOKUP_ENABLED === 'true',
+            provider: (process.env.IP_LOOKUP_PROVIDER || 'geojs').trim().toLowerCase(),
+            apiKey: (process.env.IP2LOCATION_API_KEY || '').trim(),
             getEndpoint(ip) {
+                if (this.provider === 'ip2location') {
+                    return `https://api.ip2location.io/?ip=${encodeURIComponent(ip)}`;
+                }
                 return `https://get.geojs.io/v1/ip/geo/${ip}.json`;
+            },
+            getHeaders() {
+                if (this.provider === 'ip2location' && this.apiKey) {
+                    return { Authorization: `Bearer ${this.apiKey}` };
+                }
+                return {};
             },
         },
 

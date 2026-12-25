@@ -7765,9 +7765,11 @@ function startServer() {
 
     async function getPeerGeoLocation(ip) {
         const endpoint = config?.integrations?.IPLookup?.getEndpoint(ip);
+        const headers = config?.integrations?.IPLookup?.getHeaders?.() || {};
         log.debug('Get peer geo', { ip: ip, endpoint: endpoint });
+        const requestOptions = Object.keys(headers).length > 0 ? { headers } : undefined;
         return axios
-            .get(endpoint)
+            .get(endpoint, requestOptions)
             .then((response) => response.data)
             .catch((error) => log.error(error));
     }
