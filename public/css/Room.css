@@ -1320,6 +1320,7 @@ img.vb-video-thumb {
 
 .current-session-time {
     font-size: 14px;
+    font-variant-numeric: tabular-nums; /* same width every second */
     color: var(--ink);
     margin-right: 5px;
 }

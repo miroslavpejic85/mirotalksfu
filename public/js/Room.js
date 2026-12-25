@@ -3987,13 +3987,11 @@ function elementNotFound(element) {
 function startSessionTimer() {
     sessionTime.style.display = 'inline';
     let callStartTime = Date.now();
-    let callElapsedSecondsTime = 0;
     setInterval(function printTime() {
-        callElapsedSecondsTime++;
-        let callElapsedTime = Date.now() - callStartTime;
-        sessionTime.innerText = getTimeToString(callElapsedTime);
+        const callElapsedTime = getTimeToString(Date.now() - callStartTime);
+        sessionTime.innerText = callElapsedTime;
         const myCurrentSessionTime = document.querySelector('.current-session-time.notranslate');
-        if (myCurrentSessionTime) myCurrentSessionTime.innerText = secondsToHms(callElapsedSecondsTime);
+        if (myCurrentSessionTime) myCurrentSessionTime.innerText = callElapsedTime;
     }, 1000);
 }
 
@@ -4008,17 +4006,6 @@ function getTimeToString(time) {
     let formattedMM = mm.toString().padStart(2, '0');
     let formattedSS = ss.toString().padStart(2, '0');
     return `${formattedHH}:${formattedMM}:${formattedSS}`;
-}
-
-function secondsToHms(d) {
-    d = Number(d);
-    const h = Math.floor(d / 3600);
-    const m = Math.floor((d % 3600) / 60);
-    const s = Math.floor((d % 3600) % 60);
-    const hDisplay = h > 0 ? h + 'h' : '';
-    const mDisplay = m > 0 ? m + 'm' : '';
-    const sDisplay = s > 0 ? s + 's' : '';
-    return hDisplay + ' ' + mDisplay + ' ' + sDisplay;
 }
 
 // ####################################################
