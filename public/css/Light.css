@@ -19,7 +19,7 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
     --light-green: #11703a;
     --light-blue: #1d56c0;
     --light-amber: #8a5300;
-    --icon-lit: #b45309; /* open picker, raised hand: yellow in the dark themes */
+    --icon-lit: #b45309; /* open picker, raised hand, stop screen share: yellow or orange in the dark themes */
     --chat-send-ink: #fff;
     --select-icon-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23111111' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
     --select-icon-video: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='23 7 16 12 23 17 23 7'/%3e%3crect x='1' y='5' width='15' height='14' rx='2' ry='2'/%3e%3c/svg%3e");
@@ -204,7 +204,7 @@ html[data-scheme='light'] body .flatpickr-calendar {
     background: var(--surface-2) !important;
 }
 
-[data-scheme='light'] .vfx-panel :is(.vfx-turn-off-all, .vfx-chip) {
+[data-scheme='light'] :is(.vfx-panel .vfx-turn-off-all, .vfx-chip) {
     color: var(--ink);
 }
 
@@ -237,7 +237,9 @@ html[data-scheme='light'] body .flatpickr-calendar {
         #chatCloseButton,
         #pollCloseBtn,
         #editorCloseBtn,
-        #transcriptionCloseBtn
+        #transcriptionCloseBtn,
+        #breakoutPanelCloseBtn,
+        .room-emoji-close-btn
     ):hover {
     color: var(--danger-text) !important;
 }
@@ -271,6 +273,7 @@ html[data-scheme='light'] body .flatpickr-calendar {
 [data-scheme='light']
     :is(
         #about b,
+        #receiveHideBtn:hover,
         #tabSipPhone .sip-account-summary,
         .file-item::before,
         .chat-peer-badge.assistant-green,

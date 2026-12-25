@@ -753,7 +753,6 @@ body {
 }
 
 .init-user button:hover {
-    color: white;
     border-color: var(--room-border-strong);
     background: var(--room-control-hover);
     transform: translateY(-2px);
@@ -2935,7 +2934,7 @@ img.vb-video-thumb {
 
 #tabSipPhone :is(.sip-btn-call, .sip-btn-accept) {
     border-color: #16a34a;
-    background: #16a34a;
+    background: #16a34a !important; /* disabled too: .btn-custom:hover would turn it gray */
     color: #fff;
 }
 
@@ -8430,7 +8429,7 @@ button:hover {
 }
 
 .orange {
-    color: orange !important;
+    color: var(--icon-lit, orange) !important;
 }
 
 .state-on {
@@ -8640,7 +8639,8 @@ button:hover {
     outline: none;
 }
 
-.lobby-action-btn--accept {
+.lobby-action-btn--accept,
+.lobby-action-btn--accept:hover {
     background: #15803d;
 }
 
@@ -8649,7 +8649,8 @@ button:hover {
     box-shadow: 0 0 0 3px rgba(72, 214, 155, 0.22);
 }
 
-.lobby-action-btn--reject {
+.lobby-action-btn--reject,
+.lobby-action-btn--reject:hover {
     background: #b42332;
 }
 
@@ -11132,6 +11133,7 @@ hr {
 }
 
 .breakout-toolbar-btn:hover {
+    background: var(--swal-confirm-bg, #315bd6);
     filter: brightness(1.1);
 }
 
@@ -11157,6 +11159,7 @@ hr {
 }
 
 .breakout-toolbar-help-btn:hover {
+    background: #b45309;
     filter: brightness(1.1);
 }
 
@@ -11659,6 +11662,10 @@ hr {
         background 0.18s ease,
         box-shadow 0.18s ease;
     flex-shrink: 0;
+}
+
+.breakout-broadcast-all-btn:hover {
+    background: var(--swal-confirm-bg, #315bd6);
 }
 
 .breakout-broadcast-all-btn:hover:not(:disabled) {
