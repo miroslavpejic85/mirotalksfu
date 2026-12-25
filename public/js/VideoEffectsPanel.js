@@ -257,7 +257,7 @@ class VideoEffectsPanel {
                 id: 'autoFraming',
                 tab: null,
                 label: t('Auto framing'),
-                icon: 'fas fa-expand',
+                icon: 'fas fa-expand icon-auto-framing',
                 remove: () => this.setAutoFraming(false),
             });
         }
@@ -1057,7 +1057,10 @@ class VideoEffectsPanel {
         const row = VideoEffectsPanel.element('div', 'vfx-toggle');
         const text = VideoEffectsPanel.element('label', 'vfx-toggle-text', { for: id });
         const name = VideoEffectsPanel.element('span', 'vfx-toggle-name');
-        name.append(VideoEffectsPanel.icon('fas fa-expand'), document.createTextNode(` ${t('Auto framing')}`));
+        name.append(
+            VideoEffectsPanel.icon('fas fa-expand icon-auto-framing'),
+            document.createTextNode(` ${t('Auto framing')}`)
+        );
         const hint = VideoEffectsPanel.element('span', 'vfx-toggle-hint');
         hint.textContent = t('Keeps you centered in the frame as you move.');
         text.append(name, hint);

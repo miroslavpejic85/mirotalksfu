@@ -38,6 +38,21 @@
     padding: 0;
 }
 
+/* Auto framing: a person inside the fa-expand corners, so it does not read as full screen */
+.icon-auto-framing {
+    position: relative;
+}
+
+.icon-auto-framing::after {
+    content: '\f007';
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    font-size: 0.5em;
+    line-height: 1;
+    transform: translate(-50%, -50%);
+}
+
 /* Generic small buttons inside the panel (override the settings tab button style) */
 .vfx-panel button {
     width: auto;

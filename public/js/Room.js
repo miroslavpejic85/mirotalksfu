@@ -8402,7 +8402,7 @@ function setupQuickDeviceSwitchDropdowns() {
                 videoMenu,
                 'deviceMenuAutoFraming',
                 'Auto framing',
-                'fas fa-expand',
+                'fas fa-expand icon-auto-framing',
                 !!videoEffects.autoFraming,
                 async (enabled) => {
                     await getVideoEffectsPanel()?.setAutoFraming(enabled);
