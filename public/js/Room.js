@@ -6555,8 +6555,8 @@ function handleRoomEmojiPicker() {
         emojiRoomButton.setAttribute('aria-pressed', String(isOpen));
         raiseHandRoomReactionsBtn.classList.toggle('is-active', isOpen);
         raiseHandRoomReactionsBtn.setAttribute('aria-pressed', String(isOpen));
-        setColor(emojiRoomIcon, isOpen ? '#FFD600' : 'var(--ink)');
-        setColor(raiseHandRoomReactionsBtn.querySelector('i'), isOpen ? '#FFD600' : '');
+        setColor(emojiRoomIcon, isOpen ? 'var(--icon-lit, #FFD600)' : 'var(--ink)');
+        setColor(raiseHandRoomReactionsBtn.querySelector('i'), isOpen ? 'var(--icon-lit, #FFD600)' : '');
     }
 }
 
@@ -6796,7 +6796,7 @@ function handleRoomClientEvents() {
         hide(raiseHandButton);
         show(lowerHandButton);
         show(raiseHandSplit);
-        setColor(lowerHandIcon, '#FFD700');
+        setColor(lowerHandIcon, 'var(--icon-lit, #FFD700)');
         hand = true;
     });
     rc.on(RoomClient.EVENTS.lowerHand, () => {

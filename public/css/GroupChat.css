@@ -755,7 +755,7 @@
     height: 38px;
     border-radius: 8px;
     background: var(--dd-color);
-    color: #111;
+    color: var(--chat-send-ink, #111);
     border: none;
     cursor: pointer;
     display: inline-flex;
@@ -784,14 +784,14 @@
 .chat-send-btn:focus,
 .chat-send-btn:focus-visible {
     background: var(--dd-color);
-    color: #111;
+    color: var(--chat-send-ink, #111);
     border-radius: 8px;
     filter: brightness(1.1);
 }
 
 .chat-send-btn:active {
     background: var(--dd-color);
-    color: #111;
+    color: var(--chat-send-ink, #111);
     border-radius: 8px;
     transform: scale(0.92);
 }

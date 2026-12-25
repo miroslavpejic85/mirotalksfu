@@ -19,6 +19,8 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
     --light-green: #11703a;
     --light-blue: #1d56c0;
     --light-amber: #8a5300;
+    --icon-lit: #b45309; /* open picker, raised hand: yellow in the dark themes */
+    --chat-send-ink: #fff;
     --select-icon-chevron: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3e%3cpath fill='none' stroke='%23111111' stroke-linecap='round' stroke-linejoin='round' stroke-width='2' d='m2 5 6 6 6-6'/%3e%3c/svg%3e");
     --select-icon-video: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolygon points='23 7 16 12 23 17 23 7'/%3e%3crect x='1' y='5' width='15' height='14' rx='2' ry='2'/%3e%3c/svg%3e");
     --select-icon-mic: url("data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23444444' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpath d='M12 1a3 3 0 0 0-3 3v8a3 3 0 0 0 6 0V4a3 3 0 0 0-3-3z'/%3e%3cpath d='M19 10v2a7 7 0 0 1-14 0v-2'/%3e%3cline x1='12' y1='19' x2='12' y2='23'/%3e%3cline x1='8' y1='23' x2='16' y2='23'/%3e%3c/svg%3e");
@@ -51,6 +53,7 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
     --light-green: #5ad17f;
     --light-blue: #8ed2ff;
     --light-amber: #ffd700;
+    --icon-lit: initial;
     --dd-color: #e8e8ec;
     --room-accent: #e8e8ec;
     color-scheme: dark;
@@ -66,6 +69,12 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
 
 [data-scheme='light'] [data-camera-off='true'] > .tile-badges > .fa-microphone-slash {
     background: #fff;
+}
+
+[data-scheme='light'] :is(#loadingDiv, #mySettings) .spinner-ring,
+[data-scheme='light'] :is(#loadingDiv, #mySettings) .spinner-ring::before {
+    border-color: rgba(var(--ink-rgb), 0.12);
+    border-top-color: var(--ink);
 }
 
 /* The spotlight that follows the mouse only darkens a white page */
@@ -97,6 +106,42 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
 [data-scheme='light'] .swal2-popup .swal2-icon.swal2-warning {
     border-color: #b45309;
     color: #b45309;
+}
+
+[data-scheme='light'] .chat-action-icon-btns #participantsHiddenBtn.is-filtering {
+    color: #fff !important;
+}
+
+[data-scheme='light'] .vfx-panel .vfx-card.active::before {
+    color: #fff;
+}
+
+/* White images of the dialogs. The colored ones (recording, feedback, banned...) stay as they are */
+[data-scheme='light']
+    .swal2-image:is(
+        [src='../images/broadcasting.png'],
+        [src='../images/delete.png'],
+        [src='../images/geolocation.png'],
+        [src='../images/hide.png'],
+        [src='../images/locked.png'],
+        [src='../images/mute.png'],
+        [src='../images/participant.png'],
+        [src='../images/participants.png'],
+        [src='../images/rtmp.png'],
+        [src='../images/save.png'],
+        [src='../images/start.png'],
+        [src='../images/stop.png'],
+        [src='../images/transcription.png'],
+        [src='../images/unhide.png'],
+        [src='../images/unmute.png'],
+        [src='../images/video-share.png'],
+        [src='../images/noise-suppression.svg']
+    ) {
+    filter: invert(1);
+}
+
+[data-scheme='light'] .whiteboardColorPicker:not(:hover) {
+    border-color: rgba(var(--ink-rgb), 0.3);
 }
 
 /* White drawings on a transparent background */

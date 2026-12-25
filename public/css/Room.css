@@ -9597,6 +9597,7 @@ button:hover {
     min-height: 36px;
     padding: 2px;
     border-radius: 8px;
+    background: var(--wb-control-surface);
 }
 
 .whiteboard-header-title button,
@@ -9634,7 +9635,7 @@ button:hover {
 
 .whiteboard-header-options button.is-active,
 .whiteboard-header-options button[aria-pressed='true'] {
-    background: var(--surface-2);
+    background: color-mix(in srgb, var(--wb-accent) 18%, transparent);
     color: var(--wb-accent) !important;
 }
 

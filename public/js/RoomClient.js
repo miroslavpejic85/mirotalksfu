@@ -9120,7 +9120,7 @@ class RoomClient {
         this.isChatEmojiOpen = isOpen;
         this.getId('chatEmoji').classList.toggle('show', isOpen);
         const chatEmojiButton = this.getId('chatEmojiButton');
-        chatEmojiButton.style.color = isOpen ? '#FFFF00' : '#FFFFFF';
+        chatEmojiButton.style.color = isOpen ? 'var(--icon-lit, #FFFF00)' : 'var(--ink)';
         chatEmojiButton.setAttribute('aria-expanded', String(isOpen));
         if (!isOpen) this.setChatEmojiLocked(false);
     }
@@ -12963,7 +12963,7 @@ class RoomClient {
 
     saveLastRecordingInfo(recordingInfo) {
         const lastRecordingInfo = document.getElementById('lastRecordingInfo');
-        lastRecordingInfo.style.color = '#FFFFFF';
+        lastRecordingInfo.style.color = 'var(--ink)';
         lastRecordingInfo.innerHTML = renderRoomTemplate('lastRecordingInfoTemplate', {
             html: {
                 recordingInfo,
@@ -17516,7 +17516,7 @@ class RoomClient {
             li.style.display = shouldDisplay ? '' : 'none';
         }
         this.isToggleRaiseHand = !this.isToggleRaiseHand;
-        setColor(participantsRaiseHandBtn, this.isToggleRaiseHand ? '#FFD700' : 'var(--ink)');
+        setColor(participantsRaiseHandBtn, this.isToggleRaiseHand ? 'var(--icon-lit, #FFD700)' : 'var(--ink)');
     }
 
     // ####################################################
