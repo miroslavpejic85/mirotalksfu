@@ -8371,6 +8371,17 @@ select.select-with-icon.select-icon-provider {
     display: none !important;
 }
 
+/* Moderator: only presenters can share files */
+.file-sharing-blocked
+    :is(
+        #fileShareButton,
+        #fileShareExtraButton,
+        #fileShareChatButton,
+        .navbar-dropdown-item:has(> [id$='___sendFile'])
+    ) {
+    display: none !important;
+}
+
 .show {
     display: block !important;
 }

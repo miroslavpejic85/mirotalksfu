@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.55
+ * @version 3.1.56
  *
  */
 
@@ -4814,6 +4814,7 @@ function startServer() {
                 case 'chat_cant_privately':
                 case 'chat_cant_publicly':
                 case 'chat_cant_save':
+                case 'files_cant_share':
                 case 'media_cant_sharing':
                 case 'media_cant_control':
                 case 'polls_cant_create':
@@ -5026,6 +5027,8 @@ function startServer() {
 
             if (data.broadcast && room.isBroadcastGuest(socket.id)) return;
 
+            if (!room.canShareFiles(socket.id)) return;
+
             room.fileTargets.set(socket.id, data.broadcast ? 'all' : data.peer_id);
 
             log.debug('Send File Info', data);
@@ -5055,6 +5058,8 @@ function startServer() {
             if (!data.broadcast && !room.canSeePeer(socket.id, data.peer_id)) return;
 
             if (data.broadcast && room.isBroadcastGuest(socket.id)) return;
+
+            if (!room.canShareFiles(socket.id)) return;
 
             data.broadcast ? room.broadCast(socket.id, 'file', data) : room.sendTo(data.peer_id, 'file', data);
         });

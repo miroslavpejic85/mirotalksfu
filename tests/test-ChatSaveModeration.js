@@ -37,6 +37,7 @@ describe('chat save moderation', () => {
             socket: { emit: (event) => emitted.push(event) },
             getId: (id) => document.getElementById(id),
             updateShareMediaControls: noop,
+            updateFileSharingTools: noop,
         });
         const isHidden = () => document.getElementById('chatSaveButton').classList.contains('hidden');
         return { client, context, saved, warnings, emitted, isHidden };

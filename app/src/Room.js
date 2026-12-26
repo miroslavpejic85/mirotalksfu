@@ -85,6 +85,7 @@ module.exports = class Room {
             chat_cant_privately: false,
             chat_cant_publicly: false,
             chat_cant_save: false,
+            files_cant_share: false,
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
@@ -797,6 +798,9 @@ module.exports = class Room {
             case 'chat_cant_save':
                 this._moderator.chat_cant_save = data.status;
                 break;
+            case 'files_cant_share':
+                this._moderator.files_cant_share = data.status;
+                break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
                 break;
@@ -989,6 +993,11 @@ module.exports = class Room {
     // Security: in broadcast mode guests can't address the whole room with files, only the presenters
     isBroadcastGuest(peer_id) {
         return this._isBroadcasting && this.peers.get(peer_id)?.peer_presenter !== true;
+    }
+
+    // Security: the moderator can leave file sharing to the presenters only
+    canShareFiles(peer_id) {
+        return !this._moderator.files_cant_share || this.peers.get(peer_id)?.peer_presenter === true;
     }
 
     // Privacy: in broadcast mode only the presenters (and the peer itself) see a raised hand

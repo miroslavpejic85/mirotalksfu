@@ -33,6 +33,7 @@ describe('broadcast guest tools', () => {
         const client = Object.create(context.RoomClientForTest.prototype);
         Object.assign(client, {
             chatPeerId,
+            _moderator: {},
             getId: (id) => document.getElementById(id),
             userLog: (type) => warnings.push(type),
             sound() {},

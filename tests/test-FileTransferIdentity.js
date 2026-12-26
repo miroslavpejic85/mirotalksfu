@@ -20,6 +20,7 @@ describe('Socket.IO file transfer sender identity', () => {
             sendTo: sinon.spy(),
             canSeePeer: sinon.stub().returns(true),
             isBroadcastGuest: sinon.stub().returns(false),
+            canShareFiles: sinon.stub().returns(true),
             fileTargets: new Map(),
         };
         const peer = { peer_name: 'Bob', peer_avatar: 'https://example.com/bob.png' };
@@ -130,6 +131,24 @@ describe('Socket.IO file transfer sender identity', () => {
         handlers.file({ peer_id: 'carol-id', broadcast: false, fileData: 'x' });
 
         assert.equal(room.sendTo.callCount, 0);
+    });
+
+    it('blocks files, public and private, when the moderator does not allow them, but not the abort', () => {
+        const { handlers, room } = setup();
+        room.canShareFiles.returns(false);
+
+        for (const target of [
+            { peer_id: 'all', broadcast: true },
+            { peer_id: 'carol-id', broadcast: false },
+        ]) {
+            handlers.fileInfo({ ...target, fileName: 'a.txt' });
+            handlers.file({ ...target, fileData: 'x' });
+        }
+        assert.equal(room.sendTo.callCount, 0);
+        assert.equal(room.broadCast.callCount, 0);
+
+        handlers.fileAbort({ peer_name: 'Bob' });
+        assert.equal(room.broadCast.firstCall.args[1], 'fileAbort');
     });
 
     describe('broadcast guest', () => {

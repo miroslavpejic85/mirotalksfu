@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.55
+ * @version 3.1.56
  *
  */
 
@@ -376,6 +376,7 @@ class RoomClient {
             chat_cant_privately: false,
             chat_cant_publicly: false,
             chat_cant_save: false,
+            files_cant_share: false,
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
@@ -1080,6 +1081,7 @@ class RoomClient {
                 // Update `this._moderator` with properties from `room.moderator`, keeping existing ones.
                 this._moderator = { ...this._moderator, ...room.moderator };
                 this.updateChatSaveButton();
+                this.updateFileSharingTools();
 
                 if (this._moderator.video_start_privacy || localStorageSettings.moderator_video_start_privacy) {
                     this.peer_info.peer_video_privacy = true;
@@ -13642,7 +13644,23 @@ class RoomClient {
         return result.isConfirmed ? result.value : null;
     }
 
+    // Moderator "files_cant_share": only presenters can send files, everyone can still receive them
+    isFileSharingBlocked() {
+        return !!this._moderator.files_cant_share && !isPresenter;
+    }
+
+    warnFileSharingBlocked() {
+        this.userLog('warning', 'The moderator does not allow you to share files', 'top-end', 6000);
+    }
+
+    // A class on the body covers also the video menus created later
+    updateFileSharingTools() {
+        document.body.classList.toggle('file-sharing-blocked', this.isFileSharingBlocked());
+    }
+
     async selectFileToShare(peer_id, broadcast = false, peer_name = 'all') {
+        if (this.isFileSharingBlocked()) return this.warnFileSharingBlocked();
+
         if (broadcast && this.isBroadcastGuest()) return this.warnPublicShareLimited();
 
         this.sound('open');
@@ -13659,6 +13677,8 @@ class RoomClient {
     }
 
     sendFileInformations(file, peer_id, broadcast = false, peer_name = 'all') {
+        if (this.isFileSharingBlocked()) return this.warnFileSharingBlocked();
+
         if (broadcast && this.isBroadcastGuest()) return this.warnPublicShareLimited();
 
         if (this.isFileReaderRunning()) {
@@ -13777,6 +13797,12 @@ class RoomClient {
         this.fileReader.addEventListener('abort', (e) => console.log('fileReader aborted', e));
         this.fileReader.addEventListener('load', (e) => {
             if (!this.sendInProgress) return;
+
+            // The moderator blocked file sharing during the transfer: the server refuses the remaining chunks
+            if (this.isFileSharingBlocked()) {
+                this.stopSendingFile();
+                return this.warnFileSharingBlocked();
+            }
 
             // The host switched to broadcast during the transfer: the server refuses the remaining chunks
             if (broadcast && this.isBroadcastGuest()) {
@@ -15101,6 +15127,9 @@ class RoomClient {
             case 'chat_cant_save':
                 notifySwitch(`${icons.moderator} Moderator: only presenters can save the chat ${status}`);
                 break;
+            case 'files_cant_share':
+                notifySwitch(`${icons.moderator} Moderator: only presenters can share files ${status}`);
+                break;
             case 'media_cant_sharing':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't share media ${status}`);
                 break;
@@ -16271,6 +16300,7 @@ class RoomClient {
             handleRules(is_presenter, false);
             this.updateShareMediaControls();
             this.updateChatSaveButton();
+            this.updateFileSharingTools();
             this.updateBroadcastGuestTools();
             // Existing remote tiles were built with the previous role's flags; add/remove the
             // presenter-only moderation items so their menus reflect the new role.
@@ -17820,7 +17850,7 @@ class RoomClient {
                 if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
             }
             // Kept for when this presenter goes back to guest
-            if (data.type === 'chat_cant_save') this._moderator.chat_cant_save = data.status;
+            if (['chat_cant_save', 'files_cant_share'].includes(data.type)) this._moderator[data.type] = data.status;
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModerator', moderator);
         }
@@ -17829,6 +17859,7 @@ class RoomClient {
     updateRoomModeratorALL(data) {
         if (!isRulesActive || isPresenter) {
             this._moderator.chat_cant_save = data.chat_cant_save;
+            this._moderator.files_cant_share = data.files_cant_share;
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModeratorALL', moderator);
         }
@@ -18047,6 +18078,12 @@ class RoomClient {
                 this.updateChatSaveButton();
                 rc.roomMessage('chat_cant_save', data.status);
                 break;
+            case 'files_cant_share':
+                this._moderator.files_cant_share = data.status;
+                this.updateFileSharingTools();
+                if (isParticipantsListOpen) getRoomParticipants();
+                rc.roomMessage('files_cant_share', data.status);
+                break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
                 rc.roomMessage('media_cant_sharing', data.status);
@@ -18070,6 +18107,7 @@ class RoomClient {
     handleUpdateRoomModeratorALL(data) {
         this._moderator = data;
         this.updateChatSaveButton();
+        this.updateFileSharingTools();
         if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
         this.updateShareMediaControls();
         if (isParticipantsListOpen) getRoomParticipants();

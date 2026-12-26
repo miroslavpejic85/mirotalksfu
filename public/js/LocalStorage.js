@@ -33,6 +33,7 @@ class LocalStorage {
             moderator_chat_cant_save: false, // Only presenter can save the chat messages
             moderator_chatgpt_access: 'everyone', // Who can use ChatGPT: everyone | presenters | selected | nobody
             moderator_deep_seek_access: 'everyone', // Who can use DeepSeek: everyone | presenters | selected | nobody
+            moderator_files_cant_share: false, // Only presenter can share files
             moderator_media_cant_sharing: false, // Everyone can't share media
             moderator_media_cant_control: false, // Only presenters and the sharer can play/pause/seek/close shared media
             moderator_polls_cant_create: false, // Only presenter can create/edit/delete polls

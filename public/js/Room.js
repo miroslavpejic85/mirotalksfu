@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.55
+ * @version 3.1.56
  *
  */
 
@@ -5827,6 +5827,14 @@ function handleSelects() {
         rc.setAIAccessMode('deepSeek', e.currentTarget.value);
         e.target.blur();
     };
+    switchEveryoneCantShareFiles.onchange = (e) => {
+        const filesCantShare = e.currentTarget.checked;
+        rc.updateRoomModerator({ type: 'files_cant_share', status: filesCantShare });
+        rc.roomMessage('files_cant_share', filesCantShare);
+        localStorageSettings.moderator_files_cant_share = filesCantShare;
+        lS.setSettings(localStorageSettings);
+        e.target.blur();
+    };
     switchEveryoneCantMediaSharing.onchange = (e) => {
         const mediaCantSharing = e.currentTarget.checked;
         rc.updateRoomModerator({ type: 'media_cant_sharing', status: mediaCantSharing });
@@ -11242,12 +11250,14 @@ function getParticipantsList(peers) {
                 menuItems += pinMenuItem;
                 menuItems += hideFromGridMenuItem;
 
-                if (BUTTONS.participantsList.sendFileButton || !isBroadcastingEnabled) {
+                const canSendFile = BUTTONS.participantsList.sendFileButton && !rc.isFileSharingBlocked();
+
+                if (canSendFile || !isBroadcastingEnabled) {
                     menuItems += renderParticipantMenuGroup('Share');
                 }
 
                 // Broadcast guests only see the presenters here, so they can send files to them
-                if (BUTTONS.participantsList.sendFileButton) {
+                if (canSendFile) {
                     menuItems += renderParticipantMenuItem(
                         renderParticipantActionButton({
                             buttonClass: 'btn-sm ml5',
@@ -13333,7 +13343,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.55',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.56',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
