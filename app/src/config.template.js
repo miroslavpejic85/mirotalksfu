@@ -1470,8 +1470,9 @@ module.exports = {
          * Core Settings:
          * ---------------------
          * - enabled: Enable/disable the IP lookup functionality [true/false] default false
-         * - provider: Geolocation provider ('geojs' or 'ip2location') default 'geojs'
+         * - provider: Geolocation provider ('geojs', 'ip2location' or 'internetdata') default 'geojs'
          * - apiKey: Optional IP2Location.io API key (sent as Bearer token when provider is 'ip2location')
+         * - internetdataApiKey: Optional InternetData API key (sent as Bearer token when provider is 'internetdata')
          *
          * Service Details:
          * --------------
@@ -1479,20 +1480,31 @@ module.exports = {
          * - ip2location: IP2Location.io API (https://www.ip2location.io/), 1,000 queries/day keyless
          *   or 50,000 queries/month with a free API key; returns country_code, country_name,
          *   region_name, city_name, latitude, longitude, zip_code, time_zone (UTC offset), asn, as, is_proxy
+         * - internetdata: InternetData API
+         *   (https://docs.internetdata.io/api?utm_source=github&utm_medium=referral&utm_campaign=integration-mirotalksfu);
+         *   returns location (country, country_name, timezone), asn (asn, name, domain), hostname, is_tor and is_relay,
+         *   and with a paid plan's key also the region, city and coordinates, the company, is_vpn and is_hosting
          */
         IPLookup: {
             enabled: process.env.IP_LOOKUP_ENABLED === 'true',
             provider: (process.env.IP_LOOKUP_PROVIDER || 'geojs').trim().toLowerCase(),
             apiKey: (process.env.IP2LOCATION_API_KEY || '').trim(),
+            internetdataApiKey: (process.env.INTERNETDATA_API_KEY || '').trim(),
             getEndpoint(ip) {
                 if (this.provider === 'ip2location') {
                     return `https://api.ip2location.io/?ip=${encodeURIComponent(ip)}`;
+                }
+                if (this.provider === 'internetdata') {
+                    return `https://api.internetdata.io/${encodeURIComponent(ip)}`;
                 }
                 return `https://get.geojs.io/v1/ip/geo/${ip}.json`;
             },
             getHeaders() {
                 if (this.provider === 'ip2location' && this.apiKey) {
                     return { Authorization: `Bearer ${this.apiKey}` };
+                }
+                if (this.provider === 'internetdata' && this.internetdataApiKey) {
+                    return { Authorization: `Bearer ${this.internetdataApiKey}` };
                 }
                 return {};
             },
