@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.54
+ * @version 3.1.55
  *
  */
 
@@ -3363,7 +3363,7 @@ function roomIsReady() {
     raiseHandSplit.classList.toggle('no-toggle', !showHandMenu);
     show(shareMediaExtraButton);
     show(fileShareExtraButton);
-    !BUTTONS.chat.chatSaveButton && hide(chatSaveButton);
+    rc.updateChatSaveButton();
     BUTTONS.chat.chatEmojiButton && show(chatEmojiButton);
     show(chatShowParticipantsListBtn);
     BUTTONS.chat.chatMarkdownButton && show(chatMarkdownButton);
@@ -5808,6 +5808,14 @@ function handleSelects() {
         rc.updateRoomModerator({ type: 'chat_cant_publicly', status: chatCantPublicly });
         rc.roomMessage('chat_cant_publicly', chatCantPublicly);
         localStorageSettings.moderator_chat_cant_publicly = chatCantPublicly;
+        lS.setSettings(localStorageSettings);
+        e.target.blur();
+    };
+    switchEveryoneCantSaveChat.onchange = (e) => {
+        const chatCantSave = e.currentTarget.checked;
+        rc.updateRoomModerator({ type: 'chat_cant_save', status: chatCantSave });
+        rc.roomMessage('chat_cant_save', chatCantSave);
+        localStorageSettings.moderator_chat_cant_save = chatCantSave;
         lS.setSettings(localStorageSettings);
         e.target.blur();
     };
@@ -13325,7 +13333,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.54',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.55',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

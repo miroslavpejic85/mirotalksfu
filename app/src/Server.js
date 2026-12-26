@@ -61,7 +61,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.54
+ * @version 3.1.55
  *
  */
 
@@ -4813,6 +4813,7 @@ function startServer() {
                 case 'screen_annotations_cant_draw':
                 case 'chat_cant_privately':
                 case 'chat_cant_publicly':
+                case 'chat_cant_save':
                 case 'media_cant_sharing':
                 case 'media_cant_control':
                 case 'polls_cant_create':

@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.54
+ * @version 3.1.55
  *
  */
 
@@ -375,6 +375,7 @@ class RoomClient {
             screen_annotations_cant_draw: false,
             chat_cant_privately: false,
             chat_cant_publicly: false,
+            chat_cant_save: false,
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
@@ -1078,6 +1079,7 @@ class RoomClient {
 
                 // Update `this._moderator` with properties from `room.moderator`, keeping existing ones.
                 this._moderator = { ...this._moderator, ...room.moderator };
+                this.updateChatSaveButton();
 
                 if (this._moderator.video_start_privacy || localStorageSettings.moderator_video_start_privacy) {
                     this.peer_info.peer_video_privacy = true;
@@ -11292,7 +11294,20 @@ class RoomClient {
         });
     }
 
+    // Off for everyone from the server config, or for the guests from the moderator rules
+    canSaveChat() {
+        return !!BUTTONS.chat.chatSaveButton && (isPresenter || !this._moderator.chat_cant_save);
+    }
+
+    updateChatSaveButton() {
+        this.getId('chatSaveButton')?.classList.toggle('hidden', !this.canSaveChat());
+    }
+
     chatSave() {
+        // The voice command also gets here with the button hidden
+        if (!this.canSaveChat()) {
+            return userLog('warning', 'Saving the chat is not allowed', 'top-end');
+        }
         if (this.chatMessages.length === 0) {
             return userLog('info', 'No chat messages to save', 'top-end');
         }
@@ -15083,6 +15098,9 @@ class RoomClient {
             case 'chat_cant_publicly':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't chat publicly ${status}`);
                 break;
+            case 'chat_cant_save':
+                notifySwitch(`${icons.moderator} Moderator: only presenters can save the chat ${status}`);
+                break;
             case 'media_cant_sharing':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't share media ${status}`);
                 break;
@@ -16252,6 +16270,7 @@ class RoomClient {
             // is preserved instead of being reset to this peer's local defaults.
             handleRules(is_presenter, false);
             this.updateShareMediaControls();
+            this.updateChatSaveButton();
             this.updateBroadcastGuestTools();
             // Existing remote tiles were built with the previous role's flags; add/remove the
             // presenter-only moderation items so their menus reflect the new role.
@@ -17800,6 +17819,8 @@ class RoomClient {
                 this._moderator.screen_annotations_cant_draw = data.status;
                 if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
             }
+            // Kept for when this presenter goes back to guest
+            if (data.type === 'chat_cant_save') this._moderator.chat_cant_save = data.status;
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModerator', moderator);
         }
@@ -17807,6 +17828,7 @@ class RoomClient {
 
     updateRoomModeratorALL(data) {
         if (!isRulesActive || isPresenter) {
+            this._moderator.chat_cant_save = data.chat_cant_save;
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModeratorALL', moderator);
         }
@@ -18020,6 +18042,11 @@ class RoomClient {
                 if (isParticipantsListOpen) getRoomParticipants();
                 rc.roomMessage('chat_cant_publicly', data.status);
                 break;
+            case 'chat_cant_save':
+                this._moderator.chat_cant_save = data.status;
+                this.updateChatSaveButton();
+                rc.roomMessage('chat_cant_save', data.status);
+                break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
                 rc.roomMessage('media_cant_sharing', data.status);
@@ -18042,6 +18069,7 @@ class RoomClient {
 
     handleUpdateRoomModeratorALL(data) {
         this._moderator = data;
+        this.updateChatSaveButton();
         if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
         this.updateShareMediaControls();
         if (isParticipantsListOpen) getRoomParticipants();

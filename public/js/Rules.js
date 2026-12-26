@@ -362,6 +362,7 @@ function loadModeratorData() {
     switchEveryoneCantDrawScreenAnnotations.checked = localStorageSettings.moderator_screen_annotations_cant_draw;
     switchEveryoneCantChatPrivately.checked = localStorageSettings.moderator_chat_cant_privately;
     switchEveryoneCantChatPublicly.checked = localStorageSettings.moderator_chat_cant_publicly;
+    switchEveryoneCantSaveChat.checked = !!localStorageSettings.moderator_chat_cant_save;
     switchEveryoneCantMediaSharing.checked = localStorageSettings.moderator_media_cant_sharing;
     switchEveryoneCantMediaControl.checked = !!localStorageSettings.moderator_media_cant_control;
     switchEveryoneCantPolls.checked = localStorageSettings.moderator_polls_cant_create;
@@ -386,6 +387,7 @@ function loadModeratorDataFromRoom() {
     switchEveryoneCantDrawScreenAnnotations.checked = !!moderator.screen_annotations_cant_draw;
     switchEveryoneCantChatPrivately.checked = !!moderator.chat_cant_privately;
     switchEveryoneCantChatPublicly.checked = !!moderator.chat_cant_publicly;
+    switchEveryoneCantSaveChat.checked = !!moderator.chat_cant_save;
     switchEveryoneCantMediaSharing.checked = !!moderator.media_cant_sharing;
     switchEveryoneCantMediaControl.checked = !!moderator.media_cant_control;
     switchEveryoneCantPolls.checked = !!moderator.polls_cant_create;
@@ -406,6 +408,7 @@ function updateModeratorSwitchUI(type, status) {
         screen_annotations_cant_draw: switchEveryoneCantDrawScreenAnnotations,
         chat_cant_privately: switchEveryoneCantChatPrivately,
         chat_cant_publicly: switchEveryoneCantChatPublicly,
+        chat_cant_save: switchEveryoneCantSaveChat,
         media_cant_sharing: switchEveryoneCantMediaSharing,
         media_cant_control: switchEveryoneCantMediaControl,
         polls_cant_create: switchEveryoneCantPolls,
@@ -448,6 +451,7 @@ function getModeratorData() {
         screen_annotations_cant_draw: switchEveryoneCantDrawScreenAnnotations.checked,
         chat_cant_privately: switchEveryoneCantChatPrivately.checked,
         chat_cant_publicly: switchEveryoneCantChatPublicly.checked,
+        chat_cant_save: switchEveryoneCantSaveChat.checked,
         media_cant_sharing: switchEveryoneCantMediaSharing.checked,
         media_cant_control: switchEveryoneCantMediaControl.checked,
         polls_cant_create: switchEveryoneCantPolls.checked,
