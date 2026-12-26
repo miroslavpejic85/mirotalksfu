@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.56
+ * @version 3.1.57
  *
  */
 
@@ -377,6 +377,7 @@ class RoomClient {
             chat_cant_publicly: false,
             chat_cant_save: false,
             files_cant_share: false,
+            editor_cant_save: false,
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
@@ -1082,6 +1083,7 @@ class RoomClient {
                 this._moderator = { ...this._moderator, ...room.moderator };
                 this.updateChatSaveButton();
                 this.updateFileSharingTools();
+                this.updateEditorSaveTools();
 
                 if (this._moderator.video_start_privacy || localStorageSettings.moderator_video_start_privacy) {
                     this.peer_info.peer_video_privacy = true;
@@ -12348,6 +12350,8 @@ class RoomClient {
         this.collabEditorDelta = quill.getContents();
         this.isEditorPrivate = true;
         quill.setContents({ ops: [] });
+        quill.history.clear(); // or undo would bring the shared text into the private note
+        this.updateEditorSaveTools();
         quill.enable(true); // always editable in private mode
         show(editorPrivateBtn);
         hide(editorCollabBtn);
@@ -12403,6 +12407,8 @@ class RoomClient {
     _exitEditorPrivateMode() {
         this.isEditorPrivate = false;
         quill.setContents(this.collabEditorDelta || { ops: [] });
+        quill.history.clear(); // or undo would send the private note to everyone
+        this.updateEditorSaveTools();
         // Re-apply presenter lock state if any
         if (!isPresenter && this.isEditorLocked) {
             quill.enable(false);
@@ -12426,7 +12432,42 @@ class RoomClient {
         quill.history.redo();
     }
 
+    // Moderator "editor_cant_save": only presenters can save or copy the shared text.
+    // Private notes belong to who writes them, so they are never blocked
+    isEditorSaveBlocked() {
+        return !!this._moderator.editor_cant_save && !isPresenter && !this.isEditorPrivate;
+    }
+
+    warnEditorSaveBlocked() {
+        userLog('warning', 'Saving and copying the shared editor is not allowed', 'top-end');
+    }
+
+    updateEditorSaveTools() {
+        const isBlocked = this.isEditorSaveBlocked();
+        for (const id of ['editorCopyBtn', 'editorSaveBtn']) {
+            document
+                .querySelectorAll(`#${id}, [data-panel-action-target="${id}"]`)
+                .forEach((button) => button.classList.toggle('hidden', isBlocked));
+        }
+    }
+
+    // Keyboard, context menu and drag. A page-wide selection can include the editor from outside of it
+    handleEditorCopyEvent(e) {
+        if (!this.isEditorOpen || !this.isEditorSaveBlocked()) return;
+        // Dragged text has a text node as target: anything else (files, panels) ignores the selection
+        const usesSelection = e.type !== 'dragstart' || e.target.nodeType === e.target.TEXT_NODE;
+        const selection = window.getSelection();
+        const isInEditor =
+            quill.root.contains(e.target) ||
+            (usesSelection && selection?.rangeCount > 0 && selection.getRangeAt(0).intersectsNode(quill.root));
+        if (!isInEditor) return;
+        e.preventDefault();
+        e.stopImmediatePropagation();
+        this.warnEditorSaveBlocked();
+    }
+
     editorCopy() {
+        if (this.isEditorSaveBlocked()) return this.warnEditorSaveBlocked();
         const content = quill.getText();
         if (content.trim().length === 0) {
             return this.userLog('info', 'Nothing to copy', 'top-end');
@@ -12465,6 +12506,7 @@ class RoomClient {
     }
 
     editorSave() {
+        if (this.isEditorSaveBlocked()) return this.warnEditorSaveBlocked();
         Swal.fire({
             background: swalBackground,
             position: 'center',
@@ -12483,6 +12525,11 @@ class RoomClient {
     }
 
     handleEditorSaveResult(result) {
+        // The rule can be turned on while the save options are open
+        if (this.isEditorSaveBlocked()) {
+            if (result.isConfirmed || result.isDenied) this.warnEditorSaveBlocked();
+            return;
+        }
         if (result.isConfirmed) {
             this.saveEditorAsText();
         } else if (result.isDenied) {
@@ -15130,6 +15177,9 @@ class RoomClient {
             case 'files_cant_share':
                 notifySwitch(`${icons.moderator} Moderator: only presenters can share files ${status}`);
                 break;
+            case 'editor_cant_save':
+                notifySwitch(`${icons.moderator} Moderator: only presenters can save or copy the editor ${status}`);
+                break;
             case 'media_cant_sharing':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't share media ${status}`);
                 break;
@@ -16301,6 +16351,7 @@ class RoomClient {
             this.updateShareMediaControls();
             this.updateChatSaveButton();
             this.updateFileSharingTools();
+            this.updateEditorSaveTools();
             this.updateBroadcastGuestTools();
             // Existing remote tiles were built with the previous role's flags; add/remove the
             // presenter-only moderation items so their menus reflect the new role.
@@ -17850,7 +17901,9 @@ class RoomClient {
                 if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
             }
             // Kept for when this presenter goes back to guest
-            if (['chat_cant_save', 'files_cant_share'].includes(data.type)) this._moderator[data.type] = data.status;
+            if (['chat_cant_save', 'files_cant_share', 'editor_cant_save'].includes(data.type)) {
+                this._moderator[data.type] = data.status;
+            }
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModerator', moderator);
         }
@@ -17860,6 +17913,7 @@ class RoomClient {
         if (!isRulesActive || isPresenter) {
             this._moderator.chat_cant_save = data.chat_cant_save;
             this._moderator.files_cant_share = data.files_cant_share;
+            this._moderator.editor_cant_save = data.editor_cant_save;
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModeratorALL', moderator);
         }
@@ -18084,6 +18138,11 @@ class RoomClient {
                 if (isParticipantsListOpen) getRoomParticipants();
                 rc.roomMessage('files_cant_share', data.status);
                 break;
+            case 'editor_cant_save':
+                this._moderator.editor_cant_save = data.status;
+                this.updateEditorSaveTools();
+                rc.roomMessage('editor_cant_save', data.status);
+                break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
                 rc.roomMessage('media_cant_sharing', data.status);
@@ -18108,6 +18167,7 @@ class RoomClient {
         this._moderator = data;
         this.updateChatSaveButton();
         this.updateFileSharingTools();
+        this.updateEditorSaveTools();
         if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
         this.updateShareMediaControls();
         if (isParticipantsListOpen) getRoomParticipants();

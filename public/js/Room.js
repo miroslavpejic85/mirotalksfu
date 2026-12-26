@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.56
+ * @version 3.1.57
  *
  */
 
@@ -5835,6 +5835,14 @@ function handleSelects() {
         lS.setSettings(localStorageSettings);
         e.target.blur();
     };
+    switchEveryoneCantSaveEditor.onchange = (e) => {
+        const editorCantSave = e.currentTarget.checked;
+        rc.updateRoomModerator({ type: 'editor_cant_save', status: editorCantSave });
+        rc.roomMessage('editor_cant_save', editorCantSave);
+        localStorageSettings.moderator_editor_cant_save = editorCantSave;
+        lS.setSettings(localStorageSettings);
+        e.target.blur();
+    };
     switchEveryoneCantMediaSharing.onchange = (e) => {
         const mediaCantSharing = e.currentTarget.checked;
         rc.updateRoomModerator({ type: 'media_cant_sharing', status: mediaCantSharing });
@@ -6532,6 +6540,11 @@ function handleEditor() {
     quill.clipboard.addMatcher('IMG', stripIfPrivate);
     quill.clipboard.addMatcher('VIDEO', stripIfPrivate);
     quill.clipboard.addMatcher('IFRAME', stripIfPrivate);
+
+    // Capture phase, to run before Quill's own clipboard handlers
+    ['copy', 'cut', 'dragstart'].forEach((type) => {
+        document.addEventListener(type, (e) => rc?.handleEditorCopyEvent(e), true);
+    });
 
     quill.on('text-change', (delta, oldDelta, source) => {
         if (!isPresenter && rc.editorIsLocked() && !rc.isEditorPrivate) {
@@ -13343,7 +13356,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.56',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.57',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

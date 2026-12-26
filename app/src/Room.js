@@ -86,6 +86,7 @@ module.exports = class Room {
             chat_cant_publicly: false,
             chat_cant_save: false,
             files_cant_share: false,
+            editor_cant_save: false,
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
@@ -800,6 +801,9 @@ module.exports = class Room {
                 break;
             case 'files_cant_share':
                 this._moderator.files_cant_share = data.status;
+                break;
+            case 'editor_cant_save':
+                this._moderator.editor_cant_save = data.status;
                 break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
