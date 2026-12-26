@@ -28,6 +28,7 @@ const METHODS = [
     'cleanMessage()',
     'async sendMessage()',
     "appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '', createdAt = 0)",
+    'createSelfNameLabel()',
     'updateChatRecipientsCount(chatPeersCount)',
     'filterPrivateMessage(li, peer_id)',
     'getChatMessageElement(msgId)',

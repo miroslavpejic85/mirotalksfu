@@ -50,6 +50,7 @@ function setup() {
         window.Client = class {
             ${[
                 "appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '', createdAt = 0)",
+                'createSelfNameLabel()',
                 'copyToClipboard(id)',
                 'getChatImageOnlyUrl(source)',
                 'speechElementText(elemId)',
@@ -84,6 +85,15 @@ const buttons = (window, n) =>
     [...window.document.querySelectorAll(`#msg-${n} .about-buttons button`)].map((b) => b.id.split('-')[1]);
 
 describe('chat message actions', () => {
+    it('shows the translated (You) next to my name only', () => {
+        const { window, rc } = setup();
+        window.i18n = { t: (text) => (text === '(You)' ? '(Tu)' : text) };
+        rc.appendMessage('left', '', 'Ann', 'me', 'hello', 'all', 'all', 'me_1');
+        rc.appendMessage('right', '', 'Bob', 'bob', 'hi', 'all', 'all', 'bob_1');
+        const headers = [...window.document.querySelectorAll('.message-data-time')].map((el) => el.textContent.trim());
+        assert.deepEqual(headers, ['12:00:00, Ann (Tu)', '12:00:00, Bob']);
+    });
+
     it('hides Speech and Edit for image/GIF messages but keeps Copy (copies the URL)', async () => {
         const { window, rc, copied, spoken } = setup();
         rc.appendMessage('left', '', 'Me', 'me', `<img src="${GIF_URL}" width="200px">`, 'all', 'all', 'me_1');

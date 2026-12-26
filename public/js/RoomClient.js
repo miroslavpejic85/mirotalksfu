@@ -10283,7 +10283,7 @@ class RoomClient {
         const messageData = myMessage ? 'text-end' : 'text-start';
         const safeFromName = this.sanitizeHtml(getFromName);
         const timeAndName = myMessage
-            ? `<span class="message-data-time">${timeSpan}, ${safeFromName} ( me ) </span>`
+            ? `<span class="message-data-time">${timeSpan}, ${safeFromName}${this.createSelfNameLabel().outerHTML} </span>`
             : `<span class="message-data-time">${timeSpan}, ${safeFromName} </span>`;
 
         const formatMessage = this.formatMsg(getMsg);
