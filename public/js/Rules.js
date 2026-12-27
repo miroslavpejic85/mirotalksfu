@@ -365,6 +365,7 @@ function loadModeratorData() {
     switchEveryoneCantSaveChat.checked = !!localStorageSettings.moderator_chat_cant_save;
     switchEveryoneCantShareFiles.checked = !!localStorageSettings.moderator_files_cant_share;
     switchEveryoneCantSaveEditor.checked = !!localStorageSettings.moderator_editor_cant_save;
+    switchEveryoneCantSaveWhiteboard.checked = !!localStorageSettings.moderator_whiteboard_cant_save;
     switchEveryoneCantMediaSharing.checked = localStorageSettings.moderator_media_cant_sharing;
     switchEveryoneCantMediaControl.checked = !!localStorageSettings.moderator_media_cant_control;
     switchEveryoneCantPolls.checked = localStorageSettings.moderator_polls_cant_create;
@@ -392,6 +393,7 @@ function loadModeratorDataFromRoom() {
     switchEveryoneCantSaveChat.checked = !!moderator.chat_cant_save;
     switchEveryoneCantShareFiles.checked = !!moderator.files_cant_share;
     switchEveryoneCantSaveEditor.checked = !!moderator.editor_cant_save;
+    switchEveryoneCantSaveWhiteboard.checked = !!moderator.whiteboard_cant_save;
     switchEveryoneCantMediaSharing.checked = !!moderator.media_cant_sharing;
     switchEveryoneCantMediaControl.checked = !!moderator.media_cant_control;
     switchEveryoneCantPolls.checked = !!moderator.polls_cant_create;
@@ -415,6 +417,7 @@ function updateModeratorSwitchUI(type, status) {
         chat_cant_save: switchEveryoneCantSaveChat,
         files_cant_share: switchEveryoneCantShareFiles,
         editor_cant_save: switchEveryoneCantSaveEditor,
+        whiteboard_cant_save: switchEveryoneCantSaveWhiteboard,
         media_cant_sharing: switchEveryoneCantMediaSharing,
         media_cant_control: switchEveryoneCantMediaControl,
         polls_cant_create: switchEveryoneCantPolls,
@@ -460,6 +463,7 @@ function getModeratorData() {
         chat_cant_save: switchEveryoneCantSaveChat.checked,
         files_cant_share: switchEveryoneCantShareFiles.checked,
         editor_cant_save: switchEveryoneCantSaveEditor.checked,
+        whiteboard_cant_save: switchEveryoneCantSaveWhiteboard.checked,
         media_cant_sharing: switchEveryoneCantMediaSharing.checked,
         media_cant_control: switchEveryoneCantMediaControl.checked,
         polls_cant_create: switchEveryoneCantPolls.checked,

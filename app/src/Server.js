@@ -4816,6 +4816,7 @@ function startServer() {
                 case 'chat_cant_save':
                 case 'files_cant_share':
                 case 'editor_cant_save':
+                case 'whiteboard_cant_save':
                 case 'media_cant_sharing':
                 case 'media_cant_control':
                 case 'polls_cant_create':

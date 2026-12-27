@@ -378,6 +378,7 @@ class RoomClient {
             chat_cant_save: false,
             files_cant_share: false,
             editor_cant_save: false,
+            whiteboard_cant_save: false,
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
@@ -1084,6 +1085,7 @@ class RoomClient {
                 this.updateChatSaveButton();
                 this.updateFileSharingTools();
                 this.updateEditorSaveTools();
+                this.updateWhiteboardSaveButton();
 
                 if (this._moderator.video_start_privacy || localStorageSettings.moderator_video_start_privacy) {
                     this.peer_info.peer_video_privacy = true;
@@ -15195,6 +15197,9 @@ class RoomClient {
             case 'editor_cant_save':
                 notifySwitch(`${icons.moderator} Moderator: only presenters can save or copy the editor ${status}`);
                 break;
+            case 'whiteboard_cant_save':
+                notifySwitch(`${icons.moderator} Moderator: only presenters can save the whiteboard ${status}`);
+                break;
             case 'media_cant_sharing':
                 notifySwitch(`${icons.moderator} Moderator: everyone can't share media ${status}`);
                 break;
@@ -16367,6 +16372,7 @@ class RoomClient {
             this.updateChatSaveButton();
             this.updateFileSharingTools();
             this.updateEditorSaveTools();
+            this.updateWhiteboardSaveButton();
             this.updateBroadcastGuestTools();
             // Existing remote tiles were built with the previous role's flags; add/remove the
             // presenter-only moderation items so their menus reflect the new role.
@@ -17906,6 +17912,23 @@ class RoomClient {
     }
 
     // ####################################################
+    // WHITEBOARD SAVE
+    // ####################################################
+
+    // Moderator "whiteboard_cant_save": only presenters can save the whiteboard
+    isWhiteboardSaveBlocked() {
+        return !!this._moderator.whiteboard_cant_save && !isPresenter;
+    }
+
+    warnWhiteboardSaveBlocked() {
+        userLog('warning', 'Saving the whiteboard is not allowed', 'top-end');
+    }
+
+    updateWhiteboardSaveButton() {
+        this.getId('whiteboardSaveBtn')?.classList.toggle('hidden', this.isWhiteboardSaveBlocked());
+    }
+
+    // ####################################################
     // UPDATE ROOM MODERATOR
     // ####################################################
 
@@ -17916,7 +17939,9 @@ class RoomClient {
                 if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
             }
             // Kept for when this presenter goes back to guest
-            if (['chat_cant_save', 'files_cant_share', 'editor_cant_save'].includes(data.type)) {
+            if (
+                ['chat_cant_save', 'files_cant_share', 'editor_cant_save', 'whiteboard_cant_save'].includes(data.type)
+            ) {
                 this._moderator[data.type] = data.status;
             }
             const moderator = this.getModeratorData(data);
@@ -17929,6 +17954,7 @@ class RoomClient {
             this._moderator.chat_cant_save = data.chat_cant_save;
             this._moderator.files_cant_share = data.files_cant_share;
             this._moderator.editor_cant_save = data.editor_cant_save;
+            this._moderator.whiteboard_cant_save = data.whiteboard_cant_save;
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModeratorALL', moderator);
         }
@@ -18158,6 +18184,11 @@ class RoomClient {
                 this.updateEditorSaveTools();
                 rc.roomMessage('editor_cant_save', data.status);
                 break;
+            case 'whiteboard_cant_save':
+                this._moderator.whiteboard_cant_save = data.status;
+                this.updateWhiteboardSaveButton();
+                rc.roomMessage('whiteboard_cant_save', data.status);
+                break;
             case 'media_cant_sharing':
                 this._moderator.media_cant_sharing = data.status;
                 rc.roomMessage('media_cant_sharing', data.status);
@@ -18183,6 +18214,7 @@ class RoomClient {
         this.updateChatSaveButton();
         this.updateFileSharingTools();
         this.updateEditorSaveTools();
+        this.updateWhiteboardSaveButton();
         if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
         this.updateShareMediaControls();
         if (isParticipantsListOpen) getRoomParticipants();

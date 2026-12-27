@@ -5843,6 +5843,14 @@ function handleSelects() {
         lS.setSettings(localStorageSettings);
         e.target.blur();
     };
+    switchEveryoneCantSaveWhiteboard.onchange = (e) => {
+        const whiteboardCantSave = e.currentTarget.checked;
+        rc.updateRoomModerator({ type: 'whiteboard_cant_save', status: whiteboardCantSave });
+        rc.roomMessage('whiteboard_cant_save', whiteboardCantSave);
+        localStorageSettings.moderator_whiteboard_cant_save = whiteboardCantSave;
+        lS.setSettings(localStorageSettings);
+        e.target.blur();
+    };
     switchEveryoneCantMediaSharing.onchange = (e) => {
         const mediaCantSharing = e.currentTarget.checked;
         rc.updateRoomModerator({ type: 'media_cant_sharing', status: mediaCantSharing });
@@ -10178,6 +10186,7 @@ function wbCanvasClear() {
 }
 
 function wbCanvasSaveImg() {
+    if (rc.isWhiteboardSaveBlocked()) return rc.warnWhiteboardSaveBlocked();
     // Export the board area plus any content outside it, at scene scale, whatever the current view
     const board = wbGetBoardRect();
     const content = wbGetContentRect() || board;
