@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.70
+ * @version 3.1.71
  *
  */
 
@@ -3180,7 +3180,10 @@ class RoomClient {
                 stream = screen
                     ? await navigator.mediaDevices.getDisplayMedia(mediaConstraints)
                     : await navigator.mediaDevices.getUserMedia(mediaConstraints);
-                if (video) cameraStream = stream;
+                if (video) {
+                    cameraStream = stream;
+                    await this.limitVideoQualityToCamera(cameraStream);
+                }
 
                 // Handle Virtual Background and Blur using MediaPipe
                 if (video && isMediaStreamTrackAndTransformerSupported) {
@@ -4189,6 +4192,35 @@ class RoomClient {
             '6k': [6144, 3456],
             '8k': [7680, 4320],
         };
+    }
+
+    // Offer only the video qualities the camera supports (all of them when the browser can't tell)
+    async limitVideoQualityToCamera(stream) {
+        const videoTrack = stream.getVideoTracks()[0];
+        const { width, height } = videoTrack?.getCapabilities?.() || {};
+        // Width and height can be swapped on mobile: compare the long and the short side
+        const maxSides = [width?.max || Infinity, height?.max || Infinity];
+        const maxLong = Math.max(...maxSides);
+        const maxShort = Math.min(...maxSides);
+        const resolutionMap = this.getResolutionMap();
+
+        for (const option of videoQuality.options) {
+            const resolution = resolutionMap[option.value];
+            const unsupported =
+                !!resolution && (Math.max(...resolution) > maxLong || Math.min(...resolution) > maxShort);
+            option.hidden = unsupported;
+            option.disabled = unsupported; // Safari still lists hidden options
+        }
+
+        if (!videoQuality.options[videoQuality.selectedIndex]?.disabled) return;
+
+        // The new camera can't do the selected quality
+        videoQuality.value = 'default';
+        try {
+            await videoTrack.applyConstraints(this.getVideoConstraints().video);
+        } catch (err) {
+            console.warn('Unable to apply the default video quality', err);
+        }
     }
 
     getVideoConstraints(deviceId) {
