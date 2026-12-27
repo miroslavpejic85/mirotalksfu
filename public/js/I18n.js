@@ -113,7 +113,7 @@
         t: translate,
         isNative: () => state.native,
         getLang: () => state.lang,
-        googleAllowed: true,
+        googleAllowed: false,
     };
 
     // ####################################################
@@ -619,18 +619,9 @@
     // ####################################################
 
     function whenBrandReady() {
-        return new Promise((resolve) => {
-            let settled = false;
-            const finish = () => {
-                if (settled) return;
-                settled = true;
-                resolve();
-            };
-            if (window.brandReady) return finish();
-            document.addEventListener('brand:ready', finish, { once: true });
-            // Fallback in case brand is already resolved or Brand.js is absent.
-            setTimeout(finish, 2000);
-        });
+        // Until the server settings arrive the mode defaults to Google, so never decide before brand:ready.
+        if (window.brandReady) return Promise.resolve();
+        return new Promise((resolve) => document.addEventListener('brand:ready', resolve, { once: true }));
     }
 
     function whenDomReady() {

@@ -6,6 +6,7 @@ const os = require('os');
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { JSDOM } = require('jsdom');
+const sinon = require('sinon');
 
 const root = path.join(__dirname, '..');
 const langDir = path.join(root, 'public/lang');
@@ -373,6 +374,31 @@ describe('Google Translate gating (UI_TRANSLATION_MODE)', () => {
         assert.equal(window.i18n.googleAllowed, false);
         assert.equal(googleLoaded(window), false);
     });
+
+    for (const withI18n of [true, false]) {
+        for (const mode of ['native', 'google']) {
+            it(`waits for a slow /brand before applying ${mode} mode ${withI18n ? 'with' : 'without'} I18n.js`, async () => {
+                const window = createDom({ app: { language: 'en' } });
+                const clock = sinon.useFakeTimers({ global: window });
+                try {
+                    if (withI18n) window.eval(i18nSource);
+                    window.eval(translateSource);
+                    await clock.tickAsync(3000);
+                    await settle();
+                    assert.equal(googleLoaded(window), false);
+
+                    window.BRAND = { app: { language: 'en', translationMode: mode } };
+                    window.brandReady = true;
+                    window.document.dispatchEvent(new window.Event('brand:ready'));
+                    await settle();
+                    assert.equal(googleLoaded(window), mode === 'google');
+                    if (withI18n) assert.equal(window.i18n.googleAllowed, mode === 'google');
+                } finally {
+                    clock.restore();
+                }
+            });
+        }
+    }
 
     it('loads I18n.js before Translate.js (both deferred) on every page that uses Translate.js', () => {
         const viewsDir = path.join(root, 'public/views');

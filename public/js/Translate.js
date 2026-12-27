@@ -59,12 +59,9 @@ function googleTranslateElementInit() {
 }
 
 function whenBrandReady() {
-    return new Promise((resolve) => {
-        if (window.brandReady) return resolve();
-        document.addEventListener('brand:ready', () => resolve(), { once: true });
-        // Fallback in case Brand.js is absent or slow.
-        setTimeout(resolve, 2000);
-    });
+    // Until the server settings arrive the mode defaults to Google, so never decide before brand:ready.
+    if (window.brandReady) return Promise.resolve();
+    return new Promise((resolve) => document.addEventListener('brand:ready', resolve, { once: true }));
 }
 
 // UI_TRANSLATION_MODE (BRAND.app.translationMode), with the per-browser override saved by I18n.js.
