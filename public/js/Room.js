@@ -3499,6 +3499,7 @@ function roomIsReady() {
     handleChatTranslatePicker();
     handleRoomEmojiPicker();
     handleEditor();
+    rc.updateEditorAccess();
     loadSettingsFromLocalStorage();
     startSessionTimer();
     handleButtonsBar();
@@ -4220,6 +4221,7 @@ function handleButtons() {
     };
     // Polls
     pollButton.onclick = () => {
+        if (rc.isGuestFeatureBlocked('polls')) return;
         rc.togglePoll();
     };
     pollMaxButton.onclick = () => {
@@ -4312,6 +4314,7 @@ function handleButtons() {
         filterBreakoutParticipants();
     });
     editorButton.onclick = () => {
+        if (rc.isGuestFeatureBlocked('editor')) return;
         // Hidden behind the whiteboard: bring it back to the stage instead of closing it
         rc.parkedStagePanel === editorRoom ? rc.toggleEditorPin() : rc.toggleEditor();
         if (isPresenter && !rc.editorIsLocked()) {
@@ -4493,8 +4496,7 @@ function handleButtons() {
         rc.updatePeerInfo(peer_name, socket.id, 'hand', false);
     };
     startAudioButton.onclick = async () => {
-        const moderator = rc.getModerator();
-        if (moderator.audio_cant_unmute) {
+        if (rc.isAudioLockedByModerator()) {
             return userLog('warning', 'The moderator does not allow you to unmute', 'top-end', 6000);
         }
         if (isPushToTalkActive) return;
@@ -4534,8 +4536,7 @@ function handleButtons() {
     });
 
     startVideoButton.onclick = async () => {
-        const moderator = rc.getModerator();
-        if (moderator.video_cant_unhide) {
+        if (rc.isVideoLockedByModerator()) {
             return userLog('warning', 'The moderator does not allow you to unhide', 'top-end', 6000);
         }
         if (isMediaUnavailable('video')) return showMediaUnavailable('video');
@@ -4554,8 +4555,7 @@ function handleButtons() {
         // await rc.pauseProducer(RoomClient.mediaType.video);
     };
     startScreenButton.onclick = async () => {
-        const moderator = rc.getModerator();
-        if (moderator.screen_cant_share) {
+        if (rc.isGuestFeatureOff('screen')) {
             return userLog('warning', 'The moderator does not allow you to share the screen', 'top-end', 6000);
         }
         await rc.produce(RoomClient.mediaType.screen);
@@ -4625,7 +4625,7 @@ function handleButtons() {
     };
     videoCloseBtn.onclick = () => {
         if (rc.isShareMediaViewer()) return;
-        if (rc._moderator.media_cant_sharing) {
+        if (rc.isGuestFeatureOff('media')) {
             return userLog('warning', 'The moderator does not allow you close this media', 'top-end', 6000);
         }
         if (!rc.canControlShareMedia()) return rc.warnShareMediaLocked();
@@ -4641,6 +4641,7 @@ function handleButtons() {
         rc.hideFileTransfer();
     };
     whiteboardButton.onclick = () => {
+        if (rc.isGuestFeatureBlocked('whiteboard')) return;
         // Hidden behind the editor: bring it back to the stage instead of closing it
         rc.parkedStagePanel === whiteboard ? pinWhiteboard() : toggleWhiteboard();
     };
@@ -4648,6 +4649,7 @@ function handleButtons() {
         rc.toggleDocumentPIP();
     };
     snapshotRoomButton.onclick = () => {
+        if (rc.isGuestFeatureBlocked('snapshot')) return;
         rc.snapshotRoom();
     };
     whiteboardPencilBtn.onclick = () => {
@@ -5786,14 +5788,6 @@ function handleSelects() {
         lS.setSettings(localStorageSettings);
         e.target.blur();
     };
-    switchEveryoneCantShareScreen.onchange = (e) => {
-        const screenCantShare = e.currentTarget.checked;
-        rc.updateRoomModerator({ type: 'screen_cant_share', status: screenCantShare });
-        rc.roomMessage('screen_cant_share', screenCantShare);
-        localStorageSettings.moderator_screen_cant_share = screenCantShare;
-        lS.setSettings(localStorageSettings);
-        e.target.blur();
-    };
     switchEveryoneCantDrawScreenAnnotations.onchange = (e) => {
         const screenAnnotationsCantDraw = e.currentTarget.checked;
         rc.updateRoomModerator({ type: 'screen_annotations_cant_draw', status: screenAnnotationsCantDraw });
@@ -5834,14 +5828,6 @@ function handleSelects() {
         rc.setAIAccessMode('deepSeek', e.currentTarget.value);
         e.target.blur();
     };
-    switchEveryoneCantShareFiles.onchange = (e) => {
-        const filesCantShare = e.currentTarget.checked;
-        rc.updateRoomModerator({ type: 'files_cant_share', status: filesCantShare });
-        rc.roomMessage('files_cant_share', filesCantShare);
-        localStorageSettings.moderator_files_cant_share = filesCantShare;
-        lS.setSettings(localStorageSettings);
-        e.target.blur();
-    };
     switchEveryoneCantSaveEditor.onchange = (e) => {
         const editorCantSave = e.currentTarget.checked;
         rc.updateRoomModerator({ type: 'editor_cant_save', status: editorCantSave });
@@ -5855,14 +5841,6 @@ function handleSelects() {
         rc.updateRoomModerator({ type: 'whiteboard_cant_save', status: whiteboardCantSave });
         rc.roomMessage('whiteboard_cant_save', whiteboardCantSave);
         localStorageSettings.moderator_whiteboard_cant_save = whiteboardCantSave;
-        lS.setSettings(localStorageSettings);
-        e.target.blur();
-    };
-    switchEveryoneCantMediaSharing.onchange = (e) => {
-        const mediaCantSharing = e.currentTarget.checked;
-        rc.updateRoomModerator({ type: 'media_cant_sharing', status: mediaCantSharing });
-        rc.roomMessage('media_cant_sharing', mediaCantSharing);
-        localStorageSettings.moderator_media_cant_sharing = mediaCantSharing;
         lS.setSettings(localStorageSettings);
         e.target.blur();
     };
@@ -5882,6 +5860,7 @@ function handleSelects() {
         lS.setSettings(localStorageSettings);
         e.target.blur();
     };
+    handleGuestPermissions();
     switchDisconnectAllOnLeave.onchange = (e) => {
         const disconnectAll = e.currentTarget.checked;
         rc.roomMessage('disconnect_all_on_leave', disconnectAll);
@@ -5963,7 +5942,7 @@ function handleKeyboardShortcuts() {
                     hand ? lowerHandButton.click() : raiseHandButton.click();
                     break;
                 case 'c':
-                    if (notPresenter && !BUTTONS.main.chatButton) {
+                    if (notPresenter && !rc.isChatAvailable()) {
                         userLog('warning', 'The presenter has disabled your ability to open the chat', 'top-end');
                         break;
                     }
@@ -7721,6 +7700,8 @@ function setupSettingsExtraDropdown() {
     [...settingsExtraMenu.querySelectorAll('button'), ...TOOLBAR_OVERFLOW_BUTTONS()].forEach((btn) => {
         observer.observe(btn, { attributes: true, attributeFilter: ['class', 'style'] });
     });
+    // The moderator hides buttons to the guests with classes on the body
+    observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }
 
 // Keep in sync with the compact toolbar media query in Room.css.
@@ -7753,13 +7734,7 @@ function updateSettingsExtraGroups() {
         const ids = (header.dataset.buttons || '').split(',');
         const anyVisible = ids.some((id) => {
             const btn = document.getElementById(id.trim());
-            return (
-                btn &&
-                settingsExtraMenu.contains(btn) &&
-                !btn.classList.contains('hidden') &&
-                !btn.classList.contains('broadcast-limited') &&
-                btn.style.display !== 'none'
-            );
+            return btn && settingsExtraMenu.contains(btn) && getComputedStyle(btn).display !== 'none';
         });
         header.style.display = anyVisible ? '' : 'none';
     });
@@ -8377,7 +8352,7 @@ function setupQuickDeviceSwitchDropdowns() {
         appendMenuDivider(videoMenu);
 
         // Quick switches, also in Settings (Visual effects / Video)
-        const showAutoFraming = isVideoEffectsAvailable() && !rc.getModerator().video_cant_unhide;
+        const showAutoFraming = isVideoEffectsAvailable() && !rc.isVideoLockedByModerator();
         const showGestureHandRaise = isGestureHandRaiseAvailable();
         if (showAutoFraming) {
             appendMenuToggle(
@@ -8431,7 +8406,7 @@ function setupQuickDeviceSwitchDropdowns() {
             videoMenu.appendChild(virtualBgBtn);
         }
 
-        if (isVideoEffectsAvailable() && !rc.getModerator().video_cant_unhide) {
+        if (isVideoEffectsAvailable() && !rc.isVideoLockedByModerator()) {
             const effectsBtn = document.createElement('button');
             effectsBtn.type = 'button';
             const effectsIcon = document.createElement('i');
@@ -9908,7 +9883,7 @@ function wbGetObjectId(obj) {
 }
 
 function wbCanSyncObjects() {
-    return !wbIsApplyingRemote && (!wbIsLock || isPresenter) && rc.thereAreParticipants();
+    return !wbIsApplyingRemote && !isWhiteboardReadOnly() && rc.thereAreParticipants();
 }
 
 function wbGetEventPointer(event) {
@@ -9924,7 +9899,7 @@ function wbGetEventPointer(event) {
 
 function wbSyncParticipantPointer(event, active, force = false) {
     const pointer = wbGetEventPointer(event);
-    if (!pointer || !wbShowParticipantNames || wbIsApplyingRemote || (wbIsLock && !isPresenter)) return;
+    if (!pointer || !wbShowParticipantNames || wbIsApplyingRemote || isWhiteboardReadOnly()) return;
 
     const now = Date.now();
     if (!force && now - wbLastPointerEmitAt < 50) return;
@@ -10235,7 +10210,7 @@ function wbUpdate() {
 
 function wbCanvasToJson() {
     console.log('wbCanvasToJson called');
-    if (!isPresenter && wbIsLock) {
+    if (isWhiteboardReadOnly()) {
         console.log('Not presenter and whiteboard is locked. Exiting');
         return;
     }
@@ -10262,7 +10237,7 @@ function JsonToWbCanvas(json) {
         wbIsRedoing = false;
         wbIsApplyingRemote = false;
     });
-    if (!isPresenter && !wbCanvas.isDrawingMode && wbIsLock) {
+    if (!wbCanvas.isDrawingMode && isWhiteboardReadOnly()) {
         wbDrawing(false);
     }
 }
@@ -10380,20 +10355,14 @@ function whiteboardAction(data, emit = true) {
             break;
         case 'lock':
             if (!isPresenter) {
-                elemDisplay('whiteboardTitle', false);
-                elemDisplay('whiteboardOptions', false);
-                elemDisplay('whiteboardButton', false);
-                wbDrawing(false);
                 wbIsLock = true;
+                updateWhiteboardAccess();
             }
             break;
         case 'unlock':
             if (!isPresenter) {
-                elemDisplay('whiteboardTitle', true, 'flex');
-                elemDisplay('whiteboardOptions', true, 'flex');
-                elemDisplay('whiteboardButton', true, 'flex');
-                wbDrawing(true);
                 wbIsLock = false;
+                updateWhiteboardAccess();
             }
             break;
         case 'close':
@@ -10405,6 +10374,19 @@ function whiteboardAction(data, emit = true) {
             break;
         //...
     }
+}
+
+// Locked by a presenter, or left to the presenters by the moderator
+function isWhiteboardReadOnly() {
+    return !isPresenter && (wbIsLock || rc.isGuestFeatureOff('whiteboard'));
+}
+
+function updateWhiteboardAccess() {
+    const canDraw = !isWhiteboardReadOnly();
+    elemDisplay('whiteboardTitle', canDraw, 'flex');
+    elemDisplay('whiteboardOptions', canDraw, 'flex');
+    elemDisplay('whiteboardButton', canDraw && BUTTONS.main.whiteboardButton, 'flex');
+    wbDrawing(canDraw);
 }
 
 function wbDrawing(status) {
@@ -10784,6 +10766,7 @@ function getParticipantsList(peers) {
     const isChatGPTDisabled = rc.isAIChatDisabled('ChatGPT');
     const isDeepSeekDisabled = rc.isAIChatDisabled('DeepSeek');
     const isPublicChatDisabled = !!rc._moderator.chat_cant_publicly;
+    const isChatOff = rc.isGuestFeatureOff('chat');
 
     function renderAssistantStatus(isDisabled) {
         return isDisabled
@@ -10794,7 +10777,7 @@ function getParticipantsList(peers) {
     const chatGPT = BUTTONS.chat.chatGPT !== undefined ? BUTTONS.chat.chatGPT : true;
 
     // CHAT-GPT
-    if (chatGPT && (!isChatGPTDisabled || rc.canManageAIChat('ChatGPT'))) {
+    if (chatGPT && !isChatOff && (!isChatGPTDisabled || rc.canManageAIChat('ChatGPT'))) {
         const chatgpt_active = rc.chatPeerName === 'ChatGPT' ? ' active' : '';
 
         li = renderParticipantItem({
@@ -10813,7 +10796,7 @@ function getParticipantsList(peers) {
     const deepSeek = BUTTONS.chat.deepSeek !== undefined ? BUTTONS.chat.deepSeek : true;
 
     // DEEP-SEEK
-    if (deepSeek && (!isDeepSeekDisabled || rc.canManageAIChat('DeepSeek'))) {
+    if (deepSeek && !isChatOff && (!isDeepSeekDisabled || rc.canManageAIChat('DeepSeek'))) {
         const deepSeek_active = rc.chatPeerName === 'DeepSeek' ? ' active' : '';
 
         li += renderParticipantItem({
@@ -10949,7 +10932,7 @@ function getParticipantsList(peers) {
     }
 
     // Presenters keep it: it also holds the actions for all participants
-    if (!isPublicChatDisabled || canModerateChats) {
+    if (!isChatOff && (!isPublicChatDisabled || canModerateChats)) {
         li += renderParticipantItem({
             itemId: 'all',
             toId: 'all',
@@ -11285,7 +11268,9 @@ function getParticipantsList(peers) {
 
                 const canSendFile = BUTTONS.participantsList.sendFileButton && !rc.isFileSharingBlocked();
 
-                if (canSendFile || !isBroadcastingEnabled) {
+                const canShareMedia = !isBroadcastingEnabled && !rc.isGuestFeatureOff('media');
+
+                if (canSendFile || canShareMedia) {
                     menuItems += renderParticipantMenuGroup('Share');
                 }
 
@@ -11303,7 +11288,7 @@ function getParticipantsList(peers) {
                 }
 
                 // NO ROOM BROADCASTING
-                if (!isBroadcastingEnabled) {
+                if (canShareMedia) {
                     menuItems += renderParticipantMenuItem(
                         renderParticipantActionButton({
                             buttonClass: 'btn-sm ml5',
@@ -11354,7 +11339,7 @@ function getParticipantsList(peers) {
                     avatarSrc: avatarImg,
                     name: peer_name,
                     nameSuffix: ` <span id="${peer_id}-unread-count" class="unread-count hidden"></span>`,
-                    statusHtml: renderParticipantStatus('Private messages'),
+                    statusHtml: isChatOff ? '' : renderParticipantStatus('Private messages'),
                     dropdownHtml,
                     buttonsHtml: renderParticipantButtons(buttons),
                 });
@@ -12945,7 +12930,7 @@ function refreshVideoEffectsOutput() {
 }
 
 function showVideoEffectsTab() {
-    if (!isVideoEffectsAvailable() || rc?.getModerator?.().video_cant_unhide) return;
+    if (!isVideoEffectsAvailable() || rc?.isVideoLockedByModerator?.()) return;
     show(tabVideoEffectsBtn);
     updateDevicesNavLabel();
 }

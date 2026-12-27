@@ -91,7 +91,14 @@ module.exports = class Room {
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
+            // Features left to the presenters only, hidden to the guests
+            chat_cant_use: false,
+            polls_cant_use: false,
+            whiteboard_cant_use: false,
+            editor_cant_use: false,
+            snapshot_cant_take: false,
         };
+        this.isModeratorSet = false; // a presenter already chose the rules of this room
         // Who can use ChatGPT / DeepSeek: server-owned, never part of the client supplied moderator data
         this.aiAccess = new AiAccess(resolveAllowedUsers(config?.integrations));
         this._followMe = null;
@@ -818,6 +825,21 @@ module.exports = class Room {
             case 'polls_cant_create':
                 this._moderator.polls_cant_create = data.status;
                 break;
+            case 'chat_cant_use':
+                this._moderator.chat_cant_use = data.status;
+                break;
+            case 'polls_cant_use':
+                this._moderator.polls_cant_use = data.status;
+                break;
+            case 'whiteboard_cant_use':
+                this._moderator.whiteboard_cant_use = data.status;
+                break;
+            case 'editor_cant_use':
+                this._moderator.editor_cant_use = data.status;
+                break;
+            case 'snapshot_cant_take':
+                this._moderator.snapshot_cant_take = data.status;
+                break;
             default:
                 break;
         }
@@ -1003,9 +1025,26 @@ module.exports = class Room {
         return this._isBroadcasting && this.peers.get(peer_id)?.peer_presenter !== true;
     }
 
-    // Security: the moderator can leave file sharing to the presenters only
+    // Security: the moderator can leave a feature to the presenters only
+    isAllowedBy(rule, peer_id) {
+        return !this._moderator?.[rule] || this.peers.get(peer_id)?.peer_presenter === true;
+    }
+
     canShareFiles(peer_id) {
-        return !this._moderator.files_cant_share || this.peers.get(peer_id)?.peer_presenter === true;
+        return this.isAllowedBy('files_cant_share', peer_id);
+    }
+
+    // The moderator blocked screen sharing: end also what the guests are already sharing
+    stopGuestScreens() {
+        if (!this._moderator?.screen_cant_share) return;
+        for (const [peer_id, peer] of this.peers) {
+            if (peer.peer_presenter === true || peer.isMediaOnly) continue;
+            for (const producer of [...peer.producers.values()]) {
+                if (!['screenType', 'audioTab'].includes(producer.appData?.mediaType)) continue;
+                this.closeProducer(peer_id, producer.id);
+                if (producer.kind === 'video') peer.updatePeerInfo({ type: 'screen', status: false });
+            }
+        }
     }
 
     // Privacy: in broadcast mode only the presenters (and the peer itself) see a raised hand
@@ -1743,8 +1782,10 @@ module.exports = class Room {
             .map(([id]) => id);
     }
 
-    broadCast(socket_id, action, data) {
+    // With a moderator rule, only who it allows gets the message, see isAllowedBy
+    broadCast(socket_id, action, data, rule = null) {
         for (let otherID of this.getAdmittedPeerIds().filter((id) => id !== socket_id)) {
+            if (rule && !this.isAllowedBy(rule, otherID)) continue;
             this.send(otherID, action, data);
         }
     }
@@ -1764,14 +1805,16 @@ module.exports = class Room {
         }
     }
 
-    sendTo(socket_id, action, data) {
+    sendTo(socket_id, action, data, rule = null) {
+        if (rule && !this.isAllowedBy(rule, socket_id)) return;
         for (let peer_id of Array.from(this.peers.keys()).filter((id) => id === socket_id)) {
             this.send(peer_id, action, data);
         }
     }
 
-    sendToAll(action, data) {
+    sendToAll(action, data, rule = null) {
         for (let peer_id of this.getAdmittedPeerIds()) {
+            if (rule && !this.isAllowedBy(rule, peer_id)) continue;
             this.send(peer_id, action, data);
         }
     }

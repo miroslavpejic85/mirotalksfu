@@ -271,6 +271,15 @@ describe('dynamic native dropdown translations', () => {
         assert.equal(clicks(), 2);
     });
 
+    it('translates a text wrapped over several HTML lines', async () => {
+        const key = 'When off, guests can watch the whiteboard but not draw on it';
+        const small = dom.window.document.createElement('small');
+        small.textContent = `\n    ${key.replace(' but ', '\n        but ')}\n`;
+        dom.window.document.body.append(small);
+        await initialize('it');
+        assert.equal(small.textContent.trim(), readLocale('it').labels[key]);
+    });
+
     it('translates menus created in English after a live native-language switch', async () => {
         await initialize('en');
         const { menu } = appendMenu();

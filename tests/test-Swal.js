@@ -362,7 +362,7 @@ describe('toast hover timers with native translation', () => {
         window.eval(`${source.slice(start, end)}\nwindow.toggleLockUnlockWhiteboard = toggleLockUnlockWhiteboard;`);
         window.toggleLockUnlockWhiteboard();
         assert.equal(window.wbIsLock, false);
-        assert.match(options.title, /whiteboard is unlocked/);
+        assert.match(options.title, /La lavagna è sbloccata/);
         assert.equal(options.position, 'top-end');
         assert.equal(options.icon, 'info');
         assert.equal(options.timer, 1800);
@@ -370,7 +370,7 @@ describe('toast hover timers with native translation', () => {
         assert.equal(actions[0].action, 'unlock');
         window.toggleLockUnlockWhiteboard();
         assert.equal(window.wbIsLock, true);
-        assert.match(options.title, /whiteboard is locked/);
+        assert.match(options.title, /La lavagna è bloccata/);
         assert.equal(options.icon, 'success');
         assert.equal(options.timer, 1800);
         assert.equal(options.timerProgressBar, false);

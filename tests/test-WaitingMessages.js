@@ -144,6 +144,7 @@ function createClient({ room, members, connect }, id, name, storage = {}, lobby 
         sanitizeHtml: (s) => s,
         formatMsg: (s) => s,
         isPublicChatLimited: () => false,
+        isGuestFeatureOff: () => false,
         processMessage: (s) => s,
         processAIMessage: (s) => s,
         highlightCodeBlocks() {},

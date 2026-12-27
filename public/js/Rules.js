@@ -281,7 +281,7 @@ function handleRules(isPresenter, roomSetup = true) {
             switchLobby.checked = isLobbyEnabled;
             rc.roomAction(isLobbyEnabled ? 'lobbyOn' : 'lobbyOff', true, false);
             // Room host-only-recording
-            hostOnlyRecording = localStorageSettings.host_only_recording;
+            hostOnlyRecording = localStorageSettings.host_only_recording || !!rc.isRoomHostOnlyRecording;
             switchHostOnlyRecording.checked = hostOnlyRecording;
             rc.roomAction(hostOnlyRecording ? 'hostOnlyRecordingOn' : 'hostOnlyRecordingOff', true, false);
             // Room moderator Sync moderator settings...
@@ -347,7 +347,7 @@ function syncModeratorData() {
     loadModeratorData();
     const syncModeratorData = getModeratorData();
     console.log('Sync moderator data ---->', syncModeratorData);
-    rc.updateRoomModeratorALL(syncModeratorData);
+    rc.updateRoomModeratorALL(syncModeratorData, true);
     rc.syncAIAccess();
 }
 
@@ -358,18 +358,16 @@ function loadModeratorData() {
     switchEveryoneNoiseSuppressionOff.checked = localStorageSettings.moderator_noise_suppression_start_off;
     switchEveryoneCantUnmute.checked = localStorageSettings.moderator_audio_cant_unmute;
     switchEveryoneCantUnhide.checked = localStorageSettings.moderator_video_cant_unhide;
-    switchEveryoneCantShareScreen.checked = localStorageSettings.moderator_screen_cant_share;
     switchEveryoneCantDrawScreenAnnotations.checked = localStorageSettings.moderator_screen_annotations_cant_draw;
     switchEveryoneCantChatPrivately.checked = localStorageSettings.moderator_chat_cant_privately;
     switchEveryoneCantChatPublicly.checked = localStorageSettings.moderator_chat_cant_publicly;
     switchEveryoneCantSaveChat.checked = !!localStorageSettings.moderator_chat_cant_save;
-    switchEveryoneCantShareFiles.checked = !!localStorageSettings.moderator_files_cant_share;
     switchEveryoneCantSaveEditor.checked = !!localStorageSettings.moderator_editor_cant_save;
     switchEveryoneCantSaveWhiteboard.checked = !!localStorageSettings.moderator_whiteboard_cant_save;
-    switchEveryoneCantMediaSharing.checked = localStorageSettings.moderator_media_cant_sharing;
     switchEveryoneCantMediaControl.checked = !!localStorageSettings.moderator_media_cant_control;
     switchEveryoneCantPolls.checked = localStorageSettings.moderator_polls_cant_create;
     switchDisconnectAllOnLeave.checked = localStorageSettings.moderator_disconnect_all_on_leave;
+    loadGuestPermissions((rule) => !!localStorageSettings[`moderator_${rule}`]);
 }
 
 // Map the room's authoritative moderator state (rc._moderator) onto the switch UI.
@@ -386,17 +384,15 @@ function loadModeratorDataFromRoom() {
     switchEveryoneNoiseSuppressionOff.checked = !!moderator.noise_suppression_start_off;
     switchEveryoneCantUnmute.checked = !!moderator.audio_cant_unmute;
     switchEveryoneCantUnhide.checked = !!moderator.video_cant_unhide;
-    switchEveryoneCantShareScreen.checked = !!moderator.screen_cant_share;
     switchEveryoneCantDrawScreenAnnotations.checked = !!moderator.screen_annotations_cant_draw;
     switchEveryoneCantChatPrivately.checked = !!moderator.chat_cant_privately;
     switchEveryoneCantChatPublicly.checked = !!moderator.chat_cant_publicly;
     switchEveryoneCantSaveChat.checked = !!moderator.chat_cant_save;
-    switchEveryoneCantShareFiles.checked = !!moderator.files_cant_share;
     switchEveryoneCantSaveEditor.checked = !!moderator.editor_cant_save;
     switchEveryoneCantSaveWhiteboard.checked = !!moderator.whiteboard_cant_save;
-    switchEveryoneCantMediaSharing.checked = !!moderator.media_cant_sharing;
     switchEveryoneCantMediaControl.checked = !!moderator.media_cant_control;
     switchEveryoneCantPolls.checked = !!moderator.polls_cant_create;
+    loadGuestPermissions((rule) => !!moderator[rule]);
 }
 
 // Reflect a single moderator rule change on its switch, keeping every presenter's panel
@@ -410,20 +406,19 @@ function updateModeratorSwitchUI(type, status) {
         noise_suppression_start_off: switchEveryoneNoiseSuppressionOff,
         audio_cant_unmute: switchEveryoneCantUnmute,
         video_cant_unhide: switchEveryoneCantUnhide,
-        screen_cant_share: switchEveryoneCantShareScreen,
         screen_annotations_cant_draw: switchEveryoneCantDrawScreenAnnotations,
         chat_cant_privately: switchEveryoneCantChatPrivately,
         chat_cant_publicly: switchEveryoneCantChatPublicly,
         chat_cant_save: switchEveryoneCantSaveChat,
-        files_cant_share: switchEveryoneCantShareFiles,
         editor_cant_save: switchEveryoneCantSaveEditor,
         whiteboard_cant_save: switchEveryoneCantSaveWhiteboard,
-        media_cant_sharing: switchEveryoneCantMediaSharing,
         media_cant_control: switchEveryoneCantMediaControl,
         polls_cant_create: switchEveryoneCantPolls,
     };
     const switchEl = switchByType[type];
     if (switchEl) switchEl.checked = !!status;
+    setGuestPermissionSwitch(type, status);
+    refreshGuestPreset();
 }
 
 // Who can use the AI assistants: the server decides, the controls only reflect its answer
@@ -456,17 +451,15 @@ function getModeratorData() {
         noise_suppression_start_off: switchEveryoneNoiseSuppressionOff.checked,
         audio_cant_unmute: switchEveryoneCantUnmute.checked,
         video_cant_unhide: switchEveryoneCantUnhide.checked,
-        screen_cant_share: switchEveryoneCantShareScreen.checked,
         screen_annotations_cant_draw: switchEveryoneCantDrawScreenAnnotations.checked,
         chat_cant_privately: switchEveryoneCantChatPrivately.checked,
         chat_cant_publicly: switchEveryoneCantChatPublicly.checked,
         chat_cant_save: switchEveryoneCantSaveChat.checked,
-        files_cant_share: switchEveryoneCantShareFiles.checked,
         editor_cant_save: switchEveryoneCantSaveEditor.checked,
         whiteboard_cant_save: switchEveryoneCantSaveWhiteboard.checked,
-        media_cant_sharing: switchEveryoneCantMediaSharing.checked,
         media_cant_control: switchEveryoneCantMediaControl.checked,
         polls_cant_create: switchEveryoneCantPolls.checked,
+        ...getGuestPermissionRules(),
     };
 }
 

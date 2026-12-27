@@ -8371,6 +8371,17 @@ select.select-with-icon.select-icon-provider {
     display: none !important;
 }
 
+/* Moderator: features left to the presenters only, hidden to the guests */
+.guest-no-screen :is(#startScreenButton, #initStartScreenButton),
+.guest-no-chat :is(#chatButton, .navbar-dropdown-item:has(> [id$='___sendMsg'])),
+.guest-no-media :is(#shareMediaExtraButton, #tabVideoShareBtn, .navbar-dropdown-item:has(> [id$='___sendVideo'])),
+.guest-no-polls #pollButton,
+.guest-no-whiteboard #whiteboardButton,
+.guest-no-editor #editorButton,
+.guest-no-snapshot :is(#snapshotRoomButton, [id$='__snapshot'], .navbar-dropdown-item:has(> [id$='__snapshot'])) {
+    display: none !important;
+}
+
 /* Moderator: only presenters can share files */
 .file-sharing-blocked
     :is(

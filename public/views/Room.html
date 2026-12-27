@@ -142,6 +142,7 @@
         <script defer src="../sfu/MediasoupClient.js"></script>
         <script defer src="../js/RtcStatsMonitor.js"></script>
         <script defer src="../js/LocalStorage.js"></script>
+        <script defer src="../js/GuestPermissions.js"></script>
         <script defer src="../js/Rules.js"></script>
         <script defer src="../js/Helpers.js"></script>
         <script defer src="../js/Sounds.js"></script>
@@ -1546,6 +1547,251 @@
                         </div>
                         <div class="settings-card settings-card-rows">
                             <h4 class="settings-card-title">
+                                <i class="fas fa-user-lock"></i>
+                                <span>What guests can use</span>
+                            </h4>
+                            <div class="settings-field">
+                                <table class="settingsTable">
+                                    <tr id="guestPresetRow">
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-wand-magic-sparkles"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Preset</strong>
+                                                    <small data-guest-preset="open">Guests can use everything</small>
+                                                    <small data-guest-preset="webinar" class="hidden"
+                                                        >Guests watch, chat, answer polls and raise their hand.
+                                                        Microphones and cameras already on are not turned off</small
+                                                    >
+                                                    <small data-guest-preset="private" class="hidden"
+                                                        >Guests can't save, record, take snapshots or share files</small
+                                                    >
+                                                    <small data-guest-preset="custom" class="hidden"
+                                                        >Your own choices. A preset replaces all the restrictions</small
+                                                    >
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <select
+                                                id="guestPresetSelect"
+                                                class="form-select text-light bg-dark ai-access-select"
+                                                aria-label="Preset"
+                                            >
+                                                <option value="open">Open</option>
+                                                <option value="webinar">Webinar</option>
+                                                <option value="private">Private</option>
+                                                <option value="custom" disabled>Custom</option>
+                                            </select>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-display"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Screen sharing</strong>
+                                                    <small
+                                                        >Turning it off also stops the screens guests are sharing</small
+                                                    >
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestScreen"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="screen_cant_share"
+                                                    aria-label="Screen sharing"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-comments"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Chat</strong>
+                                                    <small
+                                                        >When off, only presenters write and read messages. AI
+                                                        assistants are included</small
+                                                    >
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestChat"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="chat_cant_use"
+                                                    aria-label="Chat"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-folder-open"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>File sharing</strong>
+                                                    <small>When off, guests can still receive files</small>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestFiles"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="files_cant_share"
+                                                    aria-label="File sharing"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-circle-play"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Media sharing</strong>
+                                                    <small
+                                                        >Videos and audio shared by link. What is already playing is not
+                                                        stopped</small
+                                                    >
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestMedia"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="media_cant_sharing"
+                                                    aria-label="Media sharing"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-square-poll-horizontal"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Polls and quizzes</strong>
+                                                    <small>When off, guests don't see them and can't answer</small>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestPolls"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="polls_cant_use"
+                                                    aria-label="Polls and quizzes"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-chalkboard-teacher"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Whiteboard</strong>
+                                                    <small
+                                                        >When off, guests can watch the whiteboard but not draw on
+                                                        it</small
+                                                    >
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestWhiteboard"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="whiteboard_cant_use"
+                                                    aria-label="Whiteboard"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-pen-to-square"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Editor</strong>
+                                                    <small>When off, guests only read what presenters write</small>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestEditor"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="editor_cant_use"
+                                                    aria-label="Editor"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-camera-retro"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Snapshots</strong>
+                                                    <small
+                                                        >Hides the button. Screenshots taken with the device can't be
+                                                        blocked</small
+                                                    >
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestSnapshot"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="snapshot_cant_take"
+                                                    aria-label="Snapshots"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                </table>
+                                <p class="recording-field-hint">
+                                    Guests are all the participants who are not presenters. What you turn off disappears
+                                    from their screen.
+                                </p>
+                            </div>
+                        </div>
+                        <div class="settings-card settings-card-rows">
+                            <h4 class="settings-card-title">
                                 <i class="fas fa-users-gear"></i>
                                 <span>Participants</span>
                             </h4>
@@ -1726,30 +1972,6 @@
                                             </div>
                                         </td>
                                     </tr>
-                                    <tr id="everyoneCantShareScreenBtn">
-                                        <td>
-                                            <div class="title">
-                                                <i class="fas fa-display red"></i>
-                                                <span class="settings-option-copy">
-                                                    <strong>Block screen sharing</strong>
-                                                    <small
-                                                        >Participants can't start sharing. Screens already shared are
-                                                        not stopped</small
-                                                    >
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div class="form-check form-switch form-switch-md">
-                                                <input
-                                                    id="switchEveryoneCantShareScreen"
-                                                    class="form-check-input"
-                                                    type="checkbox"
-                                                    checked
-                                                />
-                                            </div>
-                                        </td>
-                                    </tr>
                                     <tr id="everyoneCantDrawScreenAnnotationsBtn">
                                         <td>
                                             <div class="title">
@@ -1904,53 +2126,6 @@
                             </h4>
                             <div class="settings-field">
                                 <table class="settingsTable">
-                                    <tr id="everyoneCantShareFilesBtn">
-                                        <td>
-                                            <div class="title">
-                                                <i class="fas fa-folder-open red"></i>
-                                                <span class="settings-option-copy">
-                                                    <strong>Block file sharing</strong>
-                                                    <small
-                                                        >Only presenters can send files, participants can still receive
-                                                        them</small
-                                                    >
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div class="form-check form-switch form-switch-md">
-                                                <input
-                                                    id="switchEveryoneCantShareFiles"
-                                                    class="form-check-input"
-                                                    type="checkbox"
-                                                />
-                                            </div>
-                                        </td>
-                                    </tr>
-                                    <tr id="everyoneCantMediaSharingBtn">
-                                        <td>
-                                            <div class="title">
-                                                <i class="fab fa-youtube red"></i>
-                                                <span class="settings-option-copy">
-                                                    <strong>Block media sharing</strong>
-                                                    <small
-                                                        >Participants can't share videos and audio. File sharing is not
-                                                        affected</small
-                                                    >
-                                                </span>
-                                            </div>
-                                        </td>
-                                        <td>
-                                            <div class="form-check form-switch form-switch-md">
-                                                <input
-                                                    id="switchEveryoneCantMediaSharing"
-                                                    class="form-check-input"
-                                                    type="checkbox"
-                                                    checked
-                                                />
-                                            </div>
-                                        </td>
-                                    </tr>
                                     <tr id="everyoneCantMediaControlBtn">
                                         <td>
                                             <div class="title">

@@ -41,6 +41,7 @@ describe('whiteboard save moderation', () => {
             _moderator: { whiteboard_cant_save: false },
             socket: { emit: (event, data) => emitted.push([event, data.type, data.status]) },
             getModeratorData: (data) => data,
+            userLog: noop,
             roomMessage: noop,
             updateShareMediaControls: noop,
             updateChatSaveButton: noop,

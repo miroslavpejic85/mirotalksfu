@@ -38,6 +38,7 @@ describe('chat save moderation', () => {
             getId: (id) => document.getElementById(id),
             updateShareMediaControls: noop,
             updateFileSharingTools: noop,
+            userLog: noop,
         });
         const isHidden = () => document.getElementById('chatSaveButton').classList.contains('hidden');
         return { client, context, saved, warnings, emitted, isHidden };

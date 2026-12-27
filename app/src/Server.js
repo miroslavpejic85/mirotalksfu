@@ -4800,7 +4800,11 @@ function startServer() {
 
             const moderator = data.moderator;
 
+            if (!moderator || typeof moderator !== 'object') return;
+
             room.updateRoomModerator(moderator);
+            room.isModeratorSet = true;
+            if (moderator.type === 'screen_cant_share') room.stopGuestScreens();
 
             switch (moderator.type) {
                 case 'video_start_privacy':
@@ -4820,6 +4824,11 @@ function startServer() {
                 case 'media_cant_sharing':
                 case 'media_cant_control':
                 case 'polls_cant_create':
+                case 'chat_cant_use':
+                case 'polls_cant_use':
+                case 'whiteboard_cant_use':
+                case 'editor_cant_use':
+                case 'snapshot_cant_take':
                     room.broadCast(socket.id, 'updateRoomModerator', moderator);
                     break;
                 default:
@@ -4842,7 +4851,17 @@ function startServer() {
 
             const moderator = data.moderator;
 
+            if (!moderator || typeof moderator !== 'object') return;
+
+            // A presenter that joins sends its saved rules: they must not replace the ones already chosen in this room
+            if (data.initial === true && room.isModeratorSet) {
+                socket.emit('updateRoomModeratorALL', room._moderator);
+                return;
+            }
+
             room.updateRoomModeratorALL(moderator);
+            room.isModeratorSet = true;
+            room.stopGuestScreens();
 
             room.broadCast(socket.id, 'updateRoomModeratorALL', moderator);
         });
@@ -5230,7 +5249,7 @@ function startServer() {
                 peer.peer_info?.peer_name,
                 peer.peer_info?.peer_uuid
             );
-            if (!isPresenter && room.getWhiteboardLock()) {
+            if (!isPresenter && (room.getWhiteboardLock() || room._moderator?.whiteboard_cant_use)) {
                 log.debug('wbCanvasToJson blocked: whiteboard is locked and sender is not presenter', {
                     peer_name: peer.peer_info?.peer_name,
                 });
@@ -5275,7 +5294,7 @@ function startServer() {
                 peer.peer_info?.peer_name,
                 peer.peer_info?.peer_uuid
             );
-            if (!isPresenter && room.getWhiteboardLock()) return;
+            if (!isPresenter && (room.getWhiteboardLock() || room._moderator?.whiteboard_cant_use)) return;
 
             const data = checkXSS(dataObject);
             if (!['upsert', 'remove'].includes(data.action)) return;
@@ -5318,7 +5337,7 @@ function startServer() {
                 peer.peer_info?.peer_name,
                 peer.peer_info?.peer_uuid
             );
-            if (!isPresenter && room.getWhiteboardLock()) return;
+            if (!isPresenter && (room.getWhiteboardLock() || room._moderator?.whiteboard_cant_use)) return;
 
             room.broadCast(socket.id, 'whiteboardPointer', {
                 peer_id: socket.id,
@@ -5912,6 +5931,10 @@ function startServer() {
             if (aiProvider) {
                 if (getAIDenial(socket, aiProvider)) return;
             } else if (room._moderator) {
+                if (room._moderator.chat_cant_use && !room.isAllowedBy('chat_cant_use', socket.id)) {
+                    log.debug('Blocking message: the moderator left the chat to the presenters', { peer_name });
+                    return;
+                }
                 if (isPublicMessage && room._moderator.chat_cant_publicly) {
                     log.debug('Blocking public message: disabled by moderator', { peer_name });
                     return;
@@ -5926,7 +5949,8 @@ function startServer() {
             const { deliver_to } = data;
             delete data.deliver_to;
             if (isPublicMessage && deliver_to) {
-                if (room.getAdmittedPeerIds().includes(deliver_to)) room.sendTo(deliver_to, 'message', data);
+                if (room.getAdmittedPeerIds().includes(deliver_to))
+                    room.sendTo(deliver_to, 'message', data, 'chat_cant_use');
                 return;
             }
 
@@ -5936,8 +5960,8 @@ function startServer() {
             }
 
             data.to_peer_id == 'all'
-                ? room.broadCast(socket.id, 'message', data)
-                : room.sendTo(data.to_peer_id, 'message', data);
+                ? room.broadCast(socket.id, 'message', data, 'chat_cant_use')
+                : room.sendTo(data.to_peer_id, 'message', data, 'chat_cant_use');
         });
 
         socket.on('chatTyping', (dataObject) => {
@@ -5966,6 +5990,7 @@ function startServer() {
             const isPublic = to_peer_id === 'all';
 
             if (room._moderator) {
+                if (room._moderator.chat_cant_use && !room.isAllowedBy('chat_cant_use', socket.id)) return;
                 if (isPublic ? room._moderator.chat_cant_publicly : room._moderator.chat_cant_privately) return;
             }
 
@@ -5979,7 +6004,9 @@ function startServer() {
                 isTyping,
             };
 
-            isPublic ? room.broadCast(socket.id, 'chatTyping', data) : room.sendTo(to_peer_id, 'chatTyping', data);
+            isPublic
+                ? room.broadCast(socket.id, 'chatTyping', data, 'chat_cant_use')
+                : room.sendTo(to_peer_id, 'chatTyping', data, 'chat_cant_use');
         });
 
         socket.on('chatReaction', (dataObject) => {
@@ -5987,7 +6014,8 @@ function startServer() {
             const data = checkXSS(dataObject);
             if (!Validator.isValidData(data)) return;
             const { room } = getRoomAndPeer(socket);
-            room.broadCast(socket.id, 'chatReaction', data);
+            if (room._moderator?.chat_cant_use && !room.isAllowedBy('chat_cant_use', socket.id)) return;
+            room.broadCast(socket.id, 'chatReaction', data, 'chat_cant_use');
         });
 
         socket.on('deleteChatMessage', (dataObject) => {
@@ -6062,6 +6090,7 @@ function startServer() {
             const isPublic = to_peer_id === 'all';
 
             if (room._moderator) {
+                if (room._moderator.chat_cant_use && !room.isAllowedBy('chat_cant_use', socket.id)) return;
                 if (isPublic && room._moderator.chat_cant_publicly) return;
                 if (!isPublic && room._moderator.chat_cant_privately) return;
             }
@@ -6078,8 +6107,8 @@ function startServer() {
             log.debug('editChatMessage', { msg_id, peer_id: socket.id, to_peer_id: data.to_peer_id });
 
             isPublic
-                ? room.broadCast(socket.id, 'editChatMessage', data)
-                : room.sendTo(to_peer_id, 'editChatMessage', data);
+                ? room.broadCast(socket.id, 'editChatMessage', data, 'chat_cant_use')
+                : room.sendTo(to_peer_id, 'editChatMessage', data, 'chat_cant_use');
         });
 
         socket.on('getChatGPT', async ({ time, room, name, prompt, context: clientContext }, cb) => {
@@ -6734,6 +6763,8 @@ function startServer() {
 
             const room = getRoom(socket);
 
+            if (room._moderator?.polls_cant_use && !isRoomPresenter(socket.room_id, socket.id)) return;
+
             if (!room.canAddPoll()) {
                 log.debug('createPoll blocked: max polls per room reached', { room_id: socket.room_id });
                 return;
@@ -6765,7 +6796,7 @@ function startServer() {
             const roomPolls = room.getPolls();
 
             roomPolls.push(newPoll);
-            room.sendToAll('updatePolls', room.convertPolls(roomPolls));
+            room.sendToAll('updatePolls', room.convertPolls(roomPolls), 'polls_cant_use');
             log.debug('[Poll] createPoll', { room_id: socket.room_id, polls: roomPolls.length });
         });
 
@@ -6778,6 +6809,8 @@ function startServer() {
 
             const { room, peer } = getRoomAndPeer(socket);
 
+            if (room._moderator?.polls_cant_use && !isRoomPresenter(socket.room_id, socket.id)) return;
+
             const { peer_name } = peer || socket.id;
 
             const roomPolls = room.getPolls();
@@ -6788,7 +6821,7 @@ function startServer() {
             // The client sends back one of the (already sanitized) stored options
             if (poll && poll.voters instanceof Map && poll.options.includes(dataObject.option)) {
                 poll.voters.set(peer_name, dataObject.option);
-                room.sendToAll('updatePolls', room.convertPolls(roomPolls));
+                room.sendToAll('updatePolls', room.convertPolls(roomPolls), 'polls_cant_use');
                 log.debug('[Poll] vote', { room_id: socket.room_id, pollIndex: dataObject.pollIndex });
             }
         });
@@ -6799,6 +6832,8 @@ function startServer() {
             if (RoomPolls.isThrottled(socket)) return;
 
             const room = getRoom(socket);
+
+            if (room._moderator?.polls_cant_use && !isRoomPresenter(socket.room_id, socket.id)) return;
 
             const roomPolls = room.getPolls();
 
@@ -6824,6 +6859,8 @@ function startServer() {
 
             const room = getRoom(socket);
 
+            if (room._moderator?.polls_cant_use && !isRoomPresenter(socket.room_id, socket.id)) return;
+
             // Enforce the moderator "only presenter can create/edit/delete polls" rule server-side.
             if (room._moderator && room._moderator.polls_cant_create) {
                 const peer = room.getPeer(socket.id);
@@ -6848,7 +6885,7 @@ function startServer() {
             if (roomPolls[index]) {
                 roomPolls[index].question = question;
                 roomPolls[index].options = options;
-                room.sendToAll('updatePolls', room.convertPolls(roomPolls));
+                room.sendToAll('updatePolls', room.convertPolls(roomPolls), 'polls_cant_use');
                 log.debug('[Poll] editPoll', { room_id: socket.room_id, index });
             }
         });
@@ -6866,6 +6903,8 @@ function startServer() {
 
             const room = getRoom(socket);
 
+            if (room._moderator?.polls_cant_use && !isRoomPresenter(socket.room_id, socket.id)) return;
+
             // Enforce the moderator "only presenter can create/edit/delete polls" rule server-side.
             if (room._moderator && room._moderator.polls_cant_create) {
                 const isPresenter = isPeerPresenter(socket.room_id, socket.id, peer_name, peer_uuid);
@@ -6881,7 +6920,7 @@ function startServer() {
 
             if (roomPolls[index]) {
                 roomPolls.splice(index, 1);
-                room.sendToAll('updatePolls', room.convertPolls(roomPolls));
+                room.sendToAll('updatePolls', room.convertPolls(roomPolls), 'polls_cant_use');
                 log.debug('[Poll] deletePoll', { room_id: socket.room_id, polls: roomPolls.length });
             }
         });
@@ -6938,6 +6977,7 @@ function startServer() {
             const room_id = socket.room_id;
             const { room, peer } = getRoomAndPeer(socket);
             if (!room || !peer || isPeerInLobby(peer) || peer.isMediaOnly) return;
+            if (room._moderator?.polls_cant_use && !isRoomPresenter(socket.room_id, socket.id)) return;
 
             const { action, quiz_id } = data;
 
@@ -7027,6 +7067,7 @@ function startServer() {
             for (const peer_id of room.getAdmittedPeerIds()) {
                 const peer = room.getPeer(peer_id);
                 if (!peer || peer.isMediaOnly) continue;
+                if (room._moderator?.polls_cant_use && !room.isAllowedBy('polls_cant_use', peer_id)) continue;
                 room.send(peer_id, 'quiz', {
                     action: 'update',
                     quiz: RoomQuizzes.toPublic(
@@ -7077,11 +7118,14 @@ function startServer() {
             return { room, peer_name, isPresenter };
         };
 
+        // For who is not a presenter
+        const isEditorReadOnly = (room) => !!(room.getEditorLock() || room._moderator?.editor_cant_use);
+
         socket.on('editorChange', (dataObject) => {
             const sender = getEditorSender();
             if (!sender) return;
 
-            if (!sender.isPresenter && sender.room.getEditorLock()) {
+            if (!sender.isPresenter && isEditorReadOnly(sender.room)) {
                 log.debug('editorChange blocked: editor is locked and sender is not presenter', {
                     peer_name: sender.peer_name,
                 });
@@ -7107,7 +7151,7 @@ function startServer() {
             const { room, isPresenter, peer_name } = sender;
 
             // Participants may only clean the shared editor while it is unlocked.
-            const allowed = isPresenter || (data.action === 'clean' && !room.getEditorLock());
+            const allowed = isPresenter || (data.action === 'clean' && !isEditorReadOnly(room));
             if (!['open', 'close', 'clean', 'lock', 'unlock'].includes(data.action) || !allowed) {
                 log.debug('editorActions blocked', { action: data.action, peer_name, isPresenter });
                 return;
@@ -7333,6 +7377,11 @@ function startServer() {
         function getAIDenial(socket, provider) {
             const { room, peer } = getRoomAndPeer(socket);
             if (!peer || isPeerInLobby(peer)) return 'Room not found';
+
+            // The assistants are part of the chat
+            if (room._moderator?.chat_cant_use && !isRoomPresenter(room.id, socket.id)) {
+                return 'The moderator turned this feature off for guests';
+            }
 
             const denial = room.aiAccess.getDenial(provider, socket.id, isRoomPresenter(room.id, socket.id));
             if (!denial) return null;

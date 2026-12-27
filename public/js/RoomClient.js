@@ -20,6 +20,17 @@ const gravatarFallbacks = new Map();
 
 const PANEL_SLIDE_OUT_MS = 200; // keep in sync with .panel-slide-out in Room.css
 
+// Features the moderator can leave to the presenters only, with their rule. Files have their own check
+const guestFeatureRules = Object.freeze({
+    screen: 'screen_cant_share',
+    chat: 'chat_cant_use',
+    media: 'media_cant_sharing',
+    polls: 'polls_cant_use',
+    whiteboard: 'whiteboard_cant_use',
+    editor: 'editor_cant_use',
+    snapshot: 'snapshot_cant_take',
+});
+
 // Same bounds as the server (app/src/RoomPolls.js LIMITS)
 const POLL_LIMITS = Object.freeze({
     MAX_POLLS_PER_ROOM: 20,
@@ -382,6 +393,11 @@ class RoomClient {
             media_cant_sharing: false,
             media_cant_control: false,
             polls_cant_create: false,
+            chat_cant_use: false,
+            polls_cant_use: false,
+            whiteboard_cant_use: false,
+            editor_cant_use: false,
+            snapshot_cant_take: false,
         };
 
         // Who can use the AI assistants, as decided by the server for this peer
@@ -1040,6 +1056,9 @@ class RoomClient {
             // Before the rules: a presenter applies its saved choice only where it can manage it
             if (room.aiAccess) this.handleAIAccess({ access: room.aiAccess, silent: true });
 
+            // Before the rules: a presenter that joins keeps the recording limit of the room
+            this.isRoomHostOnlyRecording = room.config.hostOnlyRecording === true;
+
             handleRules(isPresenter);
 
             // ###################################################################################################
@@ -1114,11 +1133,8 @@ class RoomClient {
                     this.applyPeerNoiseSuppression(false, 'The Moderator starts your noise suppression off');
                 }
                 //
-                this._moderator.audio_cant_unmute ? hide(tabAudioDevicesBtn) : show(tabAudioDevicesBtn);
-                this._moderator.video_cant_unhide ? hide(tabVideoDevicesBtn) : show(tabVideoDevicesBtn);
-                if (this._moderator.video_cant_unhide) hide(tabVirtualBackgroundBtn);
-                if (this._moderator.video_cant_unhide) hide(tabVideoEffectsBtn);
-                updateDevicesNavLabel();
+                this.updateDeviceTabs();
+                this.updateGuestPermissions();
                 if (isParticipantsListOpen) getRoomParticipants();
             }
             // Handle Follow Me state for late joiners
@@ -2145,6 +2161,7 @@ class RoomClient {
         const isPublicMessage = data.to_peer_id === 'all';
         const isAIMessage = ['ChatGPT', 'DeepSeek'].includes(data.to_peer_id);
         if (!isAIMessage) {
+            if (this.isGuestFeatureOff('chat')) return;
             if (isPublicMessage && this._moderator.chat_cant_publicly) {
                 console.warn('Dropping public message: disabled by moderator', data);
                 return;
@@ -2175,6 +2192,8 @@ class RoomClient {
             this.syncBroadcastPeers();
             refreshSoundEventSwitches();
         }
+        if (action === 'hostOnlyRecordingOn') this.syncHostOnlyRecording(true);
+        if (action === 'hostOnlyRecordingOff') this.syncHostOnlyRecording(false);
         this.roomAction(action, false);
     };
 
@@ -2305,10 +2324,12 @@ class RoomClient {
     };
 
     handleUpdatePolls = (data) => {
+        if (this.isGuestFeatureOff('polls')) return;
         this.pollsUpdate(data);
     };
 
     handleQuiz = (data) => {
+        if (this.isGuestFeatureOff('polls')) return;
         // The snapshot can arrive before the buttons are wired
         this.initQuizzes();
         this.roomQuizzes?.handle(data);
@@ -3004,7 +3025,7 @@ class RoomClient {
         }
         updateMediaUnavailableUI();
 
-        if (this.joinRoomWithScreen && !this._moderator.screen_cant_share) {
+        if (this.joinRoomWithScreen && !this.isGuestFeatureOff('screen')) {
             // The pre-join capture may have been ended by the browser/OS meanwhile (mobile)
             if (initStream?.getVideoTracks()[0]?.readyState === 'live') {
                 await this.produce(mediaType.screen, null, false, true);
@@ -3023,6 +3044,15 @@ class RoomClient {
 
     isVideoLockedByModerator() {
         return !!this._moderator.video_cant_unhide && !isPresenter;
+    }
+
+    updateDeviceTabs() {
+        const isVideoLocked = this.isVideoLockedByModerator();
+        this.isAudioLockedByModerator() ? hide(tabAudioDevicesBtn) : show(tabAudioDevicesBtn);
+        isVideoLocked ? hide(tabVideoDevicesBtn) : show(tabVideoDevicesBtn);
+        if (isVideoLocked) hide(tabVirtualBackgroundBtn);
+        if (isVideoLocked) hide(tabVideoEffectsBtn);
+        updateDevicesNavLabel();
     }
 
     async pauseAudioProducer() {
@@ -5269,6 +5299,8 @@ class RoomClient {
                             peer_avatar: producerIdentity.peer_avatar,
                         };
                         console.log('DataChannel chat message received', msg);
+                        // The server can't filter this channel: while the chat is left to the presenters they don't use it
+                        if (this._moderator.chat_cant_use) return;
                         // Drop messages that violate current moderator restrictions
                         const isPublicMessage = msg.to_peer_id === 'all';
                         const isAIMessage = ['ChatGPT', 'DeepSeek'].includes(msg.to_peer_id);
@@ -8431,6 +8463,7 @@ class RoomClient {
         let btnTs = this.getId(tsId);
         if (btnTs && videoPlayer) {
             btnTs.addEventListener('click', () => {
+                if (this.isGuestFeatureBlocked('snapshot')) return;
                 if (videoPlayer.classList.contains('videoCircle')) {
                     return this.userLog('info', 'SnapShoot not allowed if video on privacy mode', 'top-end');
                 }
@@ -8679,7 +8712,7 @@ class RoomClient {
     }
 
     async toggleChat(fromParticipants = false, silent = false) {
-        if (!fromParticipants && !BUTTONS.main.chatButton) return;
+        if (!fromParticipants && !this.isChatAvailable()) return;
         const chatRoom = this.getId('chatRoom');
         // a pinned chat slides away while the video grid glides back; it is hidden when done
         const slideOut = this.isChatOpen && this.isChatPinned && this.canSidePanelSlideOut();
@@ -8762,7 +8795,7 @@ class RoomClient {
             return;
         }
 
-        if (!BUTTONS.main.chatButton && isParticipantsListHidden && fromUser) {
+        if (!this.isChatAvailable() && isParticipantsListHidden && fromUser) {
             // User clicked X button: close the entire chat panel
             elemDisplay(chat.id, false);
             this.updateChatFooterVisibility();
@@ -8780,7 +8813,7 @@ class RoomClient {
         const plist = this.getId('plist');
         const chat = this.getId('chat');
         const isParticipantsListHidden = !this.isPlistOpen();
-        if (!BUTTONS.main.chatButton) {
+        if (!this.isChatAvailable()) {
             elemDisplay(chat.id, false);
             if (!isParticipantsListHidden) {
                 plist.style.width = '100%';
@@ -8811,7 +8844,7 @@ class RoomClient {
             // Chat is being opened solely to display the participants list
             this.isChatOpenedByParticipantsBtn = true;
             await this.toggleChat(true);
-            if (!BUTTONS.main.chatButton) {
+            if (!this.isChatAvailable()) {
                 elemDisplay('chat', false);
             }
         }
@@ -8941,8 +8974,7 @@ class RoomClient {
                     this.chatMaximize();
                 },
                 pin: () => {
-                    const showParticipants =
-                        this.isPlistOpen() && (this.isParticipantsOpen || !BUTTONS.main.chatButton);
+                    const showParticipants = this.isPlistOpen() && (this.isParticipantsOpen || !this.isChatAvailable());
                     this.isChatMaximized = false;
                     hide(chatMinButton);
                     BUTTONS.chat.chatMaxButton && show(chatMaxButton);
@@ -9850,7 +9882,12 @@ class RoomClient {
                     console.log('Send message:', data);
 
                     // Try DataChannel for public messages, fallback to signaling
-                    if (isPublicMessage && this.useDataChannel && this.isChatDataChannelOpen()) {
+                    if (
+                        isPublicMessage &&
+                        this.useDataChannel &&
+                        !this._moderator.chat_cant_use &&
+                        this.isChatDataChannelOpen()
+                    ) {
                         const dcMsg = {
                             type: 'chat',
                             room_id: data.room_id,
@@ -10053,6 +10090,7 @@ class RoomClient {
     }
 
     async sendMessageTo(to_peer_id, to_peer_name) {
+        if (this.isGuestFeatureBlocked('chat')) return;
         if (!this.thereAreParticipants()) {
             isChatPasteTxt = false;
             this.cleanMessage();
@@ -10079,7 +10117,7 @@ class RoomClient {
             this.isBroadcastGuest() &&
             this.isChatOpen &&
             this.showChatOnMessage &&
-            BUTTONS.main.chatButton &&
+            this.isChatAvailable() &&
             this.chatPeerId === 'all' &&
             !chatMessage.value.trim() &&
             !isListOverChat
@@ -10091,7 +10129,7 @@ class RoomClient {
      * One notice at a time, who writes meanwhile is grouped in the next one.
      */
     notifyPrivateMessage({ peer_id, peer_name, peer_avatar }) {
-        if (!isBroadcastingEnabled || !this.isChatOpen || !this.showChatOnMessage || !BUTTONS.main.chatButton) return;
+        if (!isBroadcastingEnabled || !this.isChatOpen || !this.showChatOnMessage || !this.isChatAvailable()) return;
         if (this.privateNoticeShown?.has(peer_id)) return;
         this.privateNoticeWaiting.set(peer_id, { peer_id, peer_name, peer_avatar });
         this.showPrivateMessageNotice();
@@ -12376,7 +12414,7 @@ class RoomClient {
                     break;
                 }
                 this.isEditorLocked = false;
-                quill.enable(true);
+                this.updateEditorAccess();
                 this.userLog('info', `${icons.editor} ${peer_name} unlocked the editor`, 'top-end', 6000);
                 break;
             default:
@@ -12385,7 +12423,12 @@ class RoomClient {
     }
 
     editorIsLocked() {
-        return this.isEditorLocked;
+        return this.isEditorLocked || this.isGuestFeatureOff('editor');
+    }
+
+    // Private notes stay editable: they are not shared
+    updateEditorAccess() {
+        if (quill) quill.enable(isPresenter || this.isEditorPrivate || !this.editorIsLocked());
     }
 
     // ####################################################
@@ -12469,11 +12512,7 @@ class RoomClient {
         quill.history.clear(); // or undo would send the private note to everyone
         this.updateEditorSaveTools();
         // Re-apply presenter lock state if any
-        if (!isPresenter && this.isEditorLocked) {
-            quill.enable(false);
-        } else {
-            quill.enable(true);
-        }
+        this.updateEditorAccess();
         show(editorCollabBtn);
         hide(editorPrivateBtn);
         editorRoom.classList.remove('editor-private-mode');
@@ -14108,7 +14147,7 @@ class RoomClient {
     }
 
     shareVideo(peer_id = 'all', peer_name = 'all') {
-        if (this._moderator.media_cant_sharing) {
+        if (this.isGuestFeatureOff('media')) {
             return userLog('warning', 'The moderator does not allow you to share any media', 'top-end', 6000);
         }
 
@@ -14250,7 +14289,7 @@ class RoomClient {
     }
 
     shareVideoFromSettings() {
-        if (this._moderator.media_cant_sharing) {
+        if (this.isGuestFeatureOff('media')) {
             return userLog('warning', 'The moderator does not allow you to share any media', 'top-end', 6000);
         }
         const mediaUrl = shareMediaUrlInput.value.trim();
@@ -14482,7 +14521,7 @@ class RoomClient {
         exitVideoBtn.addEventListener('click', (e) => {
             e.preventDefault();
             if (this.isShareMediaViewer()) return;
-            if (this._moderator.media_cant_sharing) {
+            if (this.isGuestFeatureOff('media')) {
                 return userLog('warning', 'The moderator does not allow you close this media', 'top-end', 6000);
             }
             if (!this.canControlShareMedia()) return this.warnShareMediaLocked();
@@ -14734,11 +14773,11 @@ class RoomClient {
             userLog('warning', 'Sharing a file from your device is not supported by this browser', 'top-end', 6000);
             return false;
         }
-        if (this._moderator.media_cant_sharing) {
+        if (this.isGuestFeatureOff('media')) {
             userLog('warning', 'The moderator does not allow you to share any media', 'top-end', 6000);
             return false;
         }
-        if (this._moderator.screen_cant_share) {
+        if (this.isGuestFeatureOff('screen')) {
             userLog('warning', 'The moderator does not allow you to share the screen', 'top-end', 6000);
             return false;
         }
@@ -15163,6 +15202,9 @@ class RoomClient {
     roomMessage(action, active = false) {
         const status = active ? 'ON' : 'OFF';
         const notifySwitch = (message) => this.userLog(active ? 'success' : 'info', message, 'top-end', 1800);
+        // These rules are blocks, shown as what the guests can use: same wording as their switch
+        const guestStatus = active ? 'OFF' : 'ON';
+        const notifyGuests = (message) => this.userLog(active ? 'info' : 'success', message, 'top-end', 1800);
         this.sound('switch');
         switch (action) {
             case 'toggleVideoMirror':
@@ -15219,7 +15261,7 @@ class RoomClient {
                 notifySwitch(`${icons.moderator} Moderator: everyone can't unhide themselves ${status}`);
                 break;
             case 'screen_cant_share':
-                notifySwitch(`${icons.moderator} Moderator: everyone can't share the screen ${status}`);
+                notifyGuests(`${icons.moderator} Guests: screen sharing ${guestStatus}`);
                 break;
             case 'screen_annotations_cant_draw':
                 notifySwitch(`${icons.moderator} Moderator: only presenters can draw screen annotations ${status}`);
@@ -15234,7 +15276,7 @@ class RoomClient {
                 notifySwitch(`${icons.moderator} Moderator: only presenters can save the chat ${status}`);
                 break;
             case 'files_cant_share':
-                notifySwitch(`${icons.moderator} Moderator: only presenters can share files ${status}`);
+                notifyGuests(`${icons.moderator} Guests: file sharing ${guestStatus}`);
                 break;
             case 'editor_cant_save':
                 notifySwitch(`${icons.moderator} Moderator: only presenters can save or copy the editor ${status}`);
@@ -15243,7 +15285,7 @@ class RoomClient {
                 notifySwitch(`${icons.moderator} Moderator: only presenters can save the whiteboard ${status}`);
                 break;
             case 'media_cant_sharing':
-                notifySwitch(`${icons.moderator} Moderator: everyone can't share media ${status}`);
+                notifyGuests(`${icons.moderator} Guests: media sharing ${guestStatus}`);
                 break;
             case 'media_cant_control':
                 notifySwitch(
@@ -15252,6 +15294,21 @@ class RoomClient {
                 break;
             case 'polls_cant_create':
                 notifySwitch(`${icons.moderator} Moderator: only presenter can create/edit/delete polls ${status}`);
+                break;
+            case 'chat_cant_use':
+                notifyGuests(`${icons.moderator} Guests: chat ${guestStatus}`);
+                break;
+            case 'polls_cant_use':
+                notifyGuests(`${icons.moderator} Guests: polls and quizzes ${guestStatus}`);
+                break;
+            case 'whiteboard_cant_use':
+                notifyGuests(`${icons.moderator} Guests: whiteboard ${guestStatus}`);
+                break;
+            case 'editor_cant_use':
+                notifyGuests(`${icons.moderator} Guests: editor ${guestStatus}`);
+                break;
+            case 'snapshot_cant_take':
+                notifyGuests(`${icons.moderator} Guests: snapshots ${guestStatus}`);
                 break;
             case 'disconnect_all_on_leave':
                 notifySwitch(`${icons.moderator} Moderator: disconnect all on leave room ${status}`);
@@ -15273,6 +15330,14 @@ class RoomClient {
             default:
                 break;
         }
+    }
+
+    // Changed by another presenter
+    syncHostOnlyRecording(status) {
+        if (!isPresenter) return;
+        hostOnlyRecording = status;
+        switchHostOnlyRecording.checked = status;
+        refreshGuestPreset();
     }
 
     async roomPassword(data) {
@@ -16416,6 +16481,8 @@ class RoomClient {
             this.updateFileSharingTools();
             this.updateEditorSaveTools();
             this.updateWhiteboardSaveButton();
+            if (this._moderator.audio_cant_unmute || this._moderator.video_cant_unhide) this.updateDeviceTabs();
+            this.updateGuestPermissions();
             this.updateBroadcastGuestTools();
             // Existing remote tiles were built with the previous role's flags; add/remove the
             // presenter-only moderation items so their menus reflect the new role.
@@ -17808,6 +17875,7 @@ class RoomClient {
     showPeerAboutAndMessages(peer_id, peer_name, peer_avatar = false, event = null) {
         // Early moderator guards: refuse to switch (and to mutate any state) when the
         // requested chat is currently blocked by the moderator.
+        if (this.isGuestFeatureOff('chat')) return event && this.isGuestFeatureBlocked('chat');
         if (this.isAIChatDisabled(peer_id)) return this.warnAIChatDenied(peer_id);
         if (peer_id === 'all' && this._moderator.chat_cant_publicly) {
             return userLog('warning', 'The moderator does not allow you to chat publicly', 'top-end', 6000);
@@ -17985,25 +18053,112 @@ class RoomClient {
                 if (typeof VideoDrawingOverlay !== 'undefined') VideoDrawingOverlay.refreshPermissions();
             }
             // Kept for when this presenter goes back to guest
-            if (
-                ['chat_cant_save', 'files_cant_share', 'editor_cant_save', 'whiteboard_cant_save'].includes(data.type)
-            ) {
-                this._moderator[data.type] = data.status;
-            }
+            if (this.getGuestRules().includes(data.type)) this._moderator[data.type] = data.status;
             const moderator = this.getModeratorData(data);
             this.socket.emit('updateRoomModerator', moderator);
         }
     }
 
-    updateRoomModeratorALL(data) {
+    // With isInitial the rules saved by a presenter that joins: the server ignores them, and answers with
+    // the ones of the room, once another presenter chose them
+    updateRoomModeratorALL(data, isInitial = false) {
         if (!isRulesActive || isPresenter) {
-            this._moderator.chat_cant_save = data.chat_cant_save;
-            this._moderator.files_cant_share = data.files_cant_share;
-            this._moderator.editor_cant_save = data.editor_cant_save;
-            this._moderator.whiteboard_cant_save = data.whiteboard_cant_save;
+            this.getGuestRules().forEach((rule) => (this._moderator[rule] = data[rule]));
             const moderator = this.getModeratorData(data);
-            this.socket.emit('updateRoomModeratorALL', moderator);
+            this.socket.emit('updateRoomModeratorALL', { ...moderator, initial: isInitial });
         }
+    }
+
+    // Rules that limit only the guests
+    getGuestRules() {
+        return [
+            'chat_cant_save',
+            'files_cant_share',
+            'editor_cant_save',
+            'whiteboard_cant_save',
+            ...Object.values(guestFeatureRules),
+        ];
+    }
+
+    // ####################################################
+    // GUEST PERMISSIONS
+    // ####################################################
+
+    isGuestFeatureOff(feature) {
+        return !isPresenter && !!this._moderator[guestFeatureRules[feature]];
+    }
+
+    // The buttons are hidden: this is for voice commands, shortcuts and anything else that still gets here
+    isGuestFeatureBlocked(feature) {
+        if (!this.isGuestFeatureOff(feature)) return false;
+        this.userLog('warning', 'The moderator turned this feature off for guests', 'top-end', 6000);
+        return true;
+    }
+
+    isChatAvailable() {
+        return !!BUTTONS.main.chatButton && !this.isGuestFeatureOff('chat');
+    }
+
+    // Classes on the body cover also the buttons shown, or created, later
+    updateGuestPermissions() {
+        const { classList } = document.body;
+        for (const feature of Object.keys(guestFeatureRules)) {
+            const isOff = this.isGuestFeatureOff(feature);
+            const className = `guest-no-${feature}`;
+            if (classList.contains(className) === isOff) continue;
+            classList.toggle(className, isOff);
+            this.handleGuestFeature(feature, isOff);
+        }
+    }
+
+    // A feature went off, or back on, for me: end what is in use
+    handleGuestFeature(feature, isOff) {
+        switch (feature) {
+            case 'screen':
+                if (isOff && this.producerLabel.has(mediaType.screen)) this.closeProducer(mediaType.screen);
+                break;
+            case 'chat':
+                this.dropWaitingSidePanel('chat');
+                if (isOff) this.stopChatTyping();
+                if (isOff && this.isChatOpen) this.toggleChat(true);
+                // Hidden while only the participants list was available
+                if (!isOff && BUTTONS.main.chatButton) {
+                    elemDisplay('chat', true, 'flex');
+                    if (this.isChatOpen) this.applyParticipantsListLayout();
+                }
+                break;
+            case 'media':
+                if (isOff && this.getId('tabVideoShare')?.style.display === 'block') this.getId('tabRoomBtn')?.click();
+                break;
+            case 'polls':
+                if (!isOff) {
+                    this.socket.emit('updatePoll');
+                    this.socket.emit('quiz', { action: 'list' });
+                    break;
+                }
+                this.dropWaitingSidePanel('poll');
+                if (this.isPollOpen) this.togglePoll();
+                pollsContainer.innerHTML = '';
+                this.pollsCount = 0;
+                this.roomQuizzes?.handle({ action: 'list', quizzes: [] });
+                break;
+            case 'whiteboard':
+                updateWhiteboardAccess();
+                // Kept open, read-only, while it shows something
+                if (isOff && wbIsOpen && !wbCanvas.getObjects().length) toggleWhiteboard();
+                break;
+            case 'editor':
+                this.updateEditorAccess();
+                if (isOff && this.isEditorOpen && !this.isEditorPrivate && !quill.getText().trim()) this.toggleEditor();
+                break;
+            default:
+                break;
+        }
+        if (['chat', 'media'].includes(feature) && isParticipantsListOpen) getRoomParticipants();
+    }
+
+    dropWaitingSidePanel(name) {
+        this.sidePanelsBehind = this.sidePanelsBehind.filter((panel) => panel.name !== name);
     }
 
     // ####################################################
@@ -18225,16 +18380,12 @@ class RoomClient {
                 break;
             case 'audio_cant_unmute':
                 this._moderator.audio_cant_unmute = data.status;
-                this._moderator.audio_cant_unmute ? hide(tabAudioDevicesBtn) : show(tabAudioDevicesBtn);
-                updateDevicesNavLabel();
+                this.updateDeviceTabs();
                 rc.roomMessage('audio_cant_unmute', data.status);
                 break;
             case 'video_cant_unhide':
                 this._moderator.video_cant_unhide = data.status;
-                this._moderator.video_cant_unhide ? hide(tabVideoDevicesBtn) : show(tabVideoDevicesBtn);
-                if (this._moderator.video_cant_unhide) hide(tabVirtualBackgroundBtn);
-                if (this._moderator.video_cant_unhide) hide(tabVideoEffectsBtn);
-                updateDevicesNavLabel();
+                this.updateDeviceTabs();
                 rc.roomMessage('video_cant_unhide', data.status);
                 break;
             case 'screen_cant_share':
@@ -18289,15 +18440,31 @@ class RoomClient {
                 this._moderator.polls_cant_create = data.status;
                 rc.roomMessage('polls_cant_create', data.status);
                 break;
+            case 'chat_cant_use':
+            case 'polls_cant_use':
+            case 'whiteboard_cant_use':
+            case 'editor_cant_use':
+            case 'snapshot_cant_take':
+                this._moderator[data.type] = data.status;
+                rc.roomMessage(data.type, data.status);
+                break;
             default:
                 break;
         }
+        this.updateGuestPermissions();
         // Keep this peer's moderator panel in sync when another presenter changes a rule
         if (typeof updateModeratorSwitchUI === 'function') updateModeratorSwitchUI(data.type, data.status);
     }
 
     handleUpdateRoomModeratorALL(data) {
+        const isChanged = (rule) => !!data[rule] !== !!this._moderator[rule];
+        const isDevicesChanged = ['audio_cant_unmute', 'video_cant_unhide'].some(isChanged);
+        if (!isPresenter && Object.keys(data).some(isChanged)) {
+            this.userLog('info', 'The moderator changed what guests can use', 'top-end', 4000);
+        }
         this._moderator = data;
+        if (isDevicesChanged) this.updateDeviceTabs();
+        this.updateGuestPermissions();
         this.updateChatSaveButton();
         this.updateFileSharingTools();
         this.updateEditorSaveTools();

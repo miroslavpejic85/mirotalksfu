@@ -87,6 +87,7 @@ describe('AI chats access', () => {
             isChatOpen: true,
             socket: { emit: (event, data) => emitted.push({ event, ...data }) },
             getModeratorData: (data) => data,
+            updateGuestPermissions: noop,
             showPeerAboutAndMessages: (id) => shown.push(id),
             toggleChat: () => (rc.isChatOpen = false),
             stopChatTyping: noop,
@@ -363,6 +364,7 @@ describe('AI chats in the participants list', () => {
                 _moderator: { chat_cant_publicly: isPublicChatDisabled },
                 isAIChatDisabled: (id) => disabled.includes(id),
                 canManageAIChat: () => isPresenter,
+                isGuestFeatureOff: () => false,
             },
             renderRoomTemplate: (template, { text = {}, html = {}, attrs = {} }) => {
                 if (template === 'participantListStatusTemplate') return text.statusText;

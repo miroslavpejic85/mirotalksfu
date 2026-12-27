@@ -39,6 +39,11 @@ class LocalStorage {
             moderator_media_cant_sharing: false, // Everyone can't share media
             moderator_media_cant_control: false, // Only presenters and the sharer can play/pause/seek/close shared media
             moderator_polls_cant_create: false, // Only presenter can create/edit/delete polls
+            moderator_chat_cant_use: false, // Only presenters can use the chat, hidden to the guests
+            moderator_polls_cant_use: false, // Only presenters can use polls and quizzes, hidden to the guests
+            moderator_whiteboard_cant_use: false, // Only presenters can open and draw on the whiteboard, guests watch
+            moderator_editor_cant_use: false, // Only presenters can open and write in the editor, guests read
+            moderator_snapshot_cant_take: false, // Only presenters can take snapshots
             moderator_disconnect_all_on_leave: false, // Disconnect all participants on leave room
             dominant_speaker_focus: false, // Focus on dominant speaker
             mic_noise_suppression: true, // Noise suppression using RNNoise

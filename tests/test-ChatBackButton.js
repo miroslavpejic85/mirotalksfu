@@ -76,6 +76,8 @@ describe('chat back button', () => {
             isChatBackBtnToList: false,
             getId,
             isAIChatDisabled: () => false,
+            isGuestFeatureOff: () => false,
+            isChatAvailable: () => true,
             setTippy: (id, content) => (tooltip = content),
         });
         for (const name of [

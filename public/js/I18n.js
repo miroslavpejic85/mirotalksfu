@@ -88,7 +88,9 @@
 
     function translate(text, namespace) {
         if (!state.native || typeof text !== 'string' || text.length === 0) return text;
-        const key = text.trim();
+        // Text wrapped over several HTML lines: the keys have single spaces, see scripts/extract-ui-lang.js
+        const trimmed = text.trim();
+        const key = trimmed.replace(/\s+/g, ' ');
         if (key.length === 0) return text;
         // Preferred namespace first (keeps context-specific translations like "Cancel"),
         // then fall back across the others so a string is still translated if it exists elsewhere.
@@ -100,7 +102,7 @@
                 if (value !== null) break;
             }
         }
-        return value !== null ? text.replace(key, value) : text;
+        return value !== null ? text.replace(trimmed, () => value) : text;
     }
 
     // Public API used by Translate.js and (optionally) other scripts.
