@@ -31,7 +31,14 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
 
 /* Over a video or shared media: white on dark, like in the dark themes */
 [data-scheme='light']
-    :is(.Camera, .pinned-video-container, .screen-cam-overlay, #videoAIContainer):not([data-camera-off='true']) {
+    :is(
+        .Camera,
+        .pinned-video-container,
+        .screen-cam-overlay,
+        .init-video-container,
+        .settings-video-preview,
+        #videoAIContainer
+    ):not([data-camera-off='true']) {
     --ink: #fff;
     --ink-rgb: 255, 255, 255;
     --fg-1: rgba(255, 255, 255, 0.95);
@@ -57,6 +64,11 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
     --dd-color: #e8e8ec;
     --room-accent: #e8e8ec;
     color-scheme: dark;
+}
+
+/* The lighter hover of the dark themes would wash out the white text */
+[data-scheme='light'] .init-video-off.clickable:is(:hover, :focus-visible) {
+    background: rgba(0, 0, 0, 0.35);
 }
 
 [data-scheme='light'] [data-camera-off='true'] {
