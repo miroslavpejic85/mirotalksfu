@@ -7,7 +7,7 @@ const configPath = path.resolve(__dirname, '../app/src/config.template.js');
 
 function loadConfigWithEnv(envOverrides) {
     const saved = {};
-    for (const key of ['IP_LOOKUP_ENABLED', 'IP_LOOKUP_PROVIDER', 'IP2LOCATION_API_KEY']) {
+    for (const key of ['IP_LOOKUP_ENABLED', 'IP_LOOKUP_PROVIDER', 'IP2LOCATION_API_KEY', 'INTERNETDATA_API_KEY']) {
         saved[key] = process.env[key];
         if (envOverrides[key] === undefined) {
             delete process.env[key];
@@ -56,6 +56,26 @@ describe('IPLookup configuration', () => {
             IP2LOCATION_API_KEY: 'demo-key',
         });
         assert.equal(cfg.getEndpoint('8.8.8.8'), 'https://api.ip2location.io/?ip=8.8.8.8');
+        assert.deepEqual(cfg.getHeaders(), { Authorization: 'Bearer demo-key' });
+    });
+
+    it('builds InternetData endpoint without Authorization header when no key is set', () => {
+        const cfg = loadConfigWithEnv({
+            IP_LOOKUP_ENABLED: 'true',
+            IP_LOOKUP_PROVIDER: 'internetdata',
+            IP2LOCATION_API_KEY: 'other-key',
+        });
+        assert.equal(cfg.getEndpoint('8.8.8.8'), 'https://api.internetdata.io/8.8.8.8');
+        assert.equal(cfg.getEndpoint('2001:db8::1'), 'https://api.internetdata.io/2001%3Adb8%3A%3A1');
+        assert.deepEqual(cfg.getHeaders(), {});
+    });
+
+    it('includes Bearer Authorization header when INTERNETDATA_API_KEY is set', () => {
+        const cfg = loadConfigWithEnv({
+            IP_LOOKUP_ENABLED: 'true',
+            IP_LOOKUP_PROVIDER: 'internetdata',
+            INTERNETDATA_API_KEY: 'demo-key',
+        });
         assert.deepEqual(cfg.getHeaders(), { Authorization: 'Bearer demo-key' });
     });
 });
