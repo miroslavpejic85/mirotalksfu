@@ -495,6 +495,8 @@ class RoomClient {
         this.isSpeechSynthesisSupported = isSpeechSynthesisSupported;
         this.isParticipantsOpen = false;
         this.isChatOpenedByParticipantsBtn = false;
+        this.isChatPickedFromList = false; // the open conversation was picked in the participants list
+        this.isChatBackBtnToList = false;
         this.speechInMessages = false;
         this.speechUtterances = new Map(); // queued TTS => id of the chat text being read, the mic stays silenced while not empty
         this.speechWatchdog = null;
@@ -8837,6 +8839,25 @@ class RoomClient {
     syncParticipantsListButton() {
         const btn = document.getElementById('chatShowParticipantsListBtn');
         if (btn) btn.setAttribute('aria-pressed', this.isPlistOpen() ? 'true' : 'false');
+        this.updateChatBackButton();
+    }
+
+    // With the list beside the chat (floating) there is nothing to go back to
+    isChatBackToList() {
+        return this.isChatPickedFromList && !this.isPlistOpen();
+    }
+
+    updateChatBackButton() {
+        const toList = this.isChatBackToList();
+        if (toList === this.isChatBackBtnToList) return;
+        this.isChatBackBtnToList = toList;
+        this.setTippy('chatBackBtn', toList ? 'Back to participants' : 'Back to everyone', 'bottom');
+    }
+
+    chatBack() {
+        const toList = this.isChatBackToList();
+        toList ? this.toggleShowParticipants() : this.showPeerAboutAndMessages('all', 'all');
+        if (!this.isMobileDevice) this.getId(toList ? 'searchParticipantsFromList' : 'chatMessage').focus();
     }
 
     toggleChatHistorySize(max = true) {
@@ -17802,6 +17823,8 @@ class RoomClient {
         this.chatPeerId = peer_id;
         this.chatPeerName = peer_name;
         this.chatPeerAvatar = peer_avatar;
+        this.isChatPickedFromList = !!event;
+        this.updateChatBackButton();
         this.updateBroadcastGuestTools();
         this.renderChatTyping();
 

@@ -985,6 +985,7 @@ function syncTooltipAriaLabel(element, content, allowHTML) {
     if (!ownedByTooltip && (element.hasAttribute('aria-label') || element.textContent.trim())) return;
     const label = window.i18n?.t ? window.i18n.t(content, 'tooltips') : content;
     element.setAttribute('aria-label', label);
+    element['__i18nAttr_aria-label'] = content; // translated again when the language changes
     element.dataset.ariaFromTooltip = 'true';
 }
 
@@ -4386,8 +4387,7 @@ function handleButtons() {
         rc.toggleShowParticipants(true);
     };
     chatBackBtn.onclick = () => {
-        rc.showPeerAboutAndMessages('all', 'all');
-        if (!isMobileDevice) chatMessage.focus();
+        rc.chatBack();
     };
     chatShareRoomBtn.onclick = (e) => {
         // On small screens the chat panel covers the card: close it first
