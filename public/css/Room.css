@@ -7552,6 +7552,12 @@ body.room-bg-active #videoMediaContainer.mouse-light {
     background-color: transparent !important;
 }
 
+.popup-country-note {
+    margin: 10px 0 0;
+    font-size: 0.85rem;
+    opacity: 0.75;
+}
+
 .swal2-image.swal-file-preview-image {
     width: auto;
     max-width: 100%;

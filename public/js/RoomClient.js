@@ -1178,6 +1178,7 @@ class RoomClient {
             this.chatGPTEnabled = room.chatGPTEnabled || false;
             this.chatGPTTimeout = room.chatGPTTimeout || 120000;
             this.deepSeekTimeout = room.deepSeekTimeout || 120000;
+            this.geoLocationMode = room.geoLocationMode;
             this.remoteControlEnabled = room.remoteControlEnabled || false;
             this.remoteControlDownloadUrl = room.remoteControlDownloadUrl;
             // Whisper server-side transcription
@@ -19024,7 +19025,13 @@ class RoomClient {
         this.emitCmd(cmd);
     }
 
+    // The server shares only the country of the participants (GEO_LOCATION_MODE=country)
+    isCountryOnly() {
+        return this.geoLocationMode === 'country';
+    }
+
     confirmPeerGeoLocation(cmd) {
+        if (this.isCountryOnly()) return this.confirmPeerCountry(cmd);
         this.sound('notify');
         Swal.fire({
             allowOutsideClick: false,
@@ -19119,7 +19126,77 @@ class RoomClient {
         rc.sendPeerGeoLocation(peer_id, 'geoLocationKO', `${rc.peer_name}: Has declined permission for geolocation`);
     }
 
+    confirmPeerCountry(cmd) {
+        const question =
+            window.i18n?.t('Would you like to share your country with {name}?', 'dialogs') ||
+            'Would you like to share your country with {name}?';
+        this.sound('notify');
+        Swal.fire({
+            allowOutsideClick: false,
+            allowEscapeKey: false,
+            background: swalBackground,
+            imageUrl: image.geolocation,
+            position: 'center',
+            title: 'Country',
+            html: renderRoomTemplate('popupShareCountryTemplate', {
+                text: { message: question.replace('{name}', () => cmd.from_peer_name) },
+            }),
+            showDenyButton: true,
+            confirmButtonText: 'Share country',
+            denyButtonText: "Don't share",
+            showClass: { popup: 'animate__animated animate__fadeInDown' },
+            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+        }).then((result) => {
+            // The server looks up the country, the browser position is never read
+            result.isConfirmed
+                ? this.sendPeerGeoLocation(cmd.from_peer_id, 'geoLocationOK', null)
+                : this.denyPeerGeoLocation(cmd.from_peer_id);
+        });
+    }
+
+    handlePeerCountry(cmd) {
+        if (!cmd.data?.country_code) {
+            const message =
+                window.i18n?.t('{name}: country not available', 'toasts') || '{name}: country not available';
+            this.sound('alert');
+            this.userLog(
+                'warning',
+                message.replace('{name}', () => cmd.from_peer_name),
+                'top-end',
+                5000
+            );
+            return;
+        }
+        this.sound('notify');
+        Swal.fire({
+            background: swalBackground,
+            imageUrl: image.geolocation,
+            position: 'center',
+            title: 'Country',
+            html: renderRoomTemplate('popupPeerCountryTemplate', {
+                text: { message: `${cmd.from_peer_name}: ${this.formatCountry(cmd.data)}` },
+            }),
+            confirmButtonText: 'OK',
+            showClass: { popup: 'animate__animated animate__fadeInDown' },
+            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+        });
+    }
+
+    // { country_code: 'ES', country_name: 'Spain' } -> '🇪🇸 Spain', named in the UI language when possible
+    formatCountry({ country_code, country_name }) {
+        const flag = String.fromCodePoint(...[...country_code].map((char) => 0x1f1a5 + char.charCodeAt(0)));
+        let name = country_name;
+        try {
+            const lang = window.i18n?.getLang?.() || navigator.language;
+            name = new Intl.DisplayNames([lang], { type: 'region' }).of(country_code);
+        } catch (error) {
+            console.warn('Country name not localized', error.message);
+        }
+        return `${flag} ${name || country_code}`;
+    }
+
     handleGeoPeerLocation(cmd) {
+        if (this.isCountryOnly()) return this.handlePeerCountry(cmd);
         const geoLocation = cmd.data;
         this.sound('notify');
         Swal.fire({

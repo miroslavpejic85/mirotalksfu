@@ -7,6 +7,7 @@ const vm = require('vm');
 const sinon = require('sinon');
 
 const Validator = require('../app/src/Validator');
+const { GeoLocationRequests } = require('../app/src/GeoLocation');
 const serverSource = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'Server.js'), 'utf8');
 const cmdSource = serverSource.slice(
     serverSource.indexOf("        socket.on('cmd',"),
@@ -14,9 +15,10 @@ const cmdSource = serverSource.slice(
 );
 
 describe('Socket.IO cmd sender identity', () => {
-    function setup({ gifSearchClientConfig = false } = {}) {
+    function setup({ gifSearchClientConfig = false, isPresenter = true, geoLocationMode = 'precise' } = {}) {
         const handlers = {};
-        const room = { broadCast: sinon.spy(), sendTo: sinon.spy() };
+        const room = { broadCast: sinon.spy(), sendTo: sinon.spy(), getPeer: () => ({}) };
+        const geoLocationRequests = new GeoLocationRequests();
         const peer = { peer_name: 'Bob', peer_avatar: 'https://example.com/bob.png' };
         const socket = {
             id: 'bob-id',
@@ -36,12 +38,17 @@ describe('Socket.IO cmd sender identity', () => {
             },
             config: {},
             gifSearchClientConfig,
+            isRoomPresenter: () => isPresenter,
+            geoLocationMode,
+            geoLocationRequests,
+            getIpSocket: () => '203.0.113.7',
+            getPeerCountry: async () => ({ country_code: 'ES', country_name: 'Spain' }),
             log: { debug: sinon.spy(), warn: sinon.spy() },
         });
 
         vm.runInContext(cmdSource, context);
 
-        return { handlers, room };
+        return { handlers, room, geoLocationRequests };
     }
 
     it('binds roomGif reactions to the sender and broadcasts them', async () => {
@@ -125,5 +132,55 @@ describe('Socket.IO cmd sender identity', () => {
 
         assert.equal(room.sendTo.callCount, 0);
         assert.equal(room.broadCast.callCount, 0);
+    });
+
+    for (const geoLocationMode of ['precise', 'country']) {
+        it(`drops geolocation requests from guests (${geoLocationMode})`, async () => {
+            const { handlers, room, geoLocationRequests } = setup({ isPresenter: false, geoLocationMode });
+
+            await handlers.cmd({ type: 'geoLocation', peer_id: 'carol-id' });
+
+            assert.equal(room.sendTo.callCount, 0);
+            assert.equal(geoLocationRequests.requests.size, 0);
+        });
+    }
+
+    it('sends only the country in country mode, never the position sent by the client', async () => {
+        const { handlers, room, geoLocationRequests } = setup({ isPresenter: false, geoLocationMode: 'country' });
+        geoLocationRequests.add('room-1', 'alice-id', 'bob-id');
+        const reply = { type: 'geoLocationOK', peer_id: 'alice-id', data: { latitude: 40.4, longitude: -3.7 } };
+
+        await handlers.cmd({ ...reply });
+
+        const [target, , data] = room.sendTo.firstCall.args;
+        assert.equal(target, 'alice-id');
+        assert.deepEqual(data.data, { country_code: 'ES', country_name: 'Spain' });
+
+        // One request, one answer
+        await handlers.cmd({ ...reply });
+        assert.equal(room.sendTo.callCount, 1);
+    });
+
+    it('drops a country nobody asked for', async () => {
+        const { handlers, room, geoLocationRequests } = setup({ geoLocationMode: 'country' });
+        geoLocationRequests.add('room-1', 'alice-id', 'bob-id');
+
+        await handlers.cmd({ type: 'geoLocationOK', peer_id: 'carol-id' });
+
+        assert.equal(room.sendTo.callCount, 0);
+    });
+
+    it('answers the second request after the first popup was replaced', async () => {
+        const { handlers, room, geoLocationRequests } = setup({ geoLocationMode: 'country' });
+        geoLocationRequests.add('room-1', 'alice-id', 'bob-id');
+        geoLocationRequests.add('room-1', 'alice-id', 'bob-id');
+
+        await handlers.cmd({ type: 'geoLocationKO', peer_id: 'alice-id', data: 'declined' });
+        await handlers.cmd({ type: 'geoLocationOK', peer_id: 'alice-id' });
+
+        assert.deepEqual(
+            room.sendTo.getCalls().map((call) => call.args[2].type),
+            ['geoLocationKO', 'geoLocationOK']
+        );
     });
 });

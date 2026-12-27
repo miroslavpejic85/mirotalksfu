@@ -2172,6 +2172,18 @@ module.exports = {
         },
 
         /**
+         * Geolocation
+         * -----------
+         * What a participant shares, after consent, when a presenter asks for the location.
+         * - mode: 'precise' = exact position from the browser (default)
+         *         'country' = country only, looked up from the participant IP with the provider set in
+         *         integrations.IPLookup (which can stay disabled). A VPN or proxy can change the result.
+         */
+        geoLocation: {
+            mode: process.env.GEO_LOCATION_MODE || 'precise',
+        },
+
+        /**
          * Remote Control (RustDesk)
          * -------------------------
          * Optional, disabled by default. Browsers cannot inject OS-level mouse/keyboard input,

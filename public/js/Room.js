@@ -11213,7 +11213,7 @@ function getParticipantsList(peers) {
                             buttonId: `${peer_id}___geoLocation`,
                             onClick: `rc.askPeerGeoLocation('${peer_id}')`,
                             iconHtml: peer_geoLocation,
-                            label: 'Get geolocation',
+                            label: rc.isCountryOnly() ? 'Get country' : 'Get geolocation',
                         })
                     );
                 }

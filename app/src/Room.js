@@ -8,6 +8,7 @@ const RoomPolls = require('./RoomPolls');
 const { ServerRecorder } = require('./ServerRecording');
 const { AiAccess, resolveAllowedUsers } = require('./AiAccess');
 const { FeaturePolicy } = require('./FeaturePolicy');
+const { resolveGeoLocationMode } = require('./GeoLocation');
 const Logger = require('./Logger');
 const log = new Logger('Room');
 
@@ -248,6 +249,7 @@ module.exports = class Room {
             chatGPTEnabled: config?.integrations?.chatGPT?.enabled || false,
             chatGPTTimeout: config?.integrations?.chatGPT?.timeout || 120000,
             deepSeekTimeout: config?.integrations?.deepSeek?.timeout || 120000,
+            geoLocationMode: resolveGeoLocationMode(config?.features?.geoLocation?.mode),
             remoteControlEnabled: config?.features?.remoteControl?.enabled || false,
             remoteControlDownloadUrl: config?.features?.remoteControl?.downloadUrl,
             whisperEnabled: config?.integrations?.whisper?.enabled || false,

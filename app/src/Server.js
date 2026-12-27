@@ -79,6 +79,7 @@ const httpolyglot = require('httpolyglot');
 const mediasoup = require('mediasoup');
 const mediasoupClient = require('mediasoup-client');
 const http = require('http');
+const net = require('net');
 const path = require('path');
 const axios = require('axios');
 const ngrok = require('@ngrok/ngrok');
@@ -108,6 +109,7 @@ const {
     prepareConversation: prepareAIConversation,
 } = require('./AiAccess');
 const { FeaturePolicy } = require('./FeaturePolicy');
+const { resolveGeoLocationMode, getCountry, GeoLocationRequests } = require('./GeoLocation');
 const { parseGuestPermissions } = require('./GuestPermissions');
 const { assignFallbackPresenter, isConfiguredPresenter, isOidcConfiguredPresenter } = require('./PresenterManager');
 const { BreakoutAccess, getBreakoutMainRoomId } = require('./BreakoutAccess');
@@ -573,6 +575,9 @@ for (const { env, value } of featurePolicy.invalid) {
     });
 }
 const aiUsageLimiter = createAIUsageLimiter(aiLimits);
+
+const geoLocationMode = resolveGeoLocationMode(config?.features?.geoLocation?.mode);
+const geoLocationRequests = new GeoLocationRequests();
 
 // GIF search (KLIPY)
 const GIF_CONTENT_FILTERS = ['off', 'low', 'medium', 'high'];
@@ -4213,6 +4218,20 @@ function startServer() {
                     data.from_peer_name = peer.peer_name;
                     data.broadcast = false;
                     if (data.peer_id === socket.id) return;
+                    if (data.type === 'geoLocation' && !isRoomPresenter(socket.room_id, socket.id)) return;
+                    if (geoLocationMode === 'country') {
+                        if (data.type === 'geoLocation') {
+                            if (!room.getPeer(data.peer_id)) return;
+                            geoLocationRequests.add(socket.room_id, socket.id, data.peer_id);
+                            break;
+                        }
+                        const isRequested = geoLocationRequests.take(socket.room_id, data.peer_id, socket.id);
+                        if (data.type === 'geoLocationOK') {
+                            if (!isRequested) return;
+                            // Never relay a position sent by the client: only the country, null when unknown
+                            data.data = await getPeerCountry(getIpSocket(socket));
+                        }
+                    }
                     break;
                 default:
                     break;
@@ -7261,6 +7280,7 @@ function startServer() {
         socket.on('disconnect', (reason) => {
             chatTranslationLimiter?.remove(socket.id);
             aiUsageLimiter.removePeer(socket.id);
+            geoLocationRequests.removePeer(socket.id);
 
             if (!roomExists(socket)) {
                 // Clean up socket listeners even if room doesn't exist
@@ -8069,11 +8089,11 @@ function startServer() {
         return { allowed: true, fixedName: !!hostUser?.displayname };
     }
 
-    async function getPeerGeoLocation(ip) {
+    async function getPeerGeoLocation(ip, options = {}) {
         const endpoint = config?.integrations?.IPLookup?.getEndpoint(ip);
         const headers = config?.integrations?.IPLookup?.getHeaders?.() || {};
         log.debug('Get peer geo', { ip: ip, endpoint: endpoint });
-        const requestOptions = Object.keys(headers).length > 0 ? { headers } : undefined;
+        const requestOptions = Object.keys(headers).length > 0 ? { ...options, headers } : options;
         return (
             axios
                 .get(endpoint, requestOptions)
@@ -8081,6 +8101,12 @@ function startServer() {
                 // Log only the message: the axios error includes the Authorization header (API key)
                 .catch((error) => log.error('Get peer geo error', error.message))
         );
+    }
+
+    async function getPeerCountry(peer_ip) {
+        const ip = String(peer_ip || '').replace(/^::ffff:/i, '');
+        if (!net.isIP(ip) || Validator.isPrivateOrLoopbackHost(ip)) return null;
+        return getCountry(await getPeerGeoLocation(ip, { timeout: 5000 }));
     }
 
     function getIP(req) {
