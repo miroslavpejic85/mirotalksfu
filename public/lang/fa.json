@@ -1098,6 +1098,7 @@
         "Man 5": "مرد 5",
         "Manage access, invitations, and your in-room preferences.": "دسترسی، دعوت‌نامه‌ها و تنظیمات برگزیده درون اتاق خود را مدیریت کنید.",
         "Manage poll options": "مدیریت گزینه‌های نظرسنجی",
+        "Managed by your administrator": "توسط مدیر شما مدیریت می‌شود",
         "Mark the correct answer of every question": "پاسخ صحیح هر سوال را علامت بزنید",
         "max frame-per-second": "حداکثر فریم در ثانیه",
         "Max video bitrate": "حداکثر نرخ بیت ویدیو",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "اختیاری / مورد نیاز سرور SIP شما",
         "optional display name": "نام نمایشی اختیاری",
         "Options": "گزینه‌ها",
+        "Options locked by your administrator stay as they are": "گزینه‌های قفل‌شده توسط مدیر شما تغییر نمی‌کنند",
         "Options:": "گزینه‌ها:",
         "or click to browse from your device": "یا برای مرور از دستگاه خود کلیک کنید",
         "Or pick a random avatar:": "یا یک آواتار تصادفی انتخاب کنید:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "تمام افکت ها را خاموش کنید",
         "Turn on camera": "روشن کردن دوربین",
         "Turn on your camera to preview effects": "دوربین خود را برای پیش نمایش جلوه ها روشن کنید",
+        "Turned off for everyone by your administrator": "توسط مدیر شما برای همه خاموش شده است",
         "Turning it off also stops the screens guests are sharing": "خاموش کردن آن همچنین صفحه‌هایی را که مهمانان به اشتراک می‌گذارند متوقف می‌کند",
         "Type a message...": "یک پیام تایپ کنید...",
         "Type annotation": "افزودن متن",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "لطفاً منتظر بمانید تا ضبط شما ذخیره شود.",
         "Quiz loaded: review it, then create it": "آزمون بارگذاری شد: آن را بررسی و سپس ایجاد کنید",
         "Random room is available for Admin users only": "اتاق تصادفی فقط برای کاربران مدیر در دسترس است",
+        "Recording is not allowed": "ضبط مجاز نیست",
         "Recording successfully uploaded to S3.": "ضبط با موفقیت در S3 آپلود شد.",
         "Refreshed video files": "فایل‌های ویدیویی به‌روزرسانی شدند",
         "Remote control requested. Waiting for confirmation...": "درخواست کنترل از راه دور ارسال شد. در انتظار تأیید...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "اکنون می‌توانید از ChatGPT استفاده کنید",
         "You can now use DeepSeek": "اکنون می‌توانید از DeepSeek استفاده کنید",
         "You cannot change your own role": "نمی‌توانید نقش خودتان را تغییر دهید",
-        "You cannot send files to yourself.": "نمی‌توانید برای خودتان فایل بفرستید."
+        "You cannot send files to yourself.": "نمی‌توانید برای خودتان فایل بفرستید.",
+        "Your administrator turned this feature off": "مدیر شما این ویژگی را خاموش کرده است"
     }
 }

@@ -1098,6 +1098,7 @@
         "Man 5": "Мужчина 5",
         "Manage access, invitations, and your in-room preferences.": "Управляйте доступом, приглашениями и настройками в комнате.",
         "Manage poll options": "Управление вариантами опроса",
+        "Managed by your administrator": "Управляется администратором",
         "Mark the correct answer of every question": "Отметьте правильный ответ на каждый вопрос",
         "max frame-per-second": "макс. кадров в секунду",
         "Max video bitrate": "Макс. битрейт видео",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "необязательно/требуется вашим SIP-сервером",
         "optional display name": "необязательное отображаемое имя",
         "Options": "Варианты",
+        "Options locked by your administrator stay as they are": "Параметры, заблокированные администратором, не меняются",
         "Options:": "Параметры:",
         "or click to browse from your device": "или нажмите, чтобы выбрать на устройстве",
         "Or pick a random avatar:": "Или выберите случайный аватар:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Отключить все эффекты",
         "Turn on camera": "Включить камеру",
         "Turn on your camera to preview effects": "Включите камеру, чтобы просмотреть эффекты.",
+        "Turned off for everyone by your administrator": "Отключено администратором для всех",
         "Turning it off also stops the screens guests are sharing": "При выключении также прекращается показ экранов гостей",
         "Type a message...": "Введите сообщение...",
         "Type annotation": "Введите аннотацию",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Подождите, пока запись сохраняется.",
         "Quiz loaded: review it, then create it": "Викторина загружена: проверьте её и создайте",
         "Random room is available for Admin users only": "Случайная комната доступна только администраторам",
+        "Recording is not allowed": "Запись не разрешена",
         "Recording successfully uploaded to S3.": "Запись успешно загружена в S3.",
         "Refreshed video files": "Список видеофайлов обновлён",
         "Remote control requested. Waiting for confirmation...": "Запрос на удалённое управление отправлен. Ожидание подтверждения...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Теперь вы можете использовать ChatGPT",
         "You can now use DeepSeek": "Теперь вы можете использовать DeepSeek",
         "You cannot change your own role": "Вы не можете изменить собственную роль",
-        "You cannot send files to yourself.": "Вы не можете отправлять файлы самому себе."
+        "You cannot send files to yourself.": "Вы не можете отправлять файлы самому себе.",
+        "Your administrator turned this feature off": "Администратор отключил эту функцию"
     }
 }

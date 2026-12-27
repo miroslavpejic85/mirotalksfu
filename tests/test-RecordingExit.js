@@ -117,6 +117,7 @@ function createHarness({ server = false, s3 = false, state = 'recording', author
         },
     };
     Object.assign(client, {
+        featurePolicy: { rules: {}, recording: 'host' },
         _isRecording: state === 'recording',
         _recStartTs: 1000,
         mediaRecorder: recorder,

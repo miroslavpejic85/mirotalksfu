@@ -2255,11 +2255,31 @@ module.exports = {
      * - room.maxParticipants: Maximum number of participants allowed per room.
      * - lobby: Enable/disable lobby feature for pre-approval of participants.
      *   Adjust to limit room size and manage server load.
+     * - policy: What presenters can choose for the guests in Settings > Moderator, see app/src/FeaturePolicy.js
+     *     'host'       : presenters decide in the room (default)
+     *     'on'         : guests can always use it, locked
+     *     'presenters' : only presenters can use it, locked
+     *     'off'        : nobody can use it, presenters included
      */
     moderation: {
         room: {
             maxParticipants: parseInt(process.env.ROOM_MAX_PARTICIPANTS) || 1000, // Maximum participants per room
             lobby: process.env.ROOM_LOBBY === 'true', // Enable lobby feature
+        },
+        policy: {
+            screen: process.env.POLICY_SCREEN_SHARING,
+            chat: process.env.POLICY_CHAT,
+            files: process.env.POLICY_FILE_SHARING,
+            media: process.env.POLICY_MEDIA_SHARING,
+            polls: process.env.POLICY_POLLS,
+            whiteboard: process.env.POLICY_WHITEBOARD,
+            editor: process.env.POLICY_EDITOR,
+            snapshot: process.env.POLICY_SNAPSHOT,
+            chatSave: process.env.POLICY_CHAT_SAVE,
+            editorSave: process.env.POLICY_EDITOR_SAVE,
+            whiteboardSave: process.env.POLICY_WHITEBOARD_SAVE,
+            recording: process.env.POLICY_RECORDING,
+            aiChat: process.env.POLICY_AI_CHAT,
         },
     },
 

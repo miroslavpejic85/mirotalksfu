@@ -281,9 +281,13 @@ function handleRules(isPresenter, roomSetup = true) {
             switchLobby.checked = isLobbyEnabled;
             rc.roomAction(isLobbyEnabled ? 'lobbyOn' : 'lobbyOff', true, false);
             // Room host-only-recording
-            hostOnlyRecording = localStorageSettings.host_only_recording || !!rc.isRoomHostOnlyRecording;
+            hostOnlyRecording = rc.isRecordingLocked()
+                ? rc.isRoomHostOnlyRecording
+                : localStorageSettings.host_only_recording || !!rc.isRoomHostOnlyRecording;
             switchHostOnlyRecording.checked = hostOnlyRecording;
-            rc.roomAction(hostOnlyRecording ? 'hostOnlyRecordingOn' : 'hostOnlyRecordingOff', true, false);
+            if (!rc.isRecordingLocked()) {
+                rc.roomAction(hostOnlyRecording ? 'hostOnlyRecordingOn' : 'hostOnlyRecordingOff', true, false);
+            }
             // Room moderator Sync moderator settings...
             syncModeratorData();
         } else {
@@ -428,10 +432,12 @@ function updateAIAccessUI(aiAccess) {
         deepSeek: { select: deepSeekAccessSelect, hint: deepSeekAccessHint },
     };
     for (const [provider, { select, hint }] of Object.entries(controls)) {
-        const { mode, canManage, restricted } = aiAccess[provider];
+        const { mode, canManage, restricted, isLocked } = aiAccess[provider];
         select.value = mode;
         select.disabled = !canManage;
-        if (!canManage) {
+        if (isLocked) {
+            hint.textContent = 'Managed by your administrator';
+        } else if (!canManage) {
             hint.textContent = 'Only presenters allowed by the server can change this';
         } else if (mode === 'selected') {
             hint.textContent = 'Presenters and the people you allow from their menu in the participants list';

@@ -29,6 +29,13 @@ const guestPresets = {
     },
 };
 
+// Their switches are on the other cards and are blocks: ON = not allowed
+const saveRuleSwitches = {
+    chat_cant_save: 'switchEveryoneCantSaveChat',
+    editor_cant_save: 'switchEveryoneCantSaveEditor',
+    whiteboard_cant_save: 'switchEveryoneCantSaveWhiteboard',
+};
+
 function getGuestPermissionSwitches() {
     return [...document.querySelectorAll('#tabModerator [data-guest-rule]')];
 }
@@ -44,23 +51,68 @@ function setGuestPermissionSwitch(rule, isBlocked) {
 
 function loadGuestPermissions(isBlocked) {
     getGuestPermissionSwitches().forEach((el) => (el.checked = !isBlocked(el.dataset.guestRule)));
+    applyFeaturePolicy();
     refreshGuestPreset();
 }
 
+// Locked by the server owner (POLICY_*): shown, but nobody can change them from here
+function applyFeaturePolicy() {
+    const { rules, recording } = rc.featurePolicy;
+    for (const [rule, policy] of Object.entries(rules)) {
+        const isBlocked = policy !== 'on';
+        const guestSwitch = getGuestPermissionSwitches().find((el) => el.dataset.guestRule === rule);
+        const switchEl = guestSwitch || document.getElementById(saveRuleSwitches[rule]);
+        if (!switchEl) continue;
+        switchEl.checked = guestSwitch ? !isBlocked : isBlocked;
+        lockPolicySwitch(switchEl, policy);
+    }
+    if (recording !== 'host') {
+        switchHostOnlyRecording.checked = recording !== 'on';
+        lockPolicySwitch(switchHostOnlyRecording, recording);
+    }
+    const isAnyLocked = recording !== 'host' || Object.keys(rules).length > 0;
+    guestPresetLockedHint.classList.toggle('hidden', !isAnyLocked);
+}
+
+function lockPolicySwitch(switchEl, policy) {
+    switchEl.disabled = true;
+    const row = switchEl.closest('tr');
+    // Its button is off on this server: shown as locked, so the presenter knows why it is missing
+    if (policy === 'off') row?.classList.remove('hidden');
+    if (!row || row.classList.contains('policy-locked')) return;
+    row.classList.add('policy-locked');
+    const hint = document.createElement('small');
+    hint.className = 'policy-hint';
+    if (policy === 'off') {
+        hint.textContent = 'Turned off for everyone by your administrator';
+    } else {
+        hint.textContent = 'Managed by your administrator';
+    }
+    row.querySelector('.settings-option-copy').append(hint);
+}
+
 function saveModeratorRules(rules) {
-    for (const [rule, status] of Object.entries(rules)) localStorageSettings[`moderator_${rule}`] = status;
+    for (const [rule, status] of Object.entries(rules)) {
+        // The choice of this presenter comes back once the server owner unlocks it
+        if (!rc.isRuleLocked(rule)) localStorageSettings[`moderator_${rule}`] = status;
+    }
     lS.setSettings(localStorageSettings);
 }
 
 function getGuestPreset() {
-    const isRestriction = ([rule, status]) => rule.includes('_cant_') && status;
+    // What is locked does not depend on the preset
+    const isRestriction = ([rule, status]) => rule.includes('_cant_') && status && !rc.isRuleLocked(rule);
     const active = Object.entries(getModeratorData())
         .filter(isRestriction)
         .map(([rule]) => rule);
-    const isActive = ({ rules, hostOnlyRecording: isHostOnly }) =>
-        isHostOnly === switchHostOnlyRecording.checked &&
-        rules.length === active.length &&
-        rules.every((rule) => active.includes(rule));
+    const isActive = ({ rules, hostOnlyRecording: isHostOnly }) => {
+        const expected = rules.filter((rule) => !rc.isRuleLocked(rule));
+        return (
+            (rc.isRecordingLocked() || isHostOnly === switchHostOnlyRecording.checked) &&
+            expected.length === active.length &&
+            expected.every((rule) => active.includes(rule))
+        );
+    };
     return Object.keys(guestPresets).find((name) => isActive(guestPresets[name])) || 'custom';
 }
 
@@ -76,7 +128,9 @@ function applyGuestPreset(name) {
     const preset = guestPresets[name];
     if (!preset) return;
     for (const rule of Object.keys(getModeratorData())) {
-        if (rule.includes('_cant_')) updateModeratorSwitchUI(rule, preset.rules.includes(rule));
+        if (rule.includes('_cant_') && !rc.isRuleLocked(rule)) {
+            updateModeratorSwitchUI(rule, preset.rules.includes(rule));
+        }
     }
     const rules = getModeratorData();
     rc.updateRoomModeratorALL(rules);
@@ -104,7 +158,10 @@ function handleGuestPermissions() {
 
     getGuestPermissionSwitches().forEach((el) => {
         const type = el.dataset.guestRule;
-        el.closest('tr').classList.toggle('hidden', available[type] === false);
+        el.closest('tr').classList.toggle(
+            'hidden',
+            available[type] === false && rc.featurePolicy.rules[type] !== 'off'
+        );
         el.onchange = () => {
             const status = !el.checked;
             rc.updateRoomModerator({ type, status });

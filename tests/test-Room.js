@@ -5,6 +5,7 @@ const sinon = require('sinon');
 const { EventEmitter } = require('events');
 
 const Room = require('../app/src/Room');
+const { FeaturePolicy } = require('../app/src/FeaturePolicy');
 
 describe('test-Room', () => {
     describe('lobby peers', () => {
@@ -101,6 +102,7 @@ describe('test-Room', () => {
             const room = Object.create(Room.prototype);
             Object.assign(room, {
                 _isBroadcasting: broadcasting,
+                featurePolicy: new FeaturePolicy({}, {}),
                 rtmpStreaming: {},
                 ipCameras: {},
                 getServerRecordingState: () => null,

@@ -80,15 +80,20 @@ function isAllowedUser(identity, list) {
 
 /**
  * Who can use each AI assistant in a room. The server allowlist is the upper limit:
- * the mode picked by a presenter can only restrict it.
+ * the mode picked by a presenter can only restrict it. With a locked mode (POLICY_AI_CHAT) nobody can change it.
  */
 class AiAccess {
-    constructor(allowedUsers = {}) {
+    constructor(allowedUsers = {}, lockedMode = null) {
+        this.lockedMode = MODES.includes(lockedMode) ? lockedMode : null;
         this.allowedUsers = {};
         this.policies = {};
         for (const provider of Object.keys(PROVIDERS)) {
             this.allowedUsers[provider] = allowedUsers[provider] || [];
-            this.policies[provider] = { mode: 'everyone', selected: new Set(), isConfigured: false };
+            this.policies[provider] = {
+                mode: this.lockedMode || 'everyone',
+                selected: new Set(),
+                isConfigured: false,
+            };
         }
         this.identities = new Map(); // peer id -> identity
     }
@@ -116,7 +121,7 @@ class AiAccess {
     }
 
     canManage(provider, peerId, isPresenter) {
-        return isPresenter === true && this.isAllowedByServer(provider, peerId);
+        return !this.lockedMode && isPresenter === true && this.isAllowedByServer(provider, peerId);
     }
 
     /**
@@ -125,15 +130,16 @@ class AiAccess {
     getDenial(provider, peerId, isPresenter) {
         if (!this.isAllowedByServer(provider, peerId)) return 'server';
         const { mode, selected } = this.policies[provider];
+        const deniedBy = this.lockedMode ? 'server' : 'moderator';
         switch (mode) {
             case 'everyone':
                 return null;
             case 'presenters':
-                return isPresenter ? null : 'moderator';
+                return isPresenter ? null : deniedBy;
             case 'selected':
-                return isPresenter || selected.has(this.getPeerKey(peerId)) ? null : 'moderator';
+                return isPresenter || selected.has(this.getPeerKey(peerId)) ? null : deniedBy;
             default:
-                return 'moderator';
+                return deniedBy;
         }
     }
 
@@ -143,6 +149,7 @@ class AiAccess {
      */
     setMode(provider, mode, initial = false) {
         const policy = this.policies[provider];
+        if (this.lockedMode) return false;
         if (!MODES.includes(mode) || (initial && policy.isConfigured)) return false;
         policy.mode = mode;
         policy.isConfigured = true;
@@ -179,6 +186,7 @@ class AiAccess {
             const reason = this.getDenial(provider, peerId, isPresenter);
             const canManage = this.canManage(provider, peerId, isPresenter);
             state[provider] = { mode, canUse: reason === null, reason, canManage };
+            if (this.lockedMode) state[provider].isLocked = true;
             if (canManage) {
                 const eligible =
                     mode === 'selected' ? peerIds.filter((id) => this.isAllowedByServer(provider, id)) : [];

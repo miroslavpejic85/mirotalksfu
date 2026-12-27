@@ -1098,6 +1098,7 @@
         "Man 5": "Hombre 5",
         "Manage access, invitations, and your in-room preferences.": "Gestiona el acceso, las invitaciones y tus preferencias en la sala.",
         "Manage poll options": "Gestionar las opciones de la encuesta",
+        "Managed by your administrator": "Gestionado por tu administrador",
         "Mark the correct answer of every question": "Marca la respuesta correcta de cada pregunta.",
         "max frame-per-second": "máx. fotogramas por segundo",
         "Max video bitrate": "Velocidad de bits máxima de vídeo",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "opcional/requerido por su servidor SIP",
         "optional display name": "nombre para mostrar opcional",
         "Options": "Opciones",
+        "Options locked by your administrator stay as they are": "Las opciones bloqueadas por tu administrador no cambian",
         "Options:": "Opciones:",
         "or click to browse from your device": "o haz clic para explorar desde tu dispositivo",
         "Or pick a random avatar:": "O elige un avatar al azar:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Desactivar todos los efectos",
         "Turn on camera": "Activar cámara",
         "Turn on your camera to preview effects": "Enciende tu cámara para previsualizar los efectos",
+        "Turned off for everyone by your administrator": "Desactivado para todos por tu administrador",
         "Turning it off also stops the screens guests are sharing": "Al desactivarla también se detienen las pantallas que comparten los invitados",
         "Type a message...": "Escribe un mensaje...",
         "Type annotation": "Escribe una anotación",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Espera mientras se guarda tu grabación.",
         "Quiz loaded: review it, then create it": "Cuestionario cargado: revísalo y luego créalo",
         "Random room is available for Admin users only": "La sala aleatoria solo está disponible para usuarios administradores",
+        "Recording is not allowed": "No está permitido grabar",
         "Recording successfully uploaded to S3.": "Grabación subida correctamente a S3.",
         "Refreshed video files": "Archivos de vídeo actualizados",
         "Remote control requested. Waiting for confirmation...": "Control remoto solicitado. Esperando confirmación...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Ahora puedes usar ChatGPT",
         "You can now use DeepSeek": "Ahora puedes usar DeepSeek",
         "You cannot change your own role": "No puedes cambiar tu propio rol",
-        "You cannot send files to yourself.": "No puedes enviarte archivos a ti mismo."
+        "You cannot send files to yourself.": "No puedes enviarte archivos a ti mismo.",
+        "Your administrator turned this feature off": "Tu administrador desactivó esta función"
     }
 }

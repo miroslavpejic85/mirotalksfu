@@ -1098,6 +1098,7 @@
         "Man 5": "男 5",
         "Manage access, invitations, and your in-room preferences.": "アクセス、招待、ルーム内の設定を管理します.",
         "Manage poll options": "投票の選択肢を管理",
+        "Managed by your administrator": "管理者が管理しています",
         "Mark the correct answer of every question": "すべての質問の正解にマークを付けます",
         "max frame-per-second": "最大フレーム毎秒",
         "Max video bitrate": "ビデオの最大ビットレート",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "オプション / SIP サーバーで必須",
         "optional display name": "オプションの表示名",
         "Options": "選択肢",
+        "Options locked by your administrator stay as they are": "管理者がロックした項目は変更されません",
         "Options:": "オプション:",
         "or click to browse from your device": "またはクリックしてデバイスから参照",
         "Or pick a random avatar:": "またはランダムなアバターを選択:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "すべてのエフェクトをオフにする",
         "Turn on camera": "カメラをオンにする",
         "Turn on your camera to preview effects": "カメラをオンにしてエフェクトをプレビューします",
+        "Turned off for everyone by your administrator": "管理者が全員に対してオフにしました",
         "Turning it off also stops the screens guests are sharing": "オフにすると、ゲストが共有している画面も停止します",
         "Type a message...": "メッセージを入力...",
         "Type annotation": "注釈を入力",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "録画が保存されるまでお待ちください.",
         "Quiz loaded: review it, then create it": "クイズを読み込みました。確認してから作成してください",
         "Random room is available for Admin users only": "ランダムルームは管理者ユーザーのみ利用できます",
+        "Recording is not allowed": "録画は許可されていません",
         "Recording successfully uploaded to S3.": "録画を S3 に正常にアップロードしました.",
         "Refreshed video files": "ビデオファイルを更新しました",
         "Remote control requested. Waiting for confirmation...": "リモート操作をリクエストしました。確認をお待ちください...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "ChatGPT を利用できるようになりました",
         "You can now use DeepSeek": "DeepSeek を利用できるようになりました",
         "You cannot change your own role": "自分の役割は変更できません",
-        "You cannot send files to yourself.": "自分自身にファイルを送信することはできません."
+        "You cannot send files to yourself.": "自分自身にファイルを送信することはできません.",
+        "Your administrator turned this feature off": "管理者がこの機能をオフにしました"
     }
 }

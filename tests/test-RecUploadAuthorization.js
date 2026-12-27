@@ -72,6 +72,7 @@ describe('Recording upload (/recSync*) authorization', () => {
             recUploadTokenExp: '1h',
             uuidv4,
             serverRecordingEnabled: true,
+            featurePolicy: { isRecordingOff: () => false },
             roomList,
             Validator,
             sanitizeFilename,

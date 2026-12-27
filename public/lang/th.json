@@ -1098,6 +1098,7 @@
         "Man 5": "ผู้ชาย 5",
         "Manage access, invitations, and your in-room preferences.": "จัดการการเข้าถึง คำเชิญ และการตั้งค่าภายในห้องของคุณ",
         "Manage poll options": "จัดการตัวเลือกการสำรวจความคิดเห็น",
+        "Managed by your administrator": "จัดการโดยผู้ดูแลระบบของคุณ",
         "Mark the correct answer of every question": "ทำเครื่องหมายคำตอบที่ถูกต้องของทุกคำถาม",
         "max frame-per-second": "เฟรมสูงสุดต่อวินาที",
         "Max video bitrate": "บิตเรตวิดีโอสูงสุด",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "ทางเลือก / จำเป็นโดยเซิร์ฟเวอร์ SIP ของคุณ",
         "optional display name": "ชื่อที่แสดงเพิ่มเติม",
         "Options": "ตัวเลือก",
+        "Options locked by your administrator stay as they are": "ตัวเลือกที่ผู้ดูแลระบบล็อกไว้จะไม่เปลี่ยนแปลง",
         "Options:": "ตัวเลือก:",
         "or click to browse from your device": "หรือคลิกเพื่อเรียกดูจากอุปกรณ์ของคุณ",
         "Or pick a random avatar:": "หรือเลือกอวาตาร์แบบสุ่ม:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "ปิดเอฟเฟกต์ทั้งหมด",
         "Turn on camera": "เปิดกล้อง",
         "Turn on your camera to preview effects": "เปิดกล้องของคุณเพื่อดูตัวอย่างเอฟเฟกต์",
+        "Turned off for everyone by your administrator": "ผู้ดูแลระบบปิดไว้สำหรับทุกคน",
         "Turning it off also stops the screens guests are sharing": "การปิดจะหยุดหน้าจอที่แขกกำลังแชร์ด้วย",
         "Type a message...": "พิมพ์ข้อความ...",
         "Type annotation": "พิมพ์คำอธิบายประกอบ",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "โปรดรอสักครู่ในขณะที่การบันทึกของคุณได้รับการบันทึก",
         "Quiz loaded: review it, then create it": "โหลดแบบทดสอบแล้ว: ตรวจสอบแล้วจึงสร้าง",
         "Random room is available for Admin users only": "ห้องแบบสุ่มใช้ได้เฉพาะผู้ดูแลระบบเท่านั้น",
+        "Recording is not allowed": "ไม่อนุญาตให้บันทึก",
         "Recording successfully uploaded to S3.": "อัปโหลดไฟล์บันทึกไปยัง S3 สำเร็จแล้ว",
         "Refreshed video files": "รีเฟรชไฟล์วิดีโอ",
         "Remote control requested. Waiting for confirmation...": "ส่งคำขอควบคุมระยะไกลแล้ว กำลังรอการยืนยัน...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "ตอนนี้คุณใช้ ChatGPT ได้แล้ว",
         "You can now use DeepSeek": "ตอนนี้คุณใช้ DeepSeek ได้แล้ว",
         "You cannot change your own role": "คุณไม่สามารถเปลี่ยนบทบาทของคุณเองได้",
-        "You cannot send files to yourself.": "คุณไม่สามารถส่งไฟล์ถึงตัวคุณเองได้"
+        "You cannot send files to yourself.": "คุณไม่สามารถส่งไฟล์ถึงตัวคุณเองได้",
+        "Your administrator turned this feature off": "ผู้ดูแลระบบของคุณปิดฟีเจอร์นี้"
     }
 }

@@ -3287,6 +3287,11 @@ function shareRoomByEmail() {
 // JOIN ROOM
 // ####################################################
 
+function setMyPeerName(name) {
+    peer_name = name;
+    userName.innerText = name;
+}
+
 function joinRoom(peer_name, room_id) {
     if (rc && rc.isConnected()) {
         console.log('Already connected to a room');
@@ -4473,6 +4478,8 @@ function handleButtons() {
         isRecording ? stopRecButton.click() : startRecButton.click();
     };
     startRecButton.onclick = () => {
+        // Hidden, but voice commands still get here
+        if (!canManageServerRecording()) return userLog('warning', 'Recording is not allowed', 'top-end');
         rc.startRecording();
     };
     stopRecButton.onclick = () => {
@@ -10378,7 +10385,7 @@ function whiteboardAction(data, emit = true) {
 
 // Locked by a presenter, or left to the presenters by the moderator
 function isWhiteboardReadOnly() {
-    return !isPresenter && (wbIsLock || rc.isGuestFeatureOff('whiteboard'));
+    return (!isPresenter && wbIsLock) || rc.isGuestFeatureOff('whiteboard');
 }
 
 function updateWhiteboardAccess() {
@@ -10867,9 +10874,12 @@ function getParticipantsList(peers) {
             );
         }
 
-        publicMenuItems += renderParticipantMenuGroup('Share');
+        const canSendFileToAll = BUTTONS.participantsList.sendFileAllButton && !rc.isFileSharingBlocked?.();
+        const canShareMediaToAll = !rc.isGuestFeatureOff('media');
 
-        if (BUTTONS.participantsList.sendFileAllButton) {
+        if (canSendFileToAll || canShareMediaToAll) publicMenuItems += renderParticipantMenuGroup('Share');
+
+        if (canSendFileToAll) {
             publicMenuItems += renderParticipantMenuItem(
                 renderParticipantActionButton({
                     buttonClass: 'btn-sm ml5',
@@ -10881,15 +10891,17 @@ function getParticipantsList(peers) {
             );
         }
 
-        publicMenuItems += renderParticipantMenuItem(
-            renderParticipantActionButton({
-                buttonClass: 'btn-sm ml5',
-                buttonId: 'sendVideoToAll',
-                onClick: `rc.shareVideo('all');`,
-                iconHtml: _PEER.sendVideo,
-                label: 'Share audio/video to all',
-            })
-        );
+        if (canShareMediaToAll) {
+            publicMenuItems += renderParticipantMenuItem(
+                renderParticipantActionButton({
+                    buttonClass: 'btn-sm ml5',
+                    buttonId: 'sendVideoToAll',
+                    onClick: `rc.shareVideo('all');`,
+                    iconHtml: _PEER.sendVideo,
+                    label: 'Share audio/video to all',
+                })
+            );
+        }
 
         if (BUTTONS.participantsList.ejectAllButton) {
             publicMenuItems += renderParticipantMenuGroup('Danger zone');
@@ -10932,7 +10944,7 @@ function getParticipantsList(peers) {
     }
 
     // Presenters keep it: it also holds the actions for all participants
-    if (!isChatOff && (!isPublicChatDisabled || canModerateChats)) {
+    if (canModerateChats || (!isChatOff && !isPublicChatDisabled)) {
         li += renderParticipantItem({
             itemId: 'all',
             toId: 'all',
@@ -11146,7 +11158,7 @@ function getParticipantsList(peers) {
 
                 menuItems += renderParticipantMenuGroup('Share');
 
-                if (BUTTONS.participantsList.sendFileButton) {
+                if (BUTTONS.participantsList.sendFileButton && !rc.isFileSharingBlocked()) {
                     menuItems += renderParticipantMenuItem(
                         renderParticipantActionButton({
                             buttonClass: 'btn-sm ml5',
@@ -11158,15 +11170,17 @@ function getParticipantsList(peers) {
                     );
                 }
 
-                menuItems += renderParticipantMenuItem(
-                    renderParticipantActionButton({
-                        buttonClass: 'btn-sm ml5',
-                        buttonId: `${peer_id}___sendVideoTo`,
-                        onClick: `rc.shareVideo('${peer_id}', ${JSON.stringify(peer_name)});`,
-                        iconHtml: _PEER.sendVideo,
-                        label: 'Share audio/video',
-                    })
-                );
+                if (!rc.isGuestFeatureOff('media')) {
+                    menuItems += renderParticipantMenuItem(
+                        renderParticipantActionButton({
+                            buttonClass: 'btn-sm ml5',
+                            buttonId: `${peer_id}___sendVideoTo`,
+                            onClick: `rc.shareVideo('${peer_id}', ${JSON.stringify(peer_name)});`,
+                            iconHtml: _PEER.sendVideo,
+                            label: 'Share audio/video',
+                        })
+                    );
+                }
 
                 if (BUTTONS.participantsList.geoLocationButton) {
                     menuItems += renderParticipantMenuItem(
@@ -11254,7 +11268,7 @@ function getParticipantsList(peers) {
                     avatarSrc: avatarImg,
                     name: peer_name,
                     nameSuffix: `${peer_ai_badge} <span id="${peer_id}-unread-count" class="unread-count hidden"></span>`,
-                    statusHtml: renderParticipantStatus('Private messages'),
+                    statusHtml: isChatOff ? '' : renderParticipantStatus('Private messages'),
                     dropdownHtml,
                     buttonsHtml: renderParticipantButtons(buttons),
                 });

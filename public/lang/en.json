@@ -1098,6 +1098,7 @@
         "Man 5": "Man 5",
         "Manage access, invitations, and your in-room preferences.": "Manage access, invitations, and your in-room preferences.",
         "Manage poll options": "Manage poll options",
+        "Managed by your administrator": "Managed by your administrator",
         "Mark the correct answer of every question": "Mark the correct answer of every question",
         "max frame-per-second": "max frame-per-second",
         "Max video bitrate": "Max video bitrate",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "optional / required by your SIP server",
         "optional display name": "optional display name",
         "Options": "Options",
+        "Options locked by your administrator stay as they are": "Options locked by your administrator stay as they are",
         "Options:": "Options:",
         "or click to browse from your device": "or click to browse from your device",
         "Or pick a random avatar:": "Or pick a random avatar:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Turn off all effects",
         "Turn on camera": "Turn on camera",
         "Turn on your camera to preview effects": "Turn on your camera to preview effects",
+        "Turned off for everyone by your administrator": "Turned off for everyone by your administrator",
         "Turning it off also stops the screens guests are sharing": "Turning it off also stops the screens guests are sharing",
         "Type a message...": "Type a message...",
         "Type annotation": "Type annotation",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Please wait while your recording is saved.",
         "Quiz loaded: review it, then create it": "Quiz loaded: review it, then create it",
         "Random room is available for Admin users only": "Random room is available for Admin users only",
+        "Recording is not allowed": "Recording is not allowed",
         "Recording successfully uploaded to S3.": "Recording successfully uploaded to S3.",
         "Refreshed video files": "Refreshed video files",
         "Remote control requested. Waiting for confirmation...": "Remote control requested. Waiting for confirmation...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "You can now use ChatGPT",
         "You can now use DeepSeek": "You can now use DeepSeek",
         "You cannot change your own role": "You cannot change your own role",
-        "You cannot send files to yourself.": "You cannot send files to yourself."
+        "You cannot send files to yourself.": "You cannot send files to yourself.",
+        "Your administrator turned this feature off": "Your administrator turned this feature off"
     }
 }

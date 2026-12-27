@@ -1098,6 +1098,7 @@
         "Man 5": "మనిషి 5",
         "Manage access, invitations, and your in-room preferences.": "ప్రవేశం, ఆహ్వానాలు, గది లోపలి అభిరుచులను నిర్వహించండి.",
         "Manage poll options": "పోల్ ఎంపికలను నిర్వహించండి",
+        "Managed by your administrator": "మీ నిర్వాహకుడు నిర్వహిస్తున్నారు",
         "Mark the correct answer of every question": "ప్రతి ప్రశ్నకు సరైన సమాధానాన్ని గుర్తించండి",
         "max frame-per-second": "సెకనుకు గరిష్ట ఫ్రేమ్",
         "Max video bitrate": "గరిష్ట వీడియో బిట్‌రేట్",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "ఐచ్ఛికం / మీ SIP సర్వర్ ద్వారా అవసరం",
         "optional display name": "ఐచ్ఛిక ప్రదర్శన పేరు",
         "Options": "ఎంపికలు",
+        "Options locked by your administrator stay as they are": "మీ నిర్వాహకుడు లాక్ చేసిన ఎంపికలు మారవు",
         "Options:": "ఎంపికలు:",
         "or click to browse from your device": "లేదా మీ పరికరం నుంచి ఎంచుకోవడానికి క్లిక్ చేయండి",
         "Or pick a random avatar:": "లేదా యాదృచ్ఛిక అవతార్‌ను ఎంచుకోండి:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "అన్ని ప్రభావాలను ఆఫ్ చేయండి",
         "Turn on camera": "కెమెరాను ఆన్ చేయండి",
         "Turn on your camera to preview effects": "ఎఫెక్ట్‌లను ప్రివ్యూ చేయడానికి మీ కెమెరాను ఆన్ చేయండి",
+        "Turned off for everyone by your administrator": "మీ నిర్వాహకుడు అందరికీ ఆఫ్ చేశారు",
         "Turning it off also stops the screens guests are sharing": "దీన్ని ఆఫ్ చేయడం వలన అతిథులు షేర్ చేస్తున్న స్క్రీన్‌లు కూడా ఆగిపోతాయి",
         "Type a message...": "సందేశాన్ని టైప్ చేయండి...",
         "Type annotation": "ఉల్లేఖనాన్ని టైప్ చేయండి",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "మీ రికార్డింగ్ సేవ్ అయ్యే వరకు వేచి ఉండండి.",
         "Quiz loaded: review it, then create it": "క్విజ్ లోడ్ అయింది: సమీక్షించి, ఆపై సృష్టించండి",
         "Random room is available for Admin users only": "యాదృచ్ఛిక గది అడ్మిన్ వినియోగదారులకు మాత్రమే అందుబాటులో ఉంది",
+        "Recording is not allowed": "రికార్డింగ్‌కు అనుమతి లేదు",
         "Recording successfully uploaded to S3.": "రికార్డింగ్ విజయవంతంగా S3కి అప్‌లోడ్ చేయబడింది.",
         "Refreshed video files": "వీడియో ఫైల్‌లు తాజాగా లోడ్ అయ్యాయి",
         "Remote control requested. Waiting for confirmation...": "రిమోట్ కంట్రోల్ అభ్యర్థించబడింది. నిర్ధారణ కోసం వేచి ఉంది...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "మీరు ఇప్పుడు ChatGPT ను ఉపయోగించవచ్చు",
         "You can now use DeepSeek": "మీరు ఇప్పుడు DeepSeek ను ఉపయోగించవచ్చు",
         "You cannot change your own role": "మీరు మీ స్వంత పాత్రను మార్చలేరు",
-        "You cannot send files to yourself.": "మీరు మీకే ఫైల్‌లను పంపలేరు."
+        "You cannot send files to yourself.": "మీరు మీకే ఫైల్‌లను పంపలేరు.",
+        "Your administrator turned this feature off": "మీ నిర్వాహకుడు ఈ ఫీచర్‌ను ఆఫ్ చేశారు"
     }
 }

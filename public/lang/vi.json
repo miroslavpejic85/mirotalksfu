@@ -1098,6 +1098,7 @@
         "Man 5": "Người đàn ông 5",
         "Manage access, invitations, and your in-room preferences.": "Quản lý quyền truy cập, lời mời và tùy chọn trong phòng của bạn.",
         "Manage poll options": "Quản lý tùy chọn bình chọn",
+        "Managed by your administrator": "Do quản trị viên của bạn quản lý",
         "Mark the correct answer of every question": "Đánh dấu đáp án đúng cho mỗi câu hỏi",
         "max frame-per-second": "khung hình tối đa mỗi giây",
         "Max video bitrate": "Tốc độ bit video tối đa",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "tùy chọn / được yêu cầu bởi máy chủ SIP của bạn",
         "optional display name": "tên hiển thị tùy chọn",
         "Options": "Tùy chọn",
+        "Options locked by your administrator stay as they are": "Các tùy chọn bị quản trị viên khóa sẽ giữ nguyên",
         "Options:": "Tùy chọn:",
         "or click to browse from your device": "hoặc nhấp để duyệt từ thiết bị của bạn",
         "Or pick a random avatar:": "Hoặc chọn một hình đại diện ngẫu nhiên:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Tắt tất cả hiệu ứng",
         "Turn on camera": "Bật máy ảnh",
         "Turn on your camera to preview effects": "Bật camera để xem trước hiệu ứng",
+        "Turned off for everyone by your administrator": "Quản trị viên đã tắt cho mọi người",
         "Turning it off also stops the screens guests are sharing": "Tắt nó cũng dừng màn hình khách đang chia sẻ",
         "Type a message...": "Nhập tin nhắn...",
         "Type annotation": "Nhập chú thích",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Vui lòng chờ trong khi bản ghi đang được lưu.",
         "Quiz loaded: review it, then create it": "Đã tải câu đố: hãy xem lại rồi tạo",
         "Random room is available for Admin users only": "Phòng ngẫu nhiên chỉ dành cho người dùng quản trị",
+        "Recording is not allowed": "Không được phép ghi",
         "Recording successfully uploaded to S3.": "Đã tải bản ghi lên S3 thành công.",
         "Refreshed video files": "Đã làm mới tệp video",
         "Remote control requested. Waiting for confirmation...": "Đã yêu cầu điều khiển từ xa. Đang chờ xác nhận...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Bây giờ bạn có thể sử dụng ChatGPT",
         "You can now use DeepSeek": "Bây giờ bạn có thể sử dụng DeepSeek",
         "You cannot change your own role": "Bạn không thể thay đổi vai trò của chính mình",
-        "You cannot send files to yourself.": "Bạn không thể gửi tệp cho chính mình."
+        "You cannot send files to yourself.": "Bạn không thể gửi tệp cho chính mình.",
+        "Your administrator turned this feature off": "Quản trị viên của bạn đã tắt tính năng này"
     }
 }

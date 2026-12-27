@@ -7,8 +7,11 @@ const IpCameraManager = require('./IpCamera');
 const RoomPolls = require('./RoomPolls');
 const { ServerRecorder } = require('./ServerRecording');
 const { AiAccess, resolveAllowedUsers } = require('./AiAccess');
+const { FeaturePolicy } = require('./FeaturePolicy');
 const Logger = require('./Logger');
 const log = new Logger('Room');
+
+const serverPolicy = new FeaturePolicy(config?.moderation?.policy);
 
 const { audioLevelObserverEnabled, activeSpeakerObserverEnabled } = config.mediasoup.router;
 
@@ -45,7 +48,9 @@ module.exports = class Room {
         this._isLobbyEnabled = false;
         this._isJoinLocked = false;
         this._roomPassword = null;
+        this.featurePolicy = options.featurePolicy || serverPolicy;
         this._hostOnlyRecording = false;
+        this.setHostOnlyRecording(false);
         // Server-side whiteboard lock state. Authoritative — does not depend on the client
         // clicking the lock button. Used to drop non-presenter whiteboard writes when set.
         this._wbIsLock = false;
@@ -98,9 +103,10 @@ module.exports = class Room {
             editor_cant_use: false,
             snapshot_cant_take: false,
         };
+        this._moderator = this.featurePolicy.enforce(this._moderator);
         this.isModeratorSet = false; // a presenter already chose the rules of this room
         // Who can use ChatGPT / DeepSeek: server-owned, never part of the client supplied moderator data
-        this.aiAccess = new AiAccess(resolveAllowedUsers(config?.integrations));
+        this.aiAccess = new AiAccess(resolveAllowedUsers(config?.integrations), this.featurePolicy.getAiMode());
         this._followMe = null;
         this.survey = config?.features?.survey;
         this.redirect = config?.features?.redirect;
@@ -228,6 +234,7 @@ module.exports = class Room {
             whip: { enabled: config?.media?.whip?.enabled === true },
             ipCamera: { enabled: this.ipCameras.enabled },
             moderator: this._moderator,
+            featurePolicy: this.featurePolicy.toJson(),
             followMe: this._followMe,
             survey: this.survey,
             redirect: this.redirect,
@@ -767,12 +774,13 @@ module.exports = class Room {
     // ####################################################
 
     updateRoomModeratorALL(data) {
-        this._moderator = data;
+        this._moderator = this.featurePolicy?.enforce(data) || data;
         log.debug('Update room moderator all data', this._moderator);
     }
 
     updateRoomModerator(data) {
         log.debug('Update room moderator', data);
+        if (this.featurePolicy?.isLocked(data.type)) return;
         switch (data.type) {
             case 'video_start_privacy':
                 this._moderator.video_start_privacy = data.status;
@@ -1025,8 +1033,9 @@ module.exports = class Room {
         return this._isBroadcasting && this.peers.get(peer_id)?.peer_presenter !== true;
     }
 
-    // Security: the moderator can leave a feature to the presenters only
+    // Security: the moderator can leave a feature to the presenters only, the server owner turn it off for everyone
     isAllowedBy(rule, peer_id) {
+        if (this.featurePolicy?.isOff(rule)) return false;
         return !this._moderator?.[rule] || this.peers.get(peer_id)?.peer_presenter === true;
     }
 
@@ -1750,7 +1759,8 @@ module.exports = class Room {
         this._isJoinLocked = status;
     }
     setHostOnlyRecording(status) {
-        this._hostOnlyRecording = status;
+        const { recording } = this.featurePolicy.values;
+        this._hostOnlyRecording = recording === 'host' ? status : recording !== 'on';
     }
     getWhiteboardLock() {
         return this._wbIsLock;

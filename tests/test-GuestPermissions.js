@@ -165,6 +165,7 @@ describe('guest permissions', () => {
             const client = Object.create(context.RoomClientForTest.prototype);
             Object.assign(client, {
                 _moderator: {},
+                featurePolicy: { rules: {}, recording: 'host' },
                 stopChatTyping: noop,
                 sidePanelsBehind: [{ name: 'chat' }, { name: 'poll' }],
                 producerLabel: new Map([['screenType', 'id']]),
@@ -228,13 +229,16 @@ describe('guest permissions', () => {
     });
 
     describe('settings', () => {
-        function setup(settings = {}) {
+        function setup(settings = {}, { rules = {}, recording = 'host' } = {}) {
             const { window } = new JSDOM(roomHtml, { runScripts: 'outside-only' });
             const emitted = [];
             const elements = [...window.document.querySelectorAll('#mySettings [id]')].map(({ id }) => id);
             for (const id of elements) window[id] = window.document.getElementById(id);
             Object.assign(window, {
                 rc: {
+                    featurePolicy: { rules, recording },
+                    isRuleLocked: (rule) => rule in rules,
+                    isRecordingLocked: () => recording !== 'host',
                     updateRoomModerator: (data) => emitted.push({ ...data }),
                     updateRoomModeratorALL: (data) => emitted.push({ ...data }),
                     roomMessage: noop,
@@ -300,6 +304,50 @@ describe('guest permissions', () => {
                 assert.equal(rules.snapshot_cant_take, preset === 'private');
                 assert.equal(window.localStorageSettings.moderator_snapshot_cant_take, preset === 'private');
             }
+        });
+
+        it('shows what is off for everyone as locked, although its button is disabled', () => {
+            const { window, api } = setup({}, { rules: { screen_cant_share: 'off' } });
+            api.disable('main', 'startScreenButton');
+            window.rc.featurePolicy = { rules: {}, recording: 'host' }; // known only after the join
+            api.handleGuestPermissions();
+            window.rc.featurePolicy = { rules: { screen_cant_share: 'off' }, recording: 'host' };
+            api.loadModeratorData();
+            assert.equal(window.switchGuestScreen.closest('tr').classList.contains('hidden'), false);
+            assert.equal(window.switchGuestScreen.disabled, true);
+        });
+
+        it('shows what the server owner locked, and presets leave it alone', () => {
+            const saved = { moderator_snapshot_cant_take: false, moderator_chat_cant_save: false };
+            const { window, api, select, emitted, toggle, choose } = setup(saved, {
+                rules: { snapshot_cant_take: 'presenters', chat_cant_save: 'off', polls_cant_use: 'on' },
+                recording: 'presenters',
+            });
+            api.loadModeratorData();
+            api.handleGuestPermissions();
+            const locked = ['switchGuestSnapshot', 'switchGuestPolls', 'switchEveryoneCantSaveChat'];
+            const state = () => locked.map((id) => [window[id].checked, window[id].disabled]);
+            const expected = [
+                [false, true],
+                [true, true],
+                [true, true],
+            ];
+            assert.deepEqual(state(), expected);
+            assert.equal(window.switchHostOnlyRecording.checked && window.switchHostOnlyRecording.disabled, true);
+            assert.equal(window.guestPresetLockedHint.classList.contains('hidden'), false);
+            assert.equal(select.value, 'open');
+
+            toggle('switchGuestSnapshot');
+            assert.equal(emitted.length, 0);
+            for (const preset of ['webinar', 'open']) {
+                choose(preset);
+                assert.deepEqual(state(), expected);
+                assert.equal(select.value, preset);
+            }
+            assert.equal(window.localStorageSettings.moderator_snapshot_cant_take, false);
+
+            api.loadModeratorData(); // again after a role change: one hint for each row
+            assert.equal(window.switchGuestSnapshot.closest('tr').querySelectorAll('.policy-hint').length, 1);
         });
 
         it('does not offer what is disabled on the server', () => {

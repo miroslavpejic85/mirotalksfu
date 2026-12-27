@@ -1098,6 +1098,7 @@
         "Man 5": "மனிதன் 5",
         "Manage access, invitations, and your in-room preferences.": "அணுகல், அழைப்புகள் மற்றும் உங்கள் அறை விருப்பத்தேர்வுகளை நிர்வகிக்கவும்.",
         "Manage poll options": "வாக்கெடுப்பு விருப்பங்களை நிர்வகிக்கவும்",
+        "Managed by your administrator": "உங்கள் நிர்வாகியால் நிர்வகிக்கப்படுகிறது",
         "Mark the correct answer of every question": "ஒவ்வொரு கேள்விக்கும் சரியான பதிலைக் குறிக்கவும்",
         "max frame-per-second": "அதிகபட்ச fps",
         "Max video bitrate": "அதிகபட்ச வீடியோ பிட்ரேட்",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "விருப்பமானது / உங்கள் SIP சேவையகத்திற்குத் தேவை",
         "optional display name": "விருப்பமான காட்சி பெயர்",
         "Options": "விருப்பங்கள்",
+        "Options locked by your administrator stay as they are": "உங்கள் நிர்வாகி பூட்டிய விருப்பங்கள் மாறாது",
         "Options:": "விருப்பங்கள்:",
         "or click to browse from your device": "அல்லது உங்கள் சாதனத்திலிருந்து உலாவ கிளிக் செய்யவும்",
         "Or pick a random avatar:": "அல்லது சீரற்ற அவதாரத்தைத் தேர்ந்தெடுக்கவும்:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "அனைத்து விளைவுகளையும் அணைக்கவும்",
         "Turn on camera": "கேமராவை இயக்கு",
         "Turn on your camera to preview effects": "விளைவுகளை முன்னோட்டமிட உங்கள் கேமராவை இயக்கவும்",
+        "Turned off for everyone by your administrator": "உங்கள் நிர்வாகி அனைவருக்கும் முடக்கியுள்ளார்",
         "Turning it off also stops the screens guests are sharing": "அதை முடக்கினால் விருந்தினர்கள் பகிரும் திரைகளும் நிறுத்தப்படும்",
         "Type a message...": "செய்தியை உள்ளிடவும்...",
         "Type annotation": "சிறுகுறிப்பு வகை",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "உங்கள் பதிவு சேமிக்கப்படும் வரை காத்திருக்கவும்.",
         "Quiz loaded: review it, then create it": "வினாடி வினா ஏற்றப்பட்டது: சரிபார்த்து, பின் உருவாக்கவும்",
         "Random room is available for Admin users only": "சீரற்ற அறை நிர்வாகப் பயனர்களுக்கு மட்டுமே கிடைக்கும்",
+        "Recording is not allowed": "பதிவு செய்ய அனுமதி இல்லை",
         "Recording successfully uploaded to S3.": "பதிவு வெற்றிகரமாக S3-க்கு பதிவேற்றப்பட்டது.",
         "Refreshed video files": "புதுப்பிக்கப்பட்ட வீடியோ கோப்புகள்",
         "Remote control requested. Waiting for confirmation...": "ரிமோட் கட்டுப்பாடு கோரப்பட்டது. உறுதிப்படுத்தலுக்காகக் காத்திருக்கிறது...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "இப்போது நீங்கள் ChatGPT ஐப் பயன்படுத்தலாம்",
         "You can now use DeepSeek": "இப்போது நீங்கள் DeepSeek ஐப் பயன்படுத்தலாம்",
         "You cannot change your own role": "உங்கள் சொந்த பாத்திரத்தை நீங்கள் மாற்ற முடியாது",
-        "You cannot send files to yourself.": "உங்களுக்கே கோப்புகளை அனுப்ப முடியாது."
+        "You cannot send files to yourself.": "உங்களுக்கே கோப்புகளை அனுப்ப முடியாது.",
+        "Your administrator turned this feature off": "உங்கள் நிர்வாகி இந்த அம்சத்தை முடக்கியுள்ளார்"
     }
 }

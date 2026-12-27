@@ -1098,6 +1098,7 @@
         "Man 5": "رجل 5",
         "Manage access, invitations, and your in-room preferences.": "إدارة الوصول والدعوات وتفضيلاتك داخل الغرفة.",
         "Manage poll options": "إدارة خيارات الاستطلاع",
+        "Managed by your administrator": "يديره المسؤول",
         "Mark the correct answer of every question": "ضع علامة على الإجابة الصحيحة لكل سؤال",
         "max frame-per-second": "أقصى عدد إطارات في الثانية",
         "Max video bitrate": "الحد الأقصى لمعدل البت للفيديو",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "اختياري / مطلوب من قبل خادم SIP الخاص بك",
         "optional display name": "اسم العرض الاختياري",
         "Options": "الخيارات",
+        "Options locked by your administrator stay as they are": "الخيارات التي قفلها المسؤول تبقى كما هي",
         "Options:": "الخيارات:",
         "or click to browse from your device": "أو انقر للتصفح من جهازك",
         "Or pick a random avatar:": "أو اختر أفاتارًا عشوائيًا:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "قم بإيقاف تشغيل كافة التأثيرات",
         "Turn on camera": "تشغيل الكاميرا",
         "Turn on your camera to preview effects": "قم بتشغيل الكاميرا لمعاينة التأثيرات",
+        "Turned off for everyone by your administrator": "أوقفه المسؤول للجميع",
         "Turning it off also stops the screens guests are sharing": "يؤدي إيقاف تشغيله أيضًا إلى إيقاف الشاشات التي يشاركها الضيوف",
         "Type a message...": "اكتب رسالة...",
         "Type annotation": "اكتب تعليقًا",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "يرجى الانتظار أثناء حفظ التسجيل.",
         "Quiz loaded: review it, then create it": "تم تحميل الاختبار: راجعه ثم أنشئه",
         "Random room is available for Admin users only": "الغرفة العشوائية متاحة للمسؤولين فقط",
+        "Recording is not allowed": "التسجيل غير مسموح به",
         "Recording successfully uploaded to S3.": "تم رفع التسجيل بنجاح إلى S3.",
         "Refreshed video files": "تم تحديث ملفات الفيديو",
         "Remote control requested. Waiting for confirmation...": "تم طلب التحكم عن بُعد. بانتظار التأكيد...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "يمكنك الآن استخدام ChatGPT",
         "You can now use DeepSeek": "يمكنك الآن استخدام DeepSeek",
         "You cannot change your own role": "لا يمكنك تغيير دورك",
-        "You cannot send files to yourself.": "لا يمكنك إرسال ملفات إلى نفسك."
+        "You cannot send files to yourself.": "لا يمكنك إرسال ملفات إلى نفسك.",
+        "Your administrator turned this feature off": "أوقف المسؤول هذه الميزة"
     }
 }

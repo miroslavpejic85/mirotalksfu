@@ -1098,6 +1098,7 @@
         "Man 5": "남성 5",
         "Manage access, invitations, and your in-room preferences.": "접근 권한, 초대, 방 내 환경설정을 관리하세요.",
         "Manage poll options": "투표 옵션 관리",
+        "Managed by your administrator": "관리자가 관리합니다",
         "Mark the correct answer of every question": "모든 질문의 정답을 표시하세요",
         "max frame-per-second": "최대 초당 프레임",
         "Max video bitrate": "최대 비디오 비트레이트",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "선택 사항 / SIP 서버에 필수",
         "optional display name": "선택적 표시 이름",
         "Options": "옵션",
+        "Options locked by your administrator stay as they are": "관리자가 잠근 옵션은 바뀌지 않습니다",
         "Options:": "옵션:",
         "or click to browse from your device": "또는 클릭하여 기기에서 찾아보기",
         "Or pick a random avatar:": "또는 랜덤 아바타를 선택하세요:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "모든 효과 끄기",
         "Turn on camera": "카메라 켜기",
         "Turn on your camera to preview effects": "효과를 미리 보려면 카메라를 켜세요.",
+        "Turned off for everyone by your administrator": "관리자가 모든 사용자에게 껐습니다",
         "Turning it off also stops the screens guests are sharing": "끄면 게스트가 공유 중인 화면도 중지됩니다",
         "Type a message...": "메시지 입력...",
         "Type annotation": "주석 입력",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "녹화가 저장되는 동안 기다려 주세요.",
         "Quiz loaded: review it, then create it": "퀴즈를 불러왔습니다. 확인한 후 만드세요",
         "Random room is available for Admin users only": "무작위 방은 관리자 사용자만 사용할 수 있습니다",
+        "Recording is not allowed": "녹화가 허용되지 않습니다",
         "Recording successfully uploaded to S3.": "녹화가 S3에 성공적으로 업로드되었습니다.",
         "Refreshed video files": "비디오 파일 목록을 새로 고쳤습니다",
         "Remote control requested. Waiting for confirmation...": "원격 제어를 요청했습니다. 확인을 기다리는 중...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "이제 ChatGPT 사용이 가능합니다",
         "You can now use DeepSeek": "이제 DeepSeek 사용이 가능합니다",
         "You cannot change your own role": "자신의 역할은 변경할 수 없습니다",
-        "You cannot send files to yourself.": "자신에게 파일을 보낼 수 없습니다."
+        "You cannot send files to yourself.": "자신에게 파일을 보낼 수 없습니다.",
+        "Your administrator turned this feature off": "관리자가 이 기능을 껐습니다"
     }
 }

@@ -1098,6 +1098,7 @@
         "Man 5": "Man 5",
         "Manage access, invitations, and your in-room preferences.": "Beheer de toegang, de uitnodigingen en je voorkeuren in de ruimte.",
         "Manage poll options": "Peilingopties beheren",
+        "Managed by your administrator": "Beheerd door je beheerder",
         "Mark the correct answer of every question": "Markeer het juiste antwoord van elke vraag",
         "max frame-per-second": "maximaal aantal beelden per seconde",
         "Max video bitrate": "Maximale videobitsnelheid",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "optioneel / vereist door uw SIP-server",
         "optional display name": "optionele weergavenaam",
         "Options": "Opties",
+        "Options locked by your administrator stay as they are": "Opties die je beheerder heeft vergrendeld, veranderen niet",
         "Options:": "Opties:",
         "or click to browse from your device": "of klik om een bestand op je apparaat te kiezen",
         "Or pick a random avatar:": "Of kies een willekeurige avatar:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Schakel alle effecten uit",
         "Turn on camera": "Camera inschakelen",
         "Turn on your camera to preview effects": "Schakel uw camera in om voorbeelden van effecten te bekijken",
+        "Turned off for everyone by your administrator": "Door je beheerder voor iedereen uitgeschakeld",
         "Turning it off also stops the screens guests are sharing": "Als u dit uitschakelt, worden ook de schermen die gasten delen gestopt",
         "Type a message...": "Typ een bericht...",
         "Type annotation": "Annotatie typen",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Wacht terwijl je opname wordt opgeslagen.",
         "Quiz loaded: review it, then create it": "Quiz geladen: controleer hem en maak hem dan aan",
         "Random room is available for Admin users only": "Willekeurige ruimte is alleen beschikbaar voor beheerders",
+        "Recording is not allowed": "Opnemen is niet toegestaan",
         "Recording successfully uploaded to S3.": "Opname naar S3 geüpload.",
         "Refreshed video files": "Videobestanden vernieuwd",
         "Remote control requested. Waiting for confirmation...": "Bediening op afstand aangevraagd. Wachten op bevestiging...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Je kunt nu ChatGPT gebruiken",
         "You can now use DeepSeek": "Je kunt nu DeepSeek gebruiken",
         "You cannot change your own role": "Je kunt je eigen rol niet wijzigen",
-        "You cannot send files to yourself.": "Je kunt geen bestanden naar jezelf sturen."
+        "You cannot send files to yourself.": "Je kunt geen bestanden naar jezelf sturen.",
+        "Your administrator turned this feature off": "Je beheerder heeft deze functie uitgeschakeld"
     }
 }

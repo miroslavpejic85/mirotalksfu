@@ -400,6 +400,9 @@ class RoomClient {
             snapshot_cant_take: false,
         };
 
+        // Rules locked by the server owner (POLICY_*), they win over the moderator
+        this.featurePolicy = { rules: {}, recording: 'host' };
+
         // Who can use the AI assistants, as decided by the server for this peer
         this.aiAccess = {
             chatGPT: { mode: 'everyone', canUse: true, canManage: false },
@@ -1006,6 +1009,16 @@ class RoomClient {
         await this.initTransports(this.device);
     }
 
+    // A login with its own display name replaces the typed one: the server checks who I am with the name it knows
+    adoptServerName(name) {
+        if (!name || name === this.peer_name) return;
+        console.log('07.1 ----> Name assigned by the server', { typed: this.peer_name, assigned: name });
+        this.peer_name = name;
+        this.peer_info.peer_name = name;
+        this.waitingMessages = new WaitingMessages(this.room_id, filterXSS(name));
+        setMyPeerName(name);
+    }
+
     async handleRoomInfo(room) {
         // ##########################################
         this.peers = new Map(JSON.parse(room.peers));
@@ -1029,6 +1042,7 @@ class RoomClient {
         for (let peer of Array.from(this.peers.keys()).filter((id) => id == this.peer_id)) {
             let my_peer_info = this.peers.get(peer).peer_info;
             console.log('07.1 ----> My Peer info', my_peer_info);
+            this.adoptServerName(my_peer_info.peer_name);
             isPresenter = my_peer_info.peer_presenter;
             this.peer_info.peer_presenter = isPresenter;
             this.getId('isUserPresenter').dataset.presenter = String(!!isPresenter);
@@ -1058,6 +1072,8 @@ class RoomClient {
 
             // Before the rules: a presenter that joins keeps the recording limit of the room
             this.isRoomHostOnlyRecording = room.config.hostOnlyRecording === true;
+
+            if (room.featurePolicy) this.featurePolicy = room.featurePolicy;
 
             handleRules(isPresenter);
 
@@ -1097,6 +1113,15 @@ class RoomClient {
             }
             console.log('07.1 ----> SERVER SYNC RECORDING', this.recording);
             // ###################################################################################################
+
+            // Off for everyone on this server: presenters included
+            if (isPresenter && Object.values(this.featurePolicy.rules).includes('off')) {
+                this.updateChatSaveButton();
+                this.updateFileSharingTools();
+                this.updateEditorSaveTools();
+                this.updateWhiteboardSaveButton();
+                this.updateGuestPermissions();
+            }
 
             // Handle Room moderator rules
             if (room.moderator && (!isRulesActive || !isPresenter)) {
@@ -5300,7 +5325,7 @@ class RoomClient {
                         };
                         console.log('DataChannel chat message received', msg);
                         // The server can't filter this channel: while the chat is left to the presenters they don't use it
-                        if (this._moderator.chat_cant_use) return;
+                        if (this.isChatForPresenters()) return;
                         // Drop messages that violate current moderator restrictions
                         const isPublicMessage = msg.to_peer_id === 'all';
                         const isAIMessage = ['ChatGPT', 'DeepSeek'].includes(msg.to_peer_id);
@@ -9885,7 +9910,7 @@ class RoomClient {
                     if (
                         isPublicMessage &&
                         this.useDataChannel &&
-                        !this._moderator.chat_cant_use &&
+                        !this.isChatForPresenters() &&
                         this.isChatDataChannelOpen()
                     ) {
                         const dcMsg = {
@@ -11397,7 +11422,7 @@ class RoomClient {
 
     // Off for everyone from the server config, or for the guests from the moderator rules
     canSaveChat() {
-        return !!BUTTONS.chat.chatSaveButton && (isPresenter || !this._moderator.chat_cant_save);
+        return !!BUTTONS.chat.chatSaveButton && !this.isRuleActive('chat_cant_save');
     }
 
     updateChatSaveButton() {
@@ -12428,7 +12453,9 @@ class RoomClient {
 
     // Private notes stay editable: they are not shared
     updateEditorAccess() {
-        if (quill) quill.enable(isPresenter || this.isEditorPrivate || !this.editorIsLocked());
+        if (!quill) return;
+        const isReadOnly = this.isGuestFeatureOff('editor') || (this.isEditorLocked && !isPresenter);
+        quill.enable(this.isEditorPrivate || !isReadOnly);
     }
 
     // ####################################################
@@ -12533,7 +12560,7 @@ class RoomClient {
     // Moderator "editor_cant_save": only presenters can save or copy the shared text.
     // Private notes belong to who writes them, so they are never blocked
     isEditorSaveBlocked() {
-        return !!this._moderator.editor_cant_save && !isPresenter && !this.isEditorPrivate;
+        return !this.isEditorPrivate && this.isRuleActive('editor_cant_save');
     }
 
     warnEditorSaveBlocked() {
@@ -13151,7 +13178,7 @@ class RoomClient {
     disableRecordingOptions(disabled = true) {
         recordingTypeSelect.disabled = disabled;
         switchServerRecording.disabled = disabled;
-        switchHostOnlyRecording.disabled = disabled;
+        switchHostOnlyRecording.disabled = disabled || this.isRecordingLocked();
     }
 
     getWebmFixerFn() {
@@ -13791,7 +13818,7 @@ class RoomClient {
 
     // Moderator "files_cant_share": only presenters can send files, everyone can still receive them
     isFileSharingBlocked() {
-        return !!this._moderator.files_cant_share && !isPresenter;
+        return this.isRuleActive('files_cant_share');
     }
 
     warnFileSharingBlocked() {
@@ -18031,7 +18058,7 @@ class RoomClient {
 
     // Moderator "whiteboard_cant_save": only presenters can save the whiteboard
     isWhiteboardSaveBlocked() {
-        return !!this._moderator.whiteboard_cant_save && !isPresenter;
+        return this.isRuleActive('whiteboard_cant_save');
     }
 
     warnWhiteboardSaveBlocked() {
@@ -18084,15 +18111,38 @@ class RoomClient {
     // GUEST PERMISSIONS
     // ####################################################
 
+    // Limited for me: by the moderator as a guest, or by the server owner for everyone
+    isRuleActive(rule) {
+        const policy = this.featurePolicy?.rules[rule];
+        if (policy === 'off') return true;
+        if (isPresenter) return false;
+        return policy ? policy === 'presenters' : !!this._moderator[rule];
+    }
+
+    isRuleLocked(rule) {
+        return Object.hasOwn(this.featurePolicy.rules, rule);
+    }
+
+    isRecordingLocked() {
+        return this.featurePolicy.recording !== 'host';
+    }
+
     isGuestFeatureOff(feature) {
-        return !isPresenter && !!this._moderator[guestFeatureRules[feature]];
+        return this.isRuleActive(guestFeatureRules[feature]);
     }
 
     // The buttons are hidden: this is for voice commands, shortcuts and anything else that still gets here
     isGuestFeatureBlocked(feature) {
         if (!this.isGuestFeatureOff(feature)) return false;
-        this.userLog('warning', 'The moderator turned this feature off for guests', 'top-end', 6000);
+        this.isRuleLocked(guestFeatureRules[feature])
+            ? this.userLog('warning', 'Your administrator turned this feature off', 'top-end', 6000)
+            : this.userLog('warning', 'The moderator turned this feature off for guests', 'top-end', 6000);
         return true;
+    }
+
+    isChatForPresenters() {
+        const policy = this.featurePolicy?.rules.chat_cant_use;
+        return policy ? policy !== 'on' : !!this._moderator.chat_cant_use;
     }
 
     isChatAvailable() {

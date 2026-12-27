@@ -1098,6 +1098,7 @@
         "Man 5": "Férfi 5",
         "Manage access, invitations, and your in-room preferences.": "Kezeld a hozzáférést, a meghívókat és a szobán belüli beállításaidat.",
         "Manage poll options": "Szavazási lehetőségek kezelése",
+        "Managed by your administrator": "A rendszergazda kezeli",
         "Mark the correct answer of every question": "Jelölje be minden kérdésre a helyes választ",
         "max frame-per-second": "max képkocka/másodperc",
         "Max video bitrate": "Max videó bitráta",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "opcionális / kötelező a SIP-kiszolgáló",
         "optional display name": "opcionális megjelenített név",
         "Options": "Lehetőségek",
+        "Options locked by your administrator stay as they are": "A rendszergazda által zárolt beállítások nem változnak",
         "Options:": "Lehetőségek:",
         "or click to browse from your device": "vagy kattints a tallózáshoz az eszközödön",
         "Or pick a random avatar:": "Vagy válassz véletlenszerű avatart:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Kapcsolja ki az összes effektust",
         "Turn on camera": "Kamera bekapcsolása",
         "Turn on your camera to preview effects": "Az effektusok előnézetéhez kapcsolja be a kamerát",
+        "Turned off for everyone by your administrator": "A rendszergazda mindenki számára kikapcsolta",
         "Turning it off also stops the screens guests are sharing": "Ha kikapcsolja, a vendégek által megosztott képernyők is leállnak",
         "Type a message...": "Írj egy üzenetet...",
         "Type annotation": "Írj be jegyzetet",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Várj, amíg a felvétel mentése befejeződik.",
         "Quiz loaded: review it, then create it": "Kvíz betöltve: ellenőrizd, majd hozd létre",
         "Random room is available for Admin users only": "A véletlenszerű szoba csak adminisztrátorok számára érhető el",
+        "Recording is not allowed": "A felvétel nem engedélyezett",
         "Recording successfully uploaded to S3.": "A felvétel sikeresen feltöltve az S3-ba.",
         "Refreshed video files": "Videófájlok frissítve",
         "Remote control requested. Waiting for confirmation...": "Távirányítás kérve. Megerősítésre vár...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Mostantól használhatja a következőt: ChatGPT",
         "You can now use DeepSeek": "Mostantól használhatja a következőt: DeepSeek",
         "You cannot change your own role": "A saját szerepkörödet nem módosíthatod",
-        "You cannot send files to yourself.": "Nem küldhetsz fájlokat saját magadnak."
+        "You cannot send files to yourself.": "Nem küldhetsz fájlokat saját magadnak.",
+        "Your administrator turned this feature off": "A rendszergazda kikapcsolta ezt a funkciót"
     }
 }

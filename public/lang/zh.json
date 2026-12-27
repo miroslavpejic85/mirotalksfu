@@ -1098,6 +1098,7 @@
         "Man 5": "男人 5",
         "Manage access, invitations, and your in-room preferences.": "管理访问权限、邀请和会议内偏好.",
         "Manage poll options": "管理投票选项",
+        "Managed by your administrator": "由您的管理员管理",
         "Mark the correct answer of every question": "请为每个问题标记正确答案",
         "max frame-per-second": "最大帧率",
         "Max video bitrate": "最大视频码率",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "可选/您的 SIP 服务器要求",
         "optional display name": "可选的显示名称",
         "Options": "选项",
+        "Options locked by your administrator stay as they are": "管理员锁定的选项保持不变",
         "Options:": "选项:",
         "or click to browse from your device": "或点击从您的设备浏览",
         "Or pick a random avatar:": "或选择一个随机头像:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "关闭所有效果",
         "Turn on camera": "开启摄像头",
         "Turn on your camera to preview effects": "打开摄像头以预览效果",
+        "Turned off for everyone by your administrator": "管理员已为所有人关闭",
         "Turning it off also stops the screens guests are sharing": "关闭后也会停止访客正在共享的屏幕",
         "Type a message...": "输入消息...",
         "Type annotation": "输入批注",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "请等待录制内容保存完成.",
         "Quiz loaded: review it, then create it": "测验已加载：请检查后再创建",
         "Random room is available for Admin users only": "随机房间仅对管理员用户开放",
+        "Recording is not allowed": "不允许录制",
         "Recording successfully uploaded to S3.": "录制内容已成功上传至 S3.",
         "Refreshed video files": "已刷新视频文件",
         "Remote control requested. Waiting for confirmation...": "已请求远程控制。等待确认...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "您现在可以使用 ChatGPT",
         "You can now use DeepSeek": "您现在可以使用 DeepSeek",
         "You cannot change your own role": "您不能更改自己的角色",
-        "You cannot send files to yourself.": "您不能向自己发送文件."
+        "You cannot send files to yourself.": "您不能向自己发送文件.",
+        "Your administrator turned this feature off": "您的管理员已关闭此功能"
     }
 }

@@ -1098,6 +1098,7 @@
         "Man 5": "Homem 5",
         "Manage access, invitations, and your in-room preferences.": "Gerir o acesso, os convites e as preferências na sala.",
         "Manage poll options": "Gerir opções da sondagem",
+        "Managed by your administrator": "Gerido pelo seu administrador",
         "Mark the correct answer of every question": "Marque a resposta correta de cada pergunta",
         "max frame-per-second": "máx. quadros por segundo",
         "Max video bitrate": "Taxa de bits máxima do vídeo",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "opcional/exigido pelo seu servidor SIP",
         "optional display name": "nome de exibição opcional",
         "Options": "Opções",
+        "Options locked by your administrator stay as they are": "As opções bloqueadas pelo seu administrador não mudam",
         "Options:": "Opções:",
         "or click to browse from your device": "ou clique para procurar no dispositivo",
         "Or pick a random avatar:": "Ou escolha um avatar aleatório:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Desligue todos os efeitos",
         "Turn on camera": "Ligar câmara",
         "Turn on your camera to preview effects": "Ligue sua câmera para visualizar os efeitos",
+        "Turned off for everyone by your administrator": "Desativado para todos pelo seu administrador",
         "Turning it off also stops the screens guests are sharing": "Desativar também termina os ecrãs que os convidados estão a partilhar",
         "Type a message...": "Escreva uma mensagem...",
         "Type annotation": "Escreva uma anotação",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Aguarde enquanto a gravação é guardada.",
         "Quiz loaded: review it, then create it": "Questionário carregado: revise-o e depois crie-o",
         "Random room is available for Admin users only": "A sala aleatória está disponível apenas para administradores",
+        "Recording is not allowed": "Não é permitido gravar",
         "Recording successfully uploaded to S3.": "Gravação enviada com sucesso para o S3.",
         "Refreshed video files": "Ficheiros de vídeo atualizados",
         "Remote control requested. Waiting for confirmation...": "Controle remoto solicitado. Aguardando confirmação...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Já pode utilizar o ChatGPT",
         "You can now use DeepSeek": "Já pode utilizar o DeepSeek",
         "You cannot change your own role": "Não pode alterar o próprio papel",
-        "You cannot send files to yourself.": "Não pode enviar ficheiros para si próprio."
+        "You cannot send files to yourself.": "Não pode enviar ficheiros para si próprio.",
+        "Your administrator turned this feature off": "O seu administrador desativou esta funcionalidade"
     }
 }

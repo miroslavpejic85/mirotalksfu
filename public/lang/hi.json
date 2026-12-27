@@ -1098,6 +1098,7 @@
         "Man 5": "आदमी 5",
         "Manage access, invitations, and your in-room preferences.": "एक्सेस, आमंत्रण और रूम के अंदर की अपनी पसंद यहाँ मैनेज करें.",
         "Manage poll options": "पोल विकल्प प्रबंधित करें",
+        "Managed by your administrator": "आपके व्यवस्थापक द्वारा प्रबंधित",
         "Mark the correct answer of every question": "प्रत्येक प्रश्न का सही उत्तर चिन्हित करें",
         "max frame-per-second": "अधिकतम फ़्रेम प्रति सेकंड",
         "Max video bitrate": "अधिकतम वीडियो बिटरेट",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "आपके एसआईपी सर्वर द्वारा वैकल्पिक/आवश्यक",
         "optional display name": "वैकल्पिक प्रदर्शन नाम",
         "Options": "विकल्प",
+        "Options locked by your administrator stay as they are": "आपके व्यवस्थापक द्वारा लॉक किए गए विकल्प नहीं बदलते",
         "Options:": "विकल्प:",
         "or click to browse from your device": "या अपने डिवाइस से ब्राउज़ करने के लिए क्लिक करें",
         "Or pick a random avatar:": "या कोई यादृच्छिक अवतार चुनें:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "सभी प्रभाव बंद करें",
         "Turn on camera": "कैमरा चालू करें",
         "Turn on your camera to preview effects": "प्रभावों का पूर्वावलोकन करने के लिए अपना कैमरा चालू करें",
+        "Turned off for everyone by your administrator": "आपके व्यवस्थापक ने सभी के लिए बंद किया है",
         "Turning it off also stops the screens guests are sharing": "इसे बंद करने से मेहमानों द्वारा साझा की जाने वाली स्क्रीन भी बंद हो जाती है",
         "Type a message...": "एक संदेश लिखें...",
         "Type annotation": "एनोटेशन लिखें",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "आपकी रिकॉर्डिंग सहेजे जाने तक कृपया प्रतीक्षा करें।",
         "Quiz loaded: review it, then create it": "क्विज़ लोड हो गया: समीक्षा करें, फिर बनाएँ",
         "Random room is available for Admin users only": "रैंडम रूम केवल एडमिन उपयोगकर्ताओं के लिए उपलब्ध है",
+        "Recording is not allowed": "रिकॉर्डिंग की अनुमति नहीं है",
         "Recording successfully uploaded to S3.": "रिकॉर्डिंग सफलतापूर्वक S3 पर अपलोड की गई।",
         "Refreshed video files": "वीडियो फ़ाइलें रीफ़्रेश कर दी गईं",
         "Remote control requested. Waiting for confirmation...": "रिमोट कंट्रोल का अनुरोध भेजा गया। पुष्टि की प्रतीक्षा है...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "अब आप ChatGPT का उपयोग कर सकते हैं",
         "You can now use DeepSeek": "अब आप DeepSeek का उपयोग कर सकते हैं",
         "You cannot change your own role": "आप अपनी भूमिका नहीं बदल सकते",
-        "You cannot send files to yourself.": "आप स्वयं को फ़ाइलें नहीं भेज सकते।"
+        "You cannot send files to yourself.": "आप स्वयं को फ़ाइलें नहीं भेज सकते।",
+        "Your administrator turned this feature off": "आपके व्यवस्थापक ने यह सुविधा बंद कर दी है"
     }
 }

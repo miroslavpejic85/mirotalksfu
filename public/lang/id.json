@@ -1098,6 +1098,7 @@
         "Man 5": "Pria 5",
         "Manage access, invitations, and your in-room preferences.": "Kelola akses, undangan, dan preferensi Anda saat di ruang.",
         "Manage poll options": "Kelola opsi jajak pendapat",
+        "Managed by your administrator": "Dikelola oleh administrator Anda",
         "Mark the correct answer of every question": "Tandai jawaban yang benar untuk setiap pertanyaan",
         "max frame-per-second": "bingkai per detik maks",
         "Max video bitrate": "Kecepatan bit video maksimal",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "opsional / diperlukan oleh server SIP Anda",
         "optional display name": "nama tampilan opsional",
         "Options": "Opsi",
+        "Options locked by your administrator stay as they are": "Opsi yang dikunci administrator Anda tidak berubah",
         "Options:": "Opsi:",
         "or click to browse from your device": "atau klik untuk menelusuri dari perangkat Anda",
         "Or pick a random avatar:": "Atau pilih avatar acak:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Matikan semua efek",
         "Turn on camera": "Nyalakan kamera",
         "Turn on your camera to preview effects": "Nyalakan kamera Anda untuk melihat pratinjau efek",
+        "Turned off for everyone by your administrator": "Dinonaktifkan untuk semua orang oleh administrator Anda",
         "Turning it off also stops the screens guests are sharing": "Mematikannya juga menghentikan layar yang dibagikan para tamu",
         "Type a message...": "Ketik pesan...",
         "Type annotation": "Ketik anotasi",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Silakan tunggu sementara rekaman Anda disimpan.",
         "Quiz loaded: review it, then create it": "Kuis dimuat: tinjau, lalu buat",
         "Random room is available for Admin users only": "Ruang acak hanya tersedia untuk pengguna admin",
+        "Recording is not allowed": "Perekaman tidak diizinkan",
         "Recording successfully uploaded to S3.": "Rekaman berhasil diunggah ke S3.",
         "Refreshed video files": "File video disegarkan",
         "Remote control requested. Waiting for confirmation...": "Kendali jarak jauh diminta. Menunggu konfirmasi...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Anda sekarang dapat menggunakan ChatGPT",
         "You can now use DeepSeek": "Anda sekarang dapat menggunakan DeepSeek",
         "You cannot change your own role": "Anda tidak dapat mengubah peran Anda sendiri",
-        "You cannot send files to yourself.": "Anda tidak dapat mengirim file ke diri sendiri."
+        "You cannot send files to yourself.": "Anda tidak dapat mengirim file ke diri sendiri.",
+        "Your administrator turned this feature off": "Administrator Anda menonaktifkan fitur ini"
     }
 }

@@ -1098,6 +1098,7 @@
         "Man 5": "Човече 5",
         "Manage access, invitations, and your in-room preferences.": "Upravljajte pristupom, pozivnicama i podešavanjima u sobi.",
         "Manage poll options": "Upravljaj opcijama ankete",
+        "Managed by your administrator": "Upravlja administrator",
         "Mark the correct answer of every question": "Означите тачан одговор на свако питање",
         "max frame-per-second": "maksimalno kadrova u sekundi",
         "Max video bitrate": "Maks. bitska brzina videa",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "опционо / потребно за ваш СИП сервер",
         "optional display name": "опционо име за приказ",
         "Options": "Opcije",
+        "Options locked by your administrator stay as they are": "Opcije koje je zaključao administrator ostaju nepromenjene",
         "Options:": "Opcije:",
         "or click to browse from your device": "ili kliknite da pretražite sa svog uređaja",
         "Or pick a random avatar:": "Ili izaberite nasumičan avatar:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Искључите све ефекте",
         "Turn on camera": "Uključi kameru",
         "Turn on your camera to preview effects": "Укључите камеру да бисте прегледали ефекте",
+        "Turned off for everyone by your administrator": "Administrator je isključio za sve",
         "Turning it off also stops the screens guests are sharing": "Isključivanje zaustavlja i ekrane koje gosti dele",
         "Type a message...": "Unesite poruku...",
         "Type annotation": "Unesite napomenu",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Sačekajte dok se vaš snimak čuva.",
         "Quiz loaded: review it, then create it": "Квиз је учитан: прегледајте га, па га направите",
         "Random room is available for Admin users only": "Nasumična soba je dostupna samo administratorima",
+        "Recording is not allowed": "Snimanje nije dozvoljeno",
         "Recording successfully uploaded to S3.": "Snimak je uspešno otpremljen na S3.",
         "Refreshed video files": "Osvežene video datoteke",
         "Remote control requested. Waiting for confirmation...": "Daljinsko upravljanje je zatraženo. Čeka se potvrda...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Sada možete da koristite ChatGPT",
         "You can now use DeepSeek": "Sada možete da koristite DeepSeek",
         "You cannot change your own role": "Ne možete promeniti svoju ulogu",
-        "You cannot send files to yourself.": "Ne možete slati datoteke sebi."
+        "You cannot send files to yourself.": "Ne možete slati datoteke sebi.",
+        "Your administrator turned this feature off": "Administrator je isključio ovu funkciju"
     }
 }

@@ -1098,6 +1098,7 @@
         "Man 5": "людина 5",
         "Manage access, invitations, and your in-room preferences.": "Керуйте доступом, запрошеннями та налаштуваннями кімнати.",
         "Manage poll options": "Керуйте параметрами опитування",
+        "Managed by your administrator": "Керується адміністратором",
         "Mark the correct answer of every question": "Позначте правильну відповідь у кожному запитанні",
         "max frame-per-second": "максимальна кількість кадрів за секунду",
         "Max video bitrate": "Макс. бітрейт відео",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "необов'язковий / необхідний для вашого SIP-сервера",
         "optional display name": "необов'язкове відображуване ім'я",
         "Options": "Опції",
+        "Options locked by your administrator stay as they are": "Параметри, заблоковані адміністратором, не змінюються",
         "Options:": "Опції:",
         "or click to browse from your device": "або натисніть, щоб переглянути зі свого пристрою",
         "Or pick a random avatar:": "Або виберіть випадковий аватар:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Вимкнути всі ефекти",
         "Turn on camera": "Увімкнути камеру",
         "Turn on your camera to preview effects": "Увімкніть камеру, щоб переглянути ефекти",
+        "Turned off for everyone by your administrator": "Вимкнено адміністратором для всіх",
         "Turning it off also stops the screens guests are sharing": "Вимкнення також зупиняє екрани, які демонструють гості",
         "Type a message...": "Введіть повідомлення...",
         "Type annotation": "Тип анотації",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Зачекайте, поки ваш запис буде збережено.",
         "Quiz loaded: review it, then create it": "Вікторину завантажено: перевірте її, а потім створіть",
         "Random room is available for Admin users only": "Випадкова кімната доступна лише адміністраторам",
+        "Recording is not allowed": "Запис не дозволено",
         "Recording successfully uploaded to S3.": "Запис успішно завантажено на S3.",
         "Refreshed video files": "Оновлені відеофайли",
         "Remote control requested. Waiting for confirmation...": "Запит на віддалене керування надіслано. Очікування підтвердження...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Тепер ви можете використовувати ChatGPT",
         "You can now use DeepSeek": "Тепер ви можете використовувати DeepSeek",
         "You cannot change your own role": "Ви не можете змінити свою власну роль",
-        "You cannot send files to yourself.": "Ви не можете надсилати файли собі."
+        "You cannot send files to yourself.": "Ви не можете надсилати файли собі.",
+        "Your administrator turned this feature off": "Адміністратор вимкнув цю функцію"
     }
 }

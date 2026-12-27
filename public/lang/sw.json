@@ -1098,6 +1098,7 @@
         "Man 5": "Mwanaume 5",
         "Manage access, invitations, and your in-room preferences.": "Dhibiti ufikiaji, mialiko na mapendeleo yako ya ndani ya chumba.",
         "Manage poll options": "Dhibiti chaguzi za kura",
+        "Managed by your administrator": "Inasimamiwa na msimamizi wa mfumo",
         "Mark the correct answer of every question": "Weka alama kwenye jibu sahihi la kila swali",
         "max frame-per-second": "fremu za juu kwa sekunde",
         "Max video bitrate": "Kiwango cha juu cha biti za video",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "hiari / inahitajika na seva yako ya SIP",
         "optional display name": "jina la onyesho la hiari",
         "Options": "Chaguo",
+        "Options locked by your administrator stay as they are": "Chaguo zilizofungwa na msimamizi wa mfumo hazibadiliki",
         "Options:": "Chaguo:",
         "or click to browse from your device": "au bofya ili kuvinjari kutoka kwenye kifaa chako",
         "Or pick a random avatar:": "Au chagua avatar ya nasibu:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Zima athari zote",
         "Turn on camera": "Washa kamera",
         "Turn on your camera to preview effects": "Washa kamera yako ili ukague madoido",
+        "Turned off for everyone by your administrator": "Imezimwa kwa kila mtu na msimamizi wa mfumo",
         "Turning it off also stops the screens guests are sharing": "Kuzima pia husimamisha skrini ambazo wageni wanashiriki",
         "Type a message...": "Andika ujumbe...",
         "Type annotation": "Andika maelezo",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Tafadhali subiri wakati rekodi yako inahifadhiwa.",
         "Quiz loaded: review it, then create it": "Maswali yamepakiwa: yakague, kisha uyaunde",
         "Random room is available for Admin users only": "Chumba cha nasibu kinapatikana kwa wasimamizi pekee",
+        "Recording is not allowed": "Kurekodi hakuruhusiwi",
         "Recording successfully uploaded to S3.": "Rekodi imepakiwa kwa S3 kwa mafanikio.",
         "Refreshed video files": "Faili za video zimeonyeshwa upya",
         "Remote control requested. Waiting for confirmation...": "Udhibiti wa mbali umeombwa. Inasubiri uthibitisho...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Sasa unaweza kutumia ChatGPT",
         "You can now use DeepSeek": "Sasa unaweza kutumia DeepSeek",
         "You cannot change your own role": "Huwezi kubadilisha jukumu lako mwenyewe",
-        "You cannot send files to yourself.": "Huwezi kutuma faili kwako mwenyewe."
+        "You cannot send files to yourself.": "Huwezi kutuma faili kwako mwenyewe.",
+        "Your administrator turned this feature off": "Msimamizi wa mfumo amezima kipengele hiki"
     }
 }

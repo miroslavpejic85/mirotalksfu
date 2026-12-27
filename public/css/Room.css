@@ -3481,6 +3481,19 @@ img.vb-video-thumb {
     margin: 0 0 0 auto !important;
 }
 
+/* Locked by the server owner (POLICY_*) */
+.policy-locked :is(.form-check-input, .settings-option-copy > :not(.policy-hint), .title > i) {
+    opacity: 0.55;
+}
+
+.policy-locked .form-check-input {
+    cursor: not-allowed;
+}
+
+.settings-option-copy .policy-hint {
+    font-weight: 600;
+}
+
 .settingsTable select.ai-access-select:disabled {
     cursor: not-allowed;
     opacity: 0.55;

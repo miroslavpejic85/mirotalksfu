@@ -1098,6 +1098,7 @@
         "Man 5": "Adam 5",
         "Manage access, invitations, and your in-room preferences.": "Erişimi, davetiyeleri ve oda içi tercihlerinizi yönetin.",
         "Manage poll options": "Anket seçeneklerini yönet",
+        "Managed by your administrator": "Yöneticiniz tarafından yönetiliyor",
         "Mark the correct answer of every question": "Her sorunun doğru cevabını işaretleyin",
         "max frame-per-second": "maks. saniye başına kare",
         "Max video bitrate": "Maks. video bit hızı",
@@ -1225,6 +1226,7 @@
         "optional / required by your SIP server": "isteğe bağlı / SIP sunucunuz tarafından gerekli",
         "optional display name": "isteğe bağlı görünen ad",
         "Options": "Seçenekler",
+        "Options locked by your administrator stay as they are": "Yöneticinizin kilitlediği seçenekler değişmez",
         "Options:": "Seçenekler:",
         "or click to browse from your device": "veya cihazınızdan göz atmak için tıklayın",
         "Or pick a random avatar:": "Ya da rastgele bir avatar seçin:",
@@ -1636,6 +1638,7 @@
         "Turn off all effects": "Tüm efektleri kapat",
         "Turn on camera": "Kamerayı aç",
         "Turn on your camera to preview effects": "Efektleri önizlemek için kameranızı açın",
+        "Turned off for everyone by your administrator": "Yöneticiniz tarafından herkes için kapatıldı",
         "Turning it off also stops the screens guests are sharing": "Bunu kapatmak aynı zamanda konukların paylaştığı ekranları da durdurur",
         "Type a message...": "Bir mesaj yazın...",
         "Type annotation": "Metin yazın",
@@ -2120,6 +2123,7 @@
         "Please wait while your recording is saved.": "Kaydınız kaydedilirken lütfen bekleyin.",
         "Quiz loaded: review it, then create it": "Test yüklendi: gözden geçirin, ardından oluşturun",
         "Random room is available for Admin users only": "Rastgele oda yalnızca yönetici kullanıcılar için kullanılabilir",
+        "Recording is not allowed": "Kayda izin verilmiyor",
         "Recording successfully uploaded to S3.": "Kayıt S3'e başarıyla yüklendi.",
         "Refreshed video files": "Video dosyaları yenilendi",
         "Remote control requested. Waiting for confirmation...": "Uzaktan kontrol istendi. Onay bekleniyor...",
@@ -2227,6 +2231,7 @@
         "You can now use ChatGPT": "Artık ChatGPT kullanabilirsiniz",
         "You can now use DeepSeek": "Artık DeepSeek kullanabilirsiniz",
         "You cannot change your own role": "Kendi rolünüzü değiştiremezsiniz",
-        "You cannot send files to yourself.": "Kendinize dosya gönderemezsiniz."
+        "You cannot send files to yourself.": "Kendinize dosya gönderemezsiniz.",
+        "Your administrator turned this feature off": "Yöneticiniz bu özelliği kapattı"
     }
 }
