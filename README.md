@@ -89,6 +89,7 @@ href="https://docs.mirotalk.com/mirotalk-sfu/self-hosting/">Documentation</a> ·
 - 💬 Chat with Markdown, emoji & optional GIF search ([KLIPY](https://partner.klipy.com/)) & optional chat translation · Collaborative whiteboard and Rich text editor · File sharing
 - 🤖 ChatGPT (OpenAI) & DeepSeek integration · VideoAI avatars · Speech recognition
 - 🔒 OIDC auth · [Host protection](https://docs.mirotalk.com/mirotalk-sfu/host-protection/) · JWT credentials · Room passwords · Lobby & spam mitigation
+- 🎛️ [Guest permissions](https://docs.mirotalk.com/mirotalk-sfu/guest-permissions/): presenters choose what guests can use (Open, Webinar and Private presets), the server owner locks features with `POLICY_*`
 - 🔌 REST API · Slack, Discord & Mattermost · Embeddable [iframe](https://docs.mirotalk.com/mirotalk-sfu/integration/#iframe) & [widget](https://docs.mirotalk.com/mirotalk-sfu/integration/#widgets-integration) · 133 languages
 - 📊 Optional [RTCStats](https://docs.mirotalk.com/mirotalk-sfu/rtcstats/) WebRTC call-quality dumps with built-in viewer (built-in collector or self-hosted rtcstats-server)
 - 📹 [IP cameras](https://docs.mirotalk.com/mirotalk-sfu/ip-camera/): presenters add RTSP surveillance cameras as participants everyone can see (auto-reconnect, SSRF-safe)
