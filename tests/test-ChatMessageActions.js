@@ -174,6 +174,7 @@ describe('chat message actions', () => {
                     chatMessages: [],
                     chatMessageRaw: new Map(),
                     unreadMessageCounts: { all: 2 },
+                    chatOnVideo: { delete() {} },
                     filterPrivateMessage() {},
                     saveChatHistory() {},
                     updateUnreadCountBadge() {},

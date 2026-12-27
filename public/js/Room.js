@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.71
+ * @version 3.1.72
  *
  */
 
@@ -841,6 +841,7 @@ async function initClient() {
         setTippy('chatPasteButton', 'Paste', 'top');
         setTippy('chatSendButton', 'Send', 'top');
         setTippy('showChatOnMsg', 'Open chat on new messages', 'bottom');
+        setTippy('chatOnVideoRow', 'Show new messages over the video instead of opening the chat', 'bottom');
         setTippy('speechIncomingMsg', 'Read incoming messages aloud', 'bottom');
         setTippy('chatTime12h', 'Use 12-hour AM/PM time', 'bottom');
         setTippy('chatSpeechStartButton', 'Start speech recognition', 'top');
@@ -5689,6 +5690,14 @@ function handleSelects() {
         lS.setSettings(localStorageSettings);
         e.target.blur();
     };
+    chatOnVideoOptions.onclick = (e) => {
+        e.stopPropagation(); // keep the menu open
+        const option = e.target.closest('[data-chat-on-video]');
+        if (!option) return;
+        setChatOnVideo(option.dataset.chatOnVideo);
+        localStorageSettings.chat_on_video = rc.chatOnVideo.position;
+        lS.setSettings(localStorageSettings);
+    };
     speechIncomingMsg.onchange = (e) => {
         rc.speechInMessages = e.currentTarget.checked;
         if (!rc.speechInMessages) rc.stopSpeaking();
@@ -6602,6 +6611,14 @@ function refreshSoundEventSwitches() {
     soundEventsResetBtn.classList.toggle('hidden', isLocked || !Object.keys(state.choices || {}).length);
 }
 
+function setChatOnVideo(position) {
+    rc.chatOnVideo.setPosition(position);
+    chatOnVideoOptions.querySelectorAll('[data-chat-on-video]').forEach((option) => {
+        option.setAttribute('aria-pressed', String(option.dataset.chatOnVideo === rc.chatOnVideo.position));
+    });
+    showChatOnMsg.disabled = rc.chatOnVideo.isOn(); // the messages on the video replace it
+}
+
 // ####################################################
 // LOAD SETTINGS FROM LOCAL STORAGE
 // ####################################################
@@ -6625,6 +6642,7 @@ function loadSettingsFromLocalStorage() {
     isShortcutsEnabled = localStorageSettings.keyboard_shortcuts;
     isBroadcastingEnabled = localStorageSettings.broadcasting;
     showChatOnMsg.checked = rc.showChatOnMessage;
+    setChatOnVideo(localStorageSettings.chat_on_video);
     transcriptShowOnMsg.checked = transcription.showOnMessage;
     transcriptSendToAll.checked = transcription.sendToAll;
     speechIncomingMsg.checked = rc.speechInMessages;
@@ -13432,7 +13450,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.71',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.72',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

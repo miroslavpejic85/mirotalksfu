@@ -152,6 +152,7 @@ function createClient({ room, members, connect }, id, name, storage = {}, lobby 
         isValidAvatarURL: () => false,
         getChatImageOnlyUrl: () => null,
         setMsgAvatar() {},
+        chatOnVideo: { update() {}, delete() {} },
         stopChatTyping() {},
         needsChatTranslation: () => false,
         isChatDataChannelOpen: () => false,

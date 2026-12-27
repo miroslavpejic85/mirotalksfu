@@ -16,6 +16,7 @@ class LocalStorage {
         this.SFU_SETTINGS = {
             share_on_join: true, // popup message on join
             show_chat_on_msg: true, // show chat on new message
+            chat_on_video: '', // show new messages over the video instead of opening the chat: '' (off) | top | bottom
             transcript_show_on_msg: true, // show transcript on new message
             transcript_send_to_all: true, // send transcript to all participants
             speech_in_msg: false, // speech incoming message

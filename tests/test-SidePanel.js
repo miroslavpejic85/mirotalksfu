@@ -72,6 +72,7 @@ describe('side panel shared by chat, polls, breakout rooms and transcription', (
             isRestoringSidePanel: false,
             isMobileDevice: false,
             showChatOnMessage: true,
+            chatOnVideo: { isOn: () => false },
             isChatOpen: false,
             getPinnablePanels: () => panels,
             isAnyPanelPinned: () => !!docked,

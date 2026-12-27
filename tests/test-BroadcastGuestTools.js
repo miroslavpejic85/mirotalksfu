@@ -107,6 +107,7 @@ describe('broadcast guest tools', () => {
                 isChatPinned: true,
                 showChatOnMessage: true,
                 unreadMessageCounts: {},
+                chatOnVideo: { isOn: () => false },
                 privateNoticeShown: null,
                 privateNoticeWaiting: new Map(),
                 getId: () => list,

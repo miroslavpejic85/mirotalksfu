@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.71
+ * @version 3.1.72
  *
  */
 
@@ -435,6 +435,7 @@ class RoomClient {
         this.chatMessageRaw = new Map(); // msg_id -> original text of my own messages (for editing)
         this.chatRecipientsCount = 0; // other participants able to read the chat (no lobby, no virtual peers)
         this.waitingMessages = new WaitingMessages(this.room_id, filterXSS(this.peer_name));
+        this.chatOnVideo = new ChatOnVideo(({ id, name, avatar }) => this.openPrivateChat(id, name, avatar));
         this.waitingMessagesReceived = Promise.resolve();
 
         // Chat typing indicator
@@ -8106,6 +8107,7 @@ class RoomClient {
 
     refreshVideoPinLayout() {
         this.updateButtonsBarPinnedOffset();
+        document.documentElement.style.setProperty('--side-panel-width', `${this.getPinnedSidePanelWidth()}%`);
         if (this.isVideoPinned) this.toggleVideoPin(pinVideoPosition.value);
     }
 
@@ -9183,11 +9185,15 @@ class RoomClient {
     }
 
     /**
-     * New messages don't open the chat: switched off, or another panel is docked in its place
+     * New messages don't open the chat: switched off, shown over the video, or another panel is docked in its place
      * @returns {boolean}
      */
     isChatKeptClosed() {
-        return !this.showChatOnMessage || (!this.isChatOpen && (this.isRestoringSidePanel || this.isAnyPanelPinned()));
+        return (
+            !this.showChatOnMessage ||
+            this.chatOnVideo.isOn() ||
+            (!this.isChatOpen && (this.isRestoringSidePanel || this.isAnyPanelPinned()))
+        );
     }
 
     // A message being written in the docked panel: a panel that opens by itself must not take its place
@@ -10193,6 +10199,7 @@ class RoomClient {
      * One notice at a time, who writes meanwhile is grouped in the next one.
      */
     notifyPrivateMessage({ peer_id, peer_name, peer_avatar }) {
+        if (this.chatOnVideo.isOn()) return;
         if (!isBroadcastingEnabled || !this.isChatOpen || !this.showChatOnMessage || !this.isChatAvailable()) return;
         if (this.privateNoticeShown?.has(peer_id)) return;
         this.privateNoticeWaiting.set(peer_id, { peer_id, peer_name, peer_avatar });
@@ -10288,10 +10295,11 @@ class RoomClient {
         );
         if (data.waiting_id) this.setWaitingId(this.getChatMessageElement(data.msg_id), data.waiting_id);
 
-        if (!this.showChatOnMessage || (toggleChat && isKeptClosed)) {
+        const isOnVideo = this.chatOnVideo.isOn();
+        if (!isOnVideo && (!this.showChatOnMessage || (toggleChat && isKeptClosed))) {
             this.userLog('info', `💬 New message from: ${data.peer_name}`, 'top-end');
         }
-        if (toggleChat && isKeptClosed && this.showChatOnMessage) {
+        if (!isOnVideo && toggleChat && isKeptClosed && this.showChatOnMessage) {
             const peer = isPublicMessage
                 ? { id: 'all', name: 'all', avatar: '' }
                 : { id: data.peer_id, name: data.peer_name, avatar: data.peer_avatar || '' };
@@ -10312,6 +10320,14 @@ class RoomClient {
             this.unreadMessageCounts[messagePeerId] = (this.unreadMessageCounts[messagePeerId] || 0) + 1;
             this.updateUnreadCountBadge(messagePeerId);
             if (toggleChat && !isPublicMessage) this.notifyPrivateMessage(data);
+            if (toggleChat && isOnVideo) {
+                this.chatOnVideo.show({
+                    msgId: data.msg_id,
+                    peer: { id: data.peer_id, name: data.peer_name, avatar: data.peer_avatar || '' },
+                    isPrivate: !isPublicMessage,
+                    html: this.processMessage(filterXSS(data.peer_msg)),
+                });
+            }
         }
 
         const participantsList = this.getId('participantsList');
@@ -10980,6 +10996,7 @@ class RoomClient {
         msgEl.remove();
         this.chatMessages = this.chatMessages.filter((m) => m.elementId !== msgEl.id);
         this.chatMessageRaw.delete(msgId);
+        this.chatOnVideo.delete(msgId);
         this.saveChatHistory();
         updateChatEmptyNotice();
     }
@@ -11093,6 +11110,7 @@ class RoomClient {
         const getMsg = filterXSS(peerMsg);
         textEl.innerHTML = this.processMessage(getMsg);
         hljs.highlightAll();
+        this.chatOnVideo.update(msgEl.getAttribute('data-msg-id'), textEl.innerHTML);
 
         // An edit can turn text into an image URL (or back): keep Speech in sync with the content.
         const speechBtn = msgEl.querySelector('button[id^="msg-speech-"]');
@@ -17996,6 +18014,7 @@ class RoomClient {
         // Clear unread count badge for selected peer
         this.unreadMessageCounts[peer_id] = 0;
         this.updateUnreadCountBadge(peer_id);
+        this.chatOnVideo.clear(peer_id);
 
         participant?.classList.add('active'); // may have left: the messages can still be read
 
