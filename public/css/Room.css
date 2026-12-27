@@ -1526,13 +1526,13 @@ img.vb-video-thumb {
     max-height: calc(100vh - 96px);
 }
 
-#bottomButtons #participantViewMenu button.active {
+:is(#bottomButtons #participantViewMenu, #plist #participantsAIMenu) button.active {
     color: var(--ink) !important;
     background: var(--surface-2) !important;
 }
 
-/* Hover uses the same gray, so the checkmark is what marks the selected layout */
-#bottomButtons #participantViewMenu button.active::after {
+/* Hover uses the same gray, so the checkmark is what marks the selected option */
+:is(#bottomButtons #participantViewMenu, #plist #participantsAIMenu) button.active::after {
     content: '\2713';
     content: '\2713' / '';
     flex-shrink: 0;

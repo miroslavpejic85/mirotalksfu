@@ -239,6 +239,112 @@ describe('AI chats access', () => {
     });
 });
 
+describe('AI access filter of the participants list', () => {
+    let dom;
+    let context;
+    let document;
+    let toasts;
+    let canSelect;
+
+    const extractFunction = (name) => {
+        const start = roomSource.indexOf(`\nfunction ${name}(`);
+        assert.ok(start > -1, `${name} must exist in Room.js`);
+        return roomSource.slice(start, roomSource.indexOf('\n}\n', start) + 2);
+    };
+    const shown = () =>
+        [...document.querySelectorAll('#participantsList > li:not(.ai-filtered-out)')].map((li) => li.id);
+    const isLit = () => document.getElementById('participantsAIBtn').classList.contains('is-filtering');
+    const render = (people) => {
+        const item = (id, badge = '', className = '') => `<li id="${id}" class="${className}">${badge}</li>`;
+        document.getElementById('participantsList').innerHTML =
+            ['all', 'ChatGPT', 'DeepSeek'].map((id) => item(id)).join('') +
+            Object.entries(people)
+                .map(([id, hasAccess]) => item(id, hasAccess ? `<span id="${id}___pAIBadge">AI</span>` : ''))
+                .join('') +
+            item('camera', '', 'participant-whip');
+        context.refreshParticipantsAIFilter();
+    };
+
+    beforeEach(() => {
+        dom = new JSDOM(read('public/views/Room.html'));
+        document = dom.window.document;
+        toasts = [];
+        canSelect = true;
+        context = vm.createContext({
+            isRulesActive: true,
+            isPresenter: true,
+            rc: { canSelectAIPeople: () => canSelect },
+            userLog: (icon, message) => toasts.push(message),
+            getId: (id) => document.getElementById(id),
+        });
+        for (const id of [
+            'participantsList',
+            'participantsAIDropdown',
+            'participantsAIBtn',
+            'participantsWithAIBtn',
+            'participantsWithoutAIBtn',
+        ]) {
+            context[id] = document.getElementById(id);
+        }
+        const functions = [
+            'updateChatConversationsCount',
+            'getParticipantsByAIAccess',
+            'toggleParticipantsAIFilter',
+            'refreshParticipantsAIFilter',
+            'applyParticipantsAIFilter',
+        ];
+        vm.runInContext(`let participantsAIFilter = '';${functions.map(extractFunction).join('\n')}`, context);
+    });
+
+    afterEach(() => dom.window.close());
+
+    it('shows only the people with, or without, access and everyone when picked again', () => {
+        render({ bob: true, carol: false, dave: false });
+        const everyone = shown();
+
+        context.toggleParticipantsAIFilter('with');
+        assert.deepEqual(shown(), ['bob']);
+        assert.equal(document.getElementById('chatConversationsCount').textContent, '1 conversation');
+
+        context.toggleParticipantsAIFilter('without');
+        assert.deepEqual(shown(), ['carol', 'dave']);
+        assert.equal(isLit(), true);
+
+        context.toggleParticipantsAIFilter('without');
+        assert.deepEqual(shown(), everyone);
+        assert.equal(isLit(), false);
+    });
+
+    it('follows the access given while filtering, and ends when nobody is left', () => {
+        render({ bob: true, carol: false, dave: false });
+        context.toggleParticipantsAIFilter('without');
+        render({ bob: true, carol: true, dave: false });
+        assert.deepEqual(shown(), ['dave']);
+
+        render({ bob: true, carol: true, dave: true });
+        assert.equal(isLit(), false);
+        assert.equal(shown().length, 7);
+
+        context.toggleParticipantsAIFilter('without');
+        assert.equal(isLit(), false);
+        assert.deepEqual(toasts, ['No participants without AI access']);
+    });
+
+    it('is offered only to who picks the people, and ends with that role', () => {
+        const isOffered = () => !document.getElementById('participantsAIDropdown').classList.contains('hidden');
+        assert.equal(isOffered(), false);
+        render({ bob: true, carol: false });
+        assert.equal(isOffered(), true);
+
+        context.toggleParticipantsAIFilter('with');
+        canSelect = false;
+        render({ bob: false, carol: false });
+        assert.equal(isOffered(), false);
+        assert.equal(isLit(), false);
+        assert.equal(shown().length, 6);
+    });
+});
+
 describe('AI chats in the participants list', () => {
     function renderList({ isPresenter, disabled = [], isPublicChatDisabled = false }) {
         const start = roomSource.indexOf('\nfunction getParticipantsList(peers) {');

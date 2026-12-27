@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.65
+ * @version 3.1.66
  *
  */
 
@@ -8789,12 +8789,12 @@ class RoomClient {
             this.updateChatFooterVisibility();
             return;
         }
-        chat.style.marginLeft = isParticipantsListHidden ? 0 : '300px';
+        chat.style.marginLeft = isParticipantsListHidden ? 0 : 'var(--plist-width)';
         chat.style.borderLeft = isParticipantsListHidden ? 'none' : '1px solid rgba(var(--ink-rgb), 0.08)';
         if (this.isChatPinned) elemDisplay(chat.id, isParticipantsListHidden, 'flex');
         if (!this.isChatPinned) elemDisplay(chat.id, true, 'flex');
         this.toggleChatHistorySize(isParticipantsListHidden && (this.isChatPinned || this.isChatMaximized));
-        plist.style.width = this.isChatPinned || this.isMobileDevice ? '100%' : '300px';
+        plist.style.width = this.isChatPinned || this.isMobileDevice ? '100%' : 'var(--plist-width)';
         plist.style.position = this.isMobileDevice ? 'fixed' : 'absolute';
         this.updateChatFooterVisibility();
     }
@@ -18084,6 +18084,11 @@ class RoomClient {
             const mode = this.getSavedAIAccessMode(provider);
             this.socket.emit('updateAIAccess', { provider, mode, initial: true });
         }
+    }
+
+    // This presenter picks who can use at least one assistant
+    canSelectAIPeople() {
+        return Object.values(this.aiAccess).some(({ mode, canManage }) => canManage && mode === 'selected');
     }
 
     // Participant menu: the assistants this presenter can allow, or not, to one person

@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.65
+ * @version 3.1.66
  *
  */
 
@@ -146,6 +146,7 @@ if (storedSettings?.keep_buttons_visible === undefined) localStorageSettings.kee
 const locallyHiddenPeerIds = new Set();
 
 let isHiddenParticipantsFilterActive = false;
+let participantsAIFilter = ''; // 'with' or 'without' AI access, empty shows everyone
 
 const localStorageDevices = lS.getLocalStorageDevices() || lS.LOCAL_STORAGE_DEVICES;
 
@@ -3738,7 +3739,7 @@ function updateChatConversationsCount() {
     if (!el) return;
     const list = getId('participantsList');
     const count = list
-        ? Array.from(list.querySelectorAll(':scope > li:not(.participant-whip)')).filter(
+        ? Array.from(list.querySelectorAll(':scope > li:not(.participant-whip, .ai-filtered-out)')).filter(
               (li) => li.style.display !== 'none'
           ).length
         : 0;
@@ -4755,6 +4756,12 @@ function handleButtons() {
     };
     participantsRaiseHandBtn.onclick = () => {
         rc.toggleRaiseHands();
+    };
+    participantsWithAIBtn.onclick = () => {
+        toggleParticipantsAIFilter('with');
+    };
+    participantsWithoutAIBtn.onclick = () => {
+        toggleParticipantsAIFilter('without');
     };
     participantsHiddenViewBtn.onclick = () => {
         toggleHiddenParticipantsFilter();
@@ -10628,7 +10635,7 @@ async function getRoomParticipants() {
     refreshParticipantsCount(participantsCount, false);
     setParticipantsTippy(peers);
     rc.updateChatAIGrants(peers);
-    updateChatConversationsCount();
+    refreshParticipantsAIFilter();
     refreshHiddenParticipantsButton();
     if (isHiddenParticipantsFilterActive) applyHiddenParticipantsFilter();
     if (isBreakoutPanelOpen) refreshBreakoutPanel();
@@ -11471,6 +11478,52 @@ function showAllHiddenParticipants() {
     applyParticipantGridVisibility();
     setHiddenParticipantsFilter(false);
     getRoomParticipants();
+}
+
+// People only: no public chat, AI assistants or media ingests
+function getParticipantsByAIAccess(filter) {
+    return Array.from(participantsList.children).filter((li) => {
+        const isPerson = !['all', 'ChatGPT', 'DeepSeek'].includes(li.id) && !li.classList.contains('participant-whip');
+        const hasAccess = !!li.querySelector('[id$="___pAIBadge"]');
+        return isPerson && hasAccess === (filter === 'with');
+    });
+}
+
+function toggleParticipantsAIFilter(filter) {
+    const isActive = participantsAIFilter === filter;
+    if (!isActive && getParticipantsByAIAccess(filter).length === 0) {
+        return filter === 'with'
+            ? userLog('info', 'No participants with AI access', 'top-end')
+            : userLog('info', 'No participants without AI access', 'top-end');
+    }
+    participantsAIFilter = isActive ? '' : filter;
+    applyParticipantsAIFilter();
+}
+
+// The list or the access changed: never leave the filter on an empty list, or on without its button
+function refreshParticipantsAIFilter() {
+    const isAvailable = isRulesActive && isPresenter && rc.canSelectAIPeople();
+    participantsAIDropdown.classList.toggle('hidden', !isAvailable);
+    if (!isAvailable || getParticipantsByAIAccess(participantsAIFilter).length === 0) participantsAIFilter = '';
+    applyParticipantsAIFilter();
+}
+
+// A class, not the inline display of the other filters, so it works together with them and the search
+function applyParticipantsAIFilter() {
+    const matches = participantsAIFilter ? getParticipantsByAIAccess(participantsAIFilter) : null;
+    for (const li of participantsList.children) {
+        li.classList.toggle('ai-filtered-out', !!matches && !matches.includes(li));
+    }
+    participantsAIBtn.classList.toggle('is-filtering', !!participantsAIFilter);
+    for (const [button, filter] of [
+        [participantsWithAIBtn, 'with'],
+        [participantsWithoutAIBtn, 'without'],
+    ]) {
+        const isActive = participantsAIFilter === filter;
+        button.classList.toggle('active', isActive);
+        button.setAttribute('aria-pressed', String(isActive));
+    }
+    updateChatConversationsCount();
 }
 
 function toggleCameraOffParticipantsVisibility(showCameraOff) {
@@ -13374,7 +13427,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.65',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.66',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

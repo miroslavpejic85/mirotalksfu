@@ -4516,6 +4516,36 @@
                             <button id="participantsRaiseHandBtn">
                                 <i class="fas fa-hand-paper"></i>
                             </button>
+                            <div id="participantsAIDropdown" class="dropdown hidden">
+                                <button
+                                    id="participantsAIBtn"
+                                    class="dropdown-toggle"
+                                    type="button"
+                                    data-bs-toggle="dropdown"
+                                    aria-expanded="false"
+                                    aria-label="Filter by AI access"
+                                >
+                                    <i class="fas fa-robot"></i>
+                                </button>
+                                <ul
+                                    id="participantsAIMenu"
+                                    class="dropdown-menu dropdown-menu-end text-start participant-list-dropdown-menu"
+                                    aria-labelledby="participantsAIBtn"
+                                >
+                                    <li>
+                                        <button id="participantsWithAIBtn" type="button" aria-pressed="false">
+                                            <span class="participant-action-icon"><i class="fas fa-robot"></i></span>
+                                            <span class="participant-action-label">With AI access</span>
+                                        </button>
+                                    </li>
+                                    <li>
+                                        <button id="participantsWithoutAIBtn" type="button" aria-pressed="false">
+                                            <span class="participant-action-icon"><i class="fas fa-ban"></i></span>
+                                            <span class="participant-action-label">Without AI access</span>
+                                        </button>
+                                    </li>
+                                </ul>
+                            </div>
                             <div id="participantsHiddenDropdown" class="dropdown">
                                 <button
                                     id="participantsHiddenBtn"

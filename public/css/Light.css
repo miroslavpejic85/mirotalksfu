@@ -108,7 +108,7 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
     color: #b45309;
 }
 
-[data-scheme='light'] .chat-action-icon-btns #participantsHiddenBtn.is-filtering {
+[data-scheme='light'] .chat-action-icon-btns :is(#participantsHiddenBtn, #participantsAIBtn).is-filtering {
     color: #fff !important;
 }
 

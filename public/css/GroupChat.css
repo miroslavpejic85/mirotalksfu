@@ -11,6 +11,7 @@
 .chat-container {
     --chat-accent: var(--room-switch-accent, #4678f9);
     --chat-control-surface: rgba(var(--ink-rgb), 0.06);
+    --plist-width: clamp(300px, 45%, 360px);
     z-index: 5;
     position: relative;
     container-type: inline-size;
@@ -45,7 +46,7 @@
     padding: 16px var(--plist-pad) 0;
     top: 0;
     left: 0;
-    width: 300px;
+    width: var(--plist-width);
     height: 100%;
     background: var(--msger-bg);
     overflow: hidden;
@@ -175,7 +176,7 @@
     display: flex;
     flex-wrap: wrap;
     justify-content: flex-end;
-    gap: 3px;
+    gap: 2px;
     margin-left: auto;
 }
 
@@ -183,7 +184,7 @@
     display: inline-flex;
     align-items: center;
     justify-content: center;
-    width: 32px;
+    width: 30px;
     height: 32px;
     border: none;
     border-radius: 9px;
@@ -200,16 +201,16 @@
     background: rgba(var(--ink-rgb), 0.16);
 }
 
-.chat-action-icon-btns #participantsHiddenBtn {
+.chat-action-icon-btns :is(#participantsHiddenBtn, #participantsAIBtn) {
     color: var(--ink) !important;
 }
 
-.chat-action-icon-btns #participantsHiddenBtn.is-filtering {
+.chat-action-icon-btns :is(#participantsHiddenBtn, #participantsAIBtn).is-filtering {
     background: var(--state-on);
     color: #1a1a1a !important;
 }
 
-.chat-action-icon-btns #participantsHiddenBtn.is-filtering:hover {
+.chat-action-icon-btns :is(#participantsHiddenBtn, #participantsAIBtn).is-filtering:hover {
     background: color-mix(in srgb, var(--state-on) 85%, var(--ink));
 }
 
@@ -228,6 +229,10 @@
     border-radius: 12px;
     background: transparent;
     transition: background 0.2s ease;
+}
+
+.people-list .chat-list > li.ai-filtered-out {
+    display: none;
 }
 
 .people-list .chat-list > li:hover {
@@ -371,7 +376,7 @@
     position: relative;
     display: flex;
     flex-direction: column;
-    margin-left: 300px;
+    margin-left: var(--plist-width);
     height: 100%;
     overflow: hidden;
     border-left: 1px solid rgba(var(--ink-rgb), 0.06);
