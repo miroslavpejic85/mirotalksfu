@@ -30,7 +30,6 @@ prod dependencies: {
     mediasoup-client        : https://www.npmjs.com/package/mediasoup-client
     nodemailer              : https://www.npmjs.com/package/nodemailer
     openai                  : https://www.npmjs.com/package/openai
-    qs                      : https://www.npmjs.com/package/qs
     sanitize-filename       : https://www.npmjs.com/package/sanitize-filename
     sdp-transform           : https://www.npmjs.com/package/sdp-transform
     socket.io               : https://www.npmjs.com/package/socket.io
@@ -61,7 +60,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.74
+ * @version 3.1.75
  *
  */
 
@@ -231,7 +230,6 @@ const { SCHEDULE_MEETING_LIMITS } = nodemailer;
 const { resolveAudioExtension, decodeAudioPayload, filterTranscript } = require('./lib/whisper');
 
 // Slack API
-const qS = require('qs');
 const slackEnabled = config?.integrations?.slack?.enabled || false;
 const slackSigningSecret = config?.integrations?.slack?.signingSecret || '';
 
@@ -914,7 +912,16 @@ function startServer() {
     const whipCors = whipServer.getCorsMiddleware(corsOptions);
     app.use((req, res, next) => (whipServer.isWhipPath(req.path) ? whipCors : appCors)(req, res, next));
     app.use(express.json({ limit: '50mb' })); // Handles JSON payloads
-    app.use(express.urlencoded({ extended: true, limit: '50mb' })); // Handles URL-encoded payloads
+    app.use(
+        express.urlencoded({
+            extended: true,
+            limit: '50mb',
+            // Keep the exact bytes received, needed to verify the Slack request signature
+            verify: (req, res, buf) => {
+                if (req.path.toLowerCase().startsWith('/slack')) req.rawBody = buf;
+            },
+        })
+    ); // Handles URL-encoded payloads
     app.use(express.raw({ type: 'video/webm', limit: '50mb' })); // Handles raw binary data
     app.use(restApi.basePath + '/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument)); // api docs
 
@@ -2592,15 +2599,21 @@ function startServer() {
         if (!slackSigningSecret) return res.end('`Slack Signing Secret is empty!`');
 
         const slackSignature = req.headers['x-slack-signature'];
-        const requestBody = qS.stringify(req.body, { format: 'RFC1738' });
         const timeStamp = req.headers['x-slack-request-timestamp'];
         const time = Math.floor(new Date().getTime() / 1000);
 
         if (Math.abs(time - timeStamp) > 300) return res.end('`Wrong timestamp` - Ignore this request.');
 
-        const sigBaseString = 'v0:' + timeStamp + ':' + requestBody;
+        // Slack always sends URL-encoded bodies, anything else has no raw body to verify
+        if (!req.rawBody) return res.end('`Wrong signature` - Verification failed!');
+
         const mySignature =
-            'v0=' + nodeCrypto.createHmac('sha256', slackSigningSecret).update(sigBaseString).digest('hex');
+            'v0=' +
+            nodeCrypto
+                .createHmac('sha256', slackSigningSecret)
+                .update('v0:' + timeStamp + ':')
+                .update(req.rawBody)
+                .digest('hex');
 
         if (slackSignature && safeCompareSecret(slackSignature, mySignature)) {
             const host = req.headers.host;

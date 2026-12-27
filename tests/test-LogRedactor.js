@@ -117,4 +117,11 @@ describe('test-LogRedactor', () => {
             'username',
         ].forEach((key) => isSensitiveKey(key).should.be.false(key));
     });
+
+    it('truncates data nested too deeply to be redacted or serialized', () => {
+        const input = JSON.parse('{"a":'.repeat(10000) + '{"password":"pw"}' + '}'.repeat(10000));
+        const out = JSON.stringify(redact({ body: input }));
+        out.should.containEql('[Truncated]');
+        out.should.not.containEql('pw');
+    });
 });
