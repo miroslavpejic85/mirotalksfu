@@ -76,7 +76,8 @@ function hasPathTraversal(input) {
 }
 
 function isValidEmail(email) {
-    const emailRegex = /^[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}$/i;
+    // No leading, trailing or consecutive dots: nodemailer 11 refuses most of these addresses
+    const emailRegex = /^[A-Z0-9_%+-]+(?:\.[A-Z0-9_%+-]+)*@(?:[A-Z0-9-]+\.)+[A-Z]{2,}$/i;
     return emailRegex.test(email);
 }
 

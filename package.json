@@ -98,7 +98,7 @@
         "mediasoup": "^3.40.0",
         "mediasoup-client": "3.29.2",
         "mime-types": "^3.0.2",
-        "nodemailer": "^10.6.10",
+        "nodemailer": "^11.4.0",
         "openai": "^7.82.1",
         "qs": "6.17.2",
         "sanitize-filename": "^1.6.5",

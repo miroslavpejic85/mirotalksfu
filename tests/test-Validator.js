@@ -160,6 +160,12 @@ describe('test-Validator', () => {
             checkValidator.parseEmailList('').should.deepEqual([]);
         });
 
+        it('should drop emails with misplaced dots and keep the valid ones', () => {
+            const invalid = ['.a@x.com', 'a.@x.com', 'a..b@x.com', 'a@.x.com', 'a@x..com'];
+            const valid = ['first.last+tag@sub.example.co.uk', 'a_b%c-d@my-host.com'];
+            checkValidator.parseEmailList([...invalid, ...valid].join(',')).should.deepEqual(valid);
+        });
+
         it('should validate allowed domains when list is provided', () => {
             const emails = ['alice@example.com', 'bob@company.org'];
             checkValidator.hasAllowedEmailDomains(emails, ['example.com', 'company.org']).should.be.true();
