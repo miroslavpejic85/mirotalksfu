@@ -5,9 +5,11 @@
 const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
+const vm = require('vm');
 const { JSDOM } = require('jsdom');
 
 const source = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'RoomClient.js'), 'utf8');
+const server = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'Server.js'), 'utf8');
 const room = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'Room.js'), 'utf8');
 
 function extractMethod(signature) {
@@ -118,6 +120,144 @@ describe('chat message actions', () => {
         rc.appendMessage('right', '', 'ChatGPT', 'me', 'Hi, how can I help?', 'ChatGPT', 'ChatGPT');
         assert.deepEqual(buttons(window, 0), ['copy', 'react', 'delete']);
         assert.deepEqual(buttons(window, 1), ['copy', 'speech', 'react', 'delete']);
+    });
+
+    describe('delete for everyone', () => {
+        const HOST = 'host';
+        const deleteHandler = server.slice(
+            server.indexOf("        socket.on('deleteChatMessage',"),
+            server.indexOf("        socket.on('editChatMessage',")
+        );
+        const start = source.indexOf('    handleDeleteChatMessage = (data) => {');
+        const clientMethods = [
+            'deleteMessage(id)',
+            'removeChatMessageElement(msgEl)',
+            'isMyChatMessage(msgEl)',
+            'canDeleteRelayedChatMessage(fromId, toId, msgId)',
+        ]
+            .map(extractMethod)
+            .concat(source.slice(start, source.indexOf('\n    };\n', start) + 8));
+
+        // A host and two guests, connected through the real server handler
+        function setupRoom() {
+            const clients = {};
+            const send = (id, event, data) => clients[id]?.rc.handleDeleteChatMessage(data);
+            const chatRoom = {
+                broadCast: (from, event, data) =>
+                    Object.keys(clients)
+                        .filter((id) => id !== from)
+                        .forEach((id) => send(id, event, data)),
+                sendTo: send,
+            };
+            for (const id of [HOST, 'ann', 'bob']) {
+                const { window, rc: base } = setup();
+                const handlers = {};
+                vm.runInNewContext(deleteHandler, {
+                    socket: { id, on: (event, handler) => (handlers[event] = handler) },
+                    roomExists: () => true,
+                    getRoomAndPeer: () => ({ room: chatRoom, peer: { peer_name: id, peer_uuid: id } }),
+                    isPeerPresenter: (roomId, peerId) => peerId === HOST,
+                    getIpSocket: () => '',
+                    log: { debug() {}, warn() {} },
+                });
+                window.eval(`var isPresenter = ${id === HOST}, swalBackground = '', image = {};
+                    var swalDestructiveOptions = () => ({});
+                    window.CSS = { escape: (s) => s };
+                    window.Deleter = class extends Client { ${clientMethods.join('\n')} };`);
+                const rc = Object.assign(new window.Deleter(), base, {
+                    peer_id: id,
+                    waitingMessages: Object.assign(new Map(), { remove() {} }),
+                    chatMessages: [],
+                    chatMessageRaw: new Map(),
+                    unreadMessageCounts: { all: 2 },
+                    filterPrivateMessage() {},
+                    saveChatHistory() {},
+                    updateUnreadCountBadge() {},
+                    sound() {},
+                    socket: { emit: (event, data) => handlers[event](data) },
+                });
+                const client = { window, rc, answer: 'isDenied', canDeleteForEveryone: null };
+                window.Swal = {
+                    fire: async (options) => {
+                        client.canDeleteForEveryone = options.showDenyButton;
+                        return { [client.answer]: true };
+                    },
+                };
+                clients[id] = client;
+            }
+            const post = (from, to = 'all', msgId = `${from}_1`) =>
+                Object.entries(clients)
+                    .filter(([id]) => to === 'all' || [from, to].includes(id))
+                    .forEach(([id, { rc }]) =>
+                        rc.appendMessage(id === from ? 'left' : 'right', '', from, from, 'hi', to, to, msgId)
+                    );
+            const remove = async (id, answer = 'isDenied') => {
+                clients[id].answer = answer;
+                clients[id].rc.deleteMessage('msg-0');
+                await new Promise((r) => setImmediate(r));
+                return clients[id].canDeleteForEveryone;
+            };
+            const left = () =>
+                Object.fromEntries(
+                    Object.entries(clients).map(([id, { window }]) => [
+                        id,
+                        window.document.querySelectorAll('#chatPublicMessages > li').length,
+                    ])
+                );
+            return { clients, post, remove, left };
+        }
+
+        it('lets guests delete only their own messages', async () => {
+            const { clients, post, remove, left } = setupRoom();
+            post('ann');
+            assert.equal(await remove('bob'), false);
+            assert.deepEqual(left(), { host: 1, ann: 1, bob: 1 });
+
+            // Not even with a forged request
+            clients.bob.rc.socket.emit('deleteChatMessage', { msg_id: 'ann_1', to_peer_id: 'all' });
+            assert.deepEqual(left(), { host: 1, ann: 1, bob: 1 });
+
+            assert.equal(await remove('ann'), true);
+            assert.deepEqual(left(), { host: 0, ann: 0, bob: 0 });
+        });
+
+        it('lets the host delete the messages of the others', async () => {
+            const { clients, post, remove, left } = setupRoom();
+            post('ann');
+            assert.equal(await remove(HOST), true);
+            assert.deepEqual(left(), { host: 0, ann: 0, bob: 0 });
+            // The message was never unread for its author
+            assert.equal(clients.ann.rc.unreadMessageCounts.all, 2);
+            assert.equal(clients.bob.rc.unreadMessageCounts.all, 1);
+        });
+
+        it('lets the host delete a private message received from a guest, for both', async () => {
+            const { post, remove, left } = setupRoom();
+            post('ann', HOST);
+            assert.equal(await remove(HOST), true);
+            assert.deepEqual(left(), { host: 0, ann: 0, bob: 0 });
+        });
+
+        it('lets the host delete own messages sent before a page reload', async () => {
+            const { clients, post, remove, left } = setupRoom();
+            post(HOST);
+            clients[HOST].rc.peer_id = 'host-after-reload';
+            assert.equal(await remove(HOST), true);
+            assert.deepEqual(left(), { host: 0, ann: 0, bob: 0 });
+        });
+
+        it('keeps the message for the others with "Delete for me"', async () => {
+            const { post, remove, left } = setupRoom();
+            post('ann');
+            await remove(HOST, 'isConfirmed');
+            assert.deepEqual(left(), { host: 0, ann: 1, bob: 1 });
+        });
+
+        it('offers only a local delete for messages of the AI assistants', async () => {
+            const { clients, remove } = setupRoom();
+            clients[HOST].rc.appendMessage('right', '', 'ChatGPT', HOST, 'Hi', 'ChatGPT', 'ChatGPT');
+            assert.equal(await remove(HOST), false);
+        });
     });
 
     describe('stop reading aloud', () => {

@@ -5998,16 +5998,20 @@ function startServer() {
 
             const { msg_id, to_peer_id } = dataObject;
 
-            // Message ids are generated client-side as `${peer_id}_${Date.now()}`: only the author can delete for everyone
-            if (msg_id.length > 256 || !msg_id.startsWith(`${socket.id}_`)) {
-                log.warn('Unauthorized chat message delete attempt', { ip: getIpSocket(socket), msg_id });
-                return;
-            }
-
             if (['ChatGPT', 'DeepSeek'].includes(to_peer_id)) return;
 
             const { room, peer } = getRoomAndPeer(socket);
             if (!room || !peer) return;
+
+            // Message ids are generated client-side as `${peer_id}_${Date.now()}`: guests can only delete their own
+            // messages for everyone, presenters also those of the others
+            const isAuthor = msg_id.startsWith(`${socket.id}_`);
+            const isAllowed = isAuthor || isPeerPresenter(socket.room_id, socket.id, peer.peer_name, peer.peer_uuid);
+
+            if (!msg_id || msg_id.length > 256 || !isAllowed) {
+                log.warn('Unauthorized chat message delete attempt', { ip: getIpSocket(socket), msg_id });
+                return;
+            }
 
             const isPublic = to_peer_id === 'all';
 
@@ -6015,6 +6019,7 @@ function startServer() {
                 msg_id,
                 peer_id: socket.id,
                 to_peer_id: isPublic ? 'all' : to_peer_id,
+                by_presenter: !isAuthor,
             };
 
             log.debug('deleteChatMessage', data);

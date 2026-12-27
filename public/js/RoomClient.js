@@ -9988,7 +9988,7 @@ class RoomClient {
         if (this.chatStore && !this.isRestoringChat) this.chatStore.save(this.chatMessages);
     }
 
-    // My messages keep the previous peer id: they can no longer be edited or deleted for everyone
+    // My messages keep the previous peer id: they can no longer be edited, and only presenters can delete them for everyone
     restoreChatHistory(sessionId) {
         this.chatStore = new ChatHistory(this.room_id, filterXSS(this.peer_name), sessionId);
         this.isRestoringChat = true;
@@ -10794,10 +10794,11 @@ class RoomClient {
         const fromId = msgEl.getAttribute('data-from-id') || '';
         const toId = msgEl.getAttribute('data-to-id') || '';
 
-        // Only the author can delete for everyone, and only real participant chats (not AI)
+        // The author and the presenters can delete for everyone, and only real participant chats (not AI)
         const waitingMessage = this.waitingMessages.get(msgEl.getAttribute('data-waiting-id'));
         const isUndelivered = !!waitingMessage && !waitingMessage.delivered;
-        const canDeleteForEveryone = !isUndelivered && this.isOwnRelayedChatMessage(fromId, toId, msgId);
+        const canDeleteForEveryone = !isUndelivered && this.canDeleteRelayedChatMessage(fromId, toId, msgId);
+        const isPrivateReceived = toId !== 'all' && !this.isMyChatMessage(msgEl);
 
         Swal.fire({
             background: swalBackground,
@@ -10817,7 +10818,10 @@ class RoomClient {
                 this.removeChatMessageElement(msgEl);
                 this.sound('delete');
             } else if (result.isDenied && canDeleteForEveryone) {
-                this.socket.emit('deleteChatMessage', { msg_id: msgId, to_peer_id: toId });
+                this.socket.emit('deleteChatMessage', {
+                    msg_id: msgId,
+                    to_peer_id: isPrivateReceived ? fromId : toId, // the other person in the private chat
+                });
                 this.removeChatMessageElement(msgEl);
                 this.sound('delete');
             }
@@ -10840,10 +10844,11 @@ class RoomClient {
         const msgEls = document.querySelectorAll(`li[data-msg-id="${CSS.escape(msg_id)}"]`);
         let removed = false;
         msgEls.forEach((msgEl) => {
-            // Only remove messages actually authored by the requesting peer
-            if (msgEl.getAttribute('data-from-id') !== peer_id) return;
+            // Only the presenters (checked by the server) can remove messages authored by someone else
+            if (!data.by_presenter && msgEl.getAttribute('data-from-id') !== peer_id) return;
+            // My own messages are never counted as unread
+            if (!this.isMyChatMessage(msgEl)) removed = true;
             this.removeChatMessageElement(msgEl);
-            removed = true;
         });
         if (!removed) return;
 
@@ -10854,6 +10859,16 @@ class RoomClient {
             this.updateUnreadCountBadge(messagePeerId);
         }
     };
+
+    // By side and not by peer id, which changes on reload
+    isMyChatMessage(msgEl) {
+        return !!msgEl.querySelector('.my-message');
+    }
+
+    canDeleteRelayedChatMessage(fromId, toId, msgId) {
+        if (this.isOwnRelayedChatMessage(fromId, toId, msgId)) return true;
+        return isPresenter && !!msgId && !!toId && !['ChatGPT', 'DeepSeek'].includes(toId);
+    }
 
     // Own messages relayed to real participants (public or private, not AI) can be edited/deleted for everyone
     isOwnRelayedChatMessage(fromId, toId, msgId) {
