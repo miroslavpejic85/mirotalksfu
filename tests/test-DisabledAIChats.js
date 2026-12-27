@@ -6,6 +6,7 @@ const assert = require('assert/strict');
 const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
+const { JSDOM } = require('jsdom');
 
 const read = (file) => fs.readFileSync(path.join(__dirname, '..', file), 'utf8');
 const clientSource = read('public/js/RoomClient.js');
@@ -70,6 +71,7 @@ describe('AI chats access', () => {
             'syncAIAccess',
             'getAIGrants',
             'getAIBadgeLabel',
+            'updateChatAIGrants',
             'handleAIAccess',
             'refreshAIChats',
             'leaveDisabledAIChat',
@@ -144,6 +146,48 @@ describe('AI chats access', () => {
         assert.deepEqual(labels('guest'), []);
         rc.aiAccess = buildAccess({ ...people, mode: 'everyone' });
         assert.deepEqual(labels('carol'), []);
+    });
+
+    it('offers the same choices in the menu of the private chat, kept in sync', () => {
+        const dom = new JSDOM(read('public/views/Room.html'));
+        const { document } = dom.window;
+        Object.assign(context, { document, isPresenter: true, _PEER: { ai: '<i></i>', aiAllowed: '<i></i>' } });
+        vm.runInContext(read('public/js/RoomTemplate.js'), context);
+        rc.getId = (id) => document.getElementById(id);
+
+        const item = document.getElementById('chatAIGrants');
+        const buttons = () => (item.classList.contains('hidden') ? [] : [...item.querySelectorAll('button')]);
+        const labels = () => buttons().map((button) => button.textContent.trim());
+        const open = (id) => {
+            rc.chatPeerId = id;
+            rc.updateChatAIGrants();
+            return labels();
+        };
+        const participants = (carol = {}) =>
+            new Map([
+                ['bob', { peer_info: {} }],
+                ['carol', { peer_info: carol }],
+                ['host', { peer_info: { peer_presenter: true } }],
+            ]);
+        const people = { canManage: true, eligible: ['bob', 'carol', 'host', 'left'], mode: 'selected' };
+        rc.aiAccess = buildAccess({ ...people, selected: ['bob'] });
+        rc.updateChatAIGrants(participants());
+
+        for (const id of ['all', 'ChatGPT', 'DeepSeek', 'host', 'left']) assert.deepEqual(open(id), [], id);
+        assert.deepEqual(open('bob'), ['Remove ChatGPT access', 'Remove DeepSeek access']);
+        assert.deepEqual(open('carol'), ['Allow ChatGPT', 'Allow DeepSeek']);
+        assert.equal(buttons()[0].getAttribute('onclick'), "rc.setPeerAIAccess('chatGPT', 'carol', true)");
+
+        rc.aiAccess = buildAccess({ ...people, selected: ['bob', 'carol'] });
+        rc.updateChatAIGrants(participants());
+        assert.deepEqual(labels(), ['Remove ChatGPT access', 'Remove DeepSeek access']);
+
+        rc.updateChatAIGrants(participants({ peer_presenter: true }));
+        assert.deepEqual(labels(), []);
+
+        context.isPresenter = false;
+        assert.deepEqual(open('bob'), []);
+        dom.window.close();
     });
 
     it('marks who has access only in the selected people mode, for who can manage it', () => {

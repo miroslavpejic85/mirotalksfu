@@ -10627,6 +10627,7 @@ async function getRoomParticipants() {
     rc.refreshUnreadParticipants();
     refreshParticipantsCount(participantsCount, false);
     setParticipantsTippy(peers);
+    rc.updateChatAIGrants(peers);
     updateChatConversationsCount();
     refreshHiddenParticipantsButton();
     if (isHiddenParticipantsFilterActive) applyHiddenParticipantsFilter();

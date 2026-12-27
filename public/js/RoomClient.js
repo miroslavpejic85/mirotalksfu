@@ -403,6 +403,7 @@ class RoomClient {
         this.chatPeerAvatar = '';
         this.chatDrafts = new Map(); // unsent text of the other conversations
         this.chatDraftPeerId = 'all'; // conversation the text in the message box belongs to
+        this.chatParticipants = new Map(); // people in the last participants list, who joined later included
         this.unreadMessageCounts = {};
         this.privateNoticeShown = null; // senders in the notice on screen
         this.privateNoticeWaiting = new Map(); // senders for the next one
@@ -17940,6 +17941,7 @@ class RoomClient {
         this.getId('chatAboutLock').classList.toggle('hidden', !isPeer);
         this.getId('chatBackBtn').classList.toggle('hidden', isPublic);
         this.getId('chatHeader').classList.toggle('is-private', !isPublic);
+        this.updateChatAIGrants();
     }
 
     // All the private chats share one list: show only the messages of the open one
@@ -18098,6 +18100,29 @@ class RoomClient {
                 const isAllowed = selected.includes(peer_id);
                 return { provider, isAllowed, label: labels[provider][isAllowed ? 'remove' : 'allow'] };
             });
+    }
+
+    // Chat menu: the same choices of the participant menu, for the person in the open private chat
+    updateChatAIGrants(participants = this.chatParticipants) {
+        this.chatParticipants = participants;
+        const item = this.getId('chatAIGrants');
+        if (!item) return;
+        const peer_info = participants.get(this.chatPeerId)?.peer_info;
+        // Presenters already have access
+        const canGrant = isRulesActive && isPresenter && !!peer_info && !peer_info.peer_presenter;
+        const grants = canGrant ? this.getAIGrants(this.chatPeerId) : [];
+        const buttons = grants.map(({ provider, label, isAllowed }) =>
+            renderRoomTemplate('participantListActionButtonTemplate', {
+                attrs: {
+                    buttonId: `chat_${provider}Access`,
+                    onClick: `rc.setPeerAIAccess('${provider}', '${this.chatPeerId}', ${!isAllowed})`,
+                },
+                html: { iconHtml: isAllowed ? _PEER.aiAllowed : _PEER.ai },
+                text: { label },
+            })
+        );
+        item.innerHTML = buttons.length ? `${buttons.join('')}<hr />` : '';
+        item.classList.toggle('hidden', !buttons.length);
     }
 
     // Participants list badge: what this person can use while only selected people can, presenters included
