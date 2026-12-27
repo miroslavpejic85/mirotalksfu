@@ -18077,6 +18077,19 @@ class RoomClient {
             });
     }
 
+    // Participants list badge: what this person can use while only selected people can, presenters included
+    getAIBadgeLabel(peer_id, isPeerPresenter) {
+        const canUse = ({ mode, canManage, eligible, selected }) => {
+            if (!canManage || mode !== 'selected' || !eligible?.includes(peer_id)) return false;
+            return isPeerPresenter || selected.includes(peer_id);
+        };
+        const chatGPT = canUse(this.aiAccess.chatGPT);
+        const deepSeek = canUse(this.aiAccess.deepSeek);
+        if (chatGPT && deepSeek) return 'Can use ChatGPT and DeepSeek';
+        if (chatGPT) return 'Can use ChatGPT';
+        return deepSeek ? 'Can use DeepSeek' : '';
+    }
+
     handleAIAccess({ access, silent = false }) {
         const previous = this.aiAccess;
         this.aiAccess = access;

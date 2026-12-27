@@ -69,6 +69,7 @@ describe('AI chats access', () => {
             'getSavedAIAccessMode',
             'syncAIAccess',
             'getAIGrants',
+            'getAIBadgeLabel',
             'handleAIAccess',
             'refreshAIChats',
             'leaveDisabledAIChat',
@@ -143,6 +144,21 @@ describe('AI chats access', () => {
         assert.deepEqual(labels('guest'), []);
         rc.aiAccess = buildAccess({ ...people, mode: 'everyone' });
         assert.deepEqual(labels('carol'), []);
+    });
+
+    it('marks who has access only in the selected people mode, for who can manage it', () => {
+        const people = { canManage: true, eligible: ['bob', 'carol'], selected: ['bob'], mode: 'selected' };
+        rc.aiAccess = buildAccess(people);
+        assert.equal(rc.getAIBadgeLabel('bob', false), 'Can use ChatGPT and DeepSeek');
+        assert.equal(rc.getAIBadgeLabel('carol', false), '');
+        assert.equal(rc.getAIBadgeLabel('carol', true), 'Can use ChatGPT and DeepSeek');
+        assert.equal(rc.getAIBadgeLabel('denied-by-server', true), '');
+        rc.aiAccess.chatGPT.selected = [];
+        assert.equal(rc.getAIBadgeLabel('bob', false), 'Can use DeepSeek');
+        rc.aiAccess.deepSeek.mode = 'everyone';
+        assert.equal(rc.getAIBadgeLabel('bob', false), '');
+        rc.aiAccess = buildAccess({ mode: 'selected' });
+        assert.equal(rc.getAIBadgeLabel('bob', false), '');
     });
 
     it('refreshes the list when the public chat is disabled or enabled again', () => {

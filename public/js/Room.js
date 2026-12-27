@@ -10999,6 +10999,9 @@ function getParticipantsList(peers) {
                       : ''
               }>${_PEER.presenter}</span>`
             : '';
+        const peer_ai_badge = rc.getAIBadgeLabel(peer_id, peer_is_presenter)
+            ? ` <span id="${peer_id}___pAIBadge" class="chat-peer-badge assistant-green">AI</span>`
+            : '';
 
         const pinMenuItem = renderParticipantMenuItem(
             renderParticipantActionButton({
@@ -11259,7 +11262,7 @@ function getParticipantsList(peers) {
                     onClick: `rc.showPeerAboutAndMessages(this.id, ${JSON.stringify(peer_name)}, ${JSON.stringify(peer_avatar || '')}, event)`,
                     avatarSrc: avatarImg,
                     name: peer_name,
-                    nameSuffix: ` <span id="${peer_id}-unread-count" class="unread-count hidden"></span>`,
+                    nameSuffix: `${peer_ai_badge} <span id="${peer_id}-unread-count" class="unread-count hidden"></span>`,
                     statusHtml: renderParticipantStatus('Private messages'),
                     dropdownHtml,
                     buttonsHtml: renderParticipantButtons(buttons),
@@ -11378,6 +11381,11 @@ function setParticipantsTippy(peers) {
             const peerPresenterBadge = rc.getId(peer_id + '___pPresenterBadge');
             if (peerPresenterBadge) {
                 setTippy(peerPresenterBadge.id, isPresenter ? 'Remove presenter role' : 'Presenter', 'top');
+            }
+
+            const peerAIBadge = rc.getId(peer_id + '___pAIBadge');
+            if (peerAIBadge) {
+                setTippy(peerAIBadge.id, rc.getAIBadgeLabel(peer_id, !!peer_info.peer_presenter), 'top');
             }
         }
     }
