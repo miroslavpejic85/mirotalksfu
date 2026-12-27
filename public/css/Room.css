@@ -584,7 +584,7 @@ body {
     overflow: hidden;
     border: none;
     border-radius: var(--radius-lg);
-    background: rgba(0, 0, 0, 0.35);
+    background: #000;
 }
 
 /* The camera fills the frame; the background picker opens below it */
@@ -612,7 +612,7 @@ body {
     text-align: center;
     border: 1px dashed transparent;
     border-radius: inherit;
-    background: rgba(0, 0, 0, 0.25);
+    background: #000;
     user-select: none;
     transition:
         background-color var(--motion-base) ease,
@@ -625,8 +625,8 @@ body {
 
 .init-video-off.clickable:hover,
 .init-video-off.clickable:focus-visible {
-    border-color: var(--room-border-strong);
-    background: rgba(255, 255, 255, 0.04);
+    border-color: rgba(255, 255, 255, 0.24);
+    background: #0a0a0a;
     outline: none;
 }
 
