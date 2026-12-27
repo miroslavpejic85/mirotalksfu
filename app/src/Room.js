@@ -102,6 +102,9 @@ module.exports = class Room {
             whiteboard_cant_use: false,
             editor_cant_use: false,
             snapshot_cant_take: false,
+            reactions_cant_send: false,
+            hand_cant_raise: false,
+            transcription_cant_use: false,
         };
         this._moderator = this.featurePolicy.enforce(this._moderator);
         this.isModeratorSet = false; // a presenter already chose the rules of this room
@@ -217,6 +220,7 @@ module.exports = class Room {
                 isLobbyEnabled: this._isLobbyEnabled,
                 isJoinLocked: this._isJoinLocked,
                 hostOnlyRecording: this._hostOnlyRecording,
+                isModeratorSet: this.isModeratorSet,
                 whiteboardParticipantNames: this._wbShowParticipantNames,
             },
             rtmp: {
@@ -778,6 +782,24 @@ module.exports = class Room {
         log.debug('Update room moderator all data', this._moderator);
     }
 
+    // Rules from the API token: only until a presenter, or another token, chose the ones of this room
+    applyGuestPermissions({ rules, hostOnlyRecording }) {
+        if (this.isModeratorSet) return false;
+        this.updateRoomModeratorALL({ ...this._moderator, ...rules });
+        if (hostOnlyRecording !== undefined) this.setHostOnlyRecording(hostOnlyRecording);
+        this.isModeratorSet = true;
+        return true;
+    }
+
+    // Breakout rooms follow their main room, but people can talk there: how they join is not inherited,
+    // nor are the microphone and camera blocks, as no presenter may be around to lift them
+    inheritModerator(mainRoom) {
+        const inherited = Object.entries(mainRoom._moderator).filter(([rule]) => !/^(audio|video|noise)_/.test(rule));
+        this.updateRoomModeratorALL({ ...this._moderator, ...Object.fromEntries(inherited) });
+        this.setHostOnlyRecording(mainRoom.isHostOnlyRecording());
+        this.isModeratorSet = true;
+    }
+
     updateRoomModerator(data) {
         log.debug('Update room moderator', data);
         if (this.featurePolicy?.isLocked(data.type)) return;
@@ -847,6 +869,15 @@ module.exports = class Room {
                 break;
             case 'snapshot_cant_take':
                 this._moderator.snapshot_cant_take = data.status;
+                break;
+            case 'reactions_cant_send':
+                this._moderator.reactions_cant_send = data.status;
+                break;
+            case 'hand_cant_raise':
+                this._moderator.hand_cant_raise = data.status;
+                break;
+            case 'transcription_cant_use':
+                this._moderator.transcription_cant_use = data.status;
                 break;
             default:
                 break;

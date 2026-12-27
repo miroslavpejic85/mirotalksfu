@@ -45,6 +45,7 @@ describe('Room creation authorization (Socket.IO createRoom)', () => {
             io: {},
             applyBreakoutRoomName() {},
             inheritAIAccess() {},
+            inheritModerator() {},
             Room: class {
                 constructor(id) {
                     this.id = id;

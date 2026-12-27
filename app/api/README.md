@@ -37,6 +37,25 @@ python3 join.py
 ./join.sh
 ```
 
+## Choose what guests can use
+
+Add `permissions` to the token of `/api/v1/join` or `/api/v1/token` to choose what the guests, everyone who is not a presenter, can use in the room. They are signed in the token, so nobody can change them in the link.
+
+```js
+token: {
+    username: 'username',
+    password: 'password',
+    presenter: true,
+    expire: '1h',
+    permissions: 'webinar', // or { chat: false, screen: false }, or { preset: 'webinar', chat: false }
+}
+```
+
+- **Presets**: `open`, `webinar`, `private`, the same as in **Settings → Moderator**.
+- **Permissions** (`true` or `false`): `microphone`, `camera`, `screen`, `chat`, `files`, `media`, `polls`, `whiteboard`, `editor`, `snapshot`, `reactions`, `raiseHand`, `transcription`, `chatSave`, `editorSave`, `whiteboardSave`, `recording`.
+- The first token with `permissions` that joins sets the rules of the room: add them to every link, or guests who arrive before are not limited. Presenters can change them later.
+- `POLICY_*` in the `.env` always wins, and an unknown name returns `400`.
+
 ## Publish with WHIP (OBS, FFmpeg, GStreamer)
 
 When `WHIP_ENABLED=true`, any [WHIP (RFC 9725)](https://www.rfc-editor.org/rfc/rfc9725.html) client can publish audio/video into an **active** room. Get the room endpoint and a Bearer token bound to it:

@@ -24,7 +24,14 @@ const guestPresets = {
         hostOnlyRecording: false,
     },
     private: {
-        rules: ['chat_cant_save', 'files_cant_share', 'editor_cant_save', 'whiteboard_cant_save', 'snapshot_cant_take'],
+        rules: [
+            'chat_cant_save',
+            'files_cant_share',
+            'editor_cant_save',
+            'whiteboard_cant_save',
+            'snapshot_cant_take',
+            'transcription_cant_use',
+        ],
         hostOnlyRecording: true,
     },
 };
@@ -154,6 +161,10 @@ function handleGuestPermissions() {
         whiteboard_cant_use: BUTTONS.main.whiteboardButton,
         editor_cant_use: BUTTONS.main.editorButton,
         snapshot_cant_take: BUTTONS.main.snapshotRoomButton || BUTTONS.consumerVideo.snapShotButton,
+        reactions_cant_send: BUTTONS.main.emojiRoomButton,
+        hand_cant_raise: BUTTONS.main.raiseHandButton,
+        // Set to false also where this browser can't transcribe, but others in the room can
+        transcription_cant_use: isTranscriptionEnabled,
     };
 
     getGuestPermissionSwitches().forEach((el) => {

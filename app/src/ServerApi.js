@@ -7,6 +7,7 @@ const config = require('./config');
 const { getJwtKeys } = require('./JwtSecret');
 const { v4: uuidV4 } = require('uuid');
 const { getJoinRoomPath } = require('./RoomLink');
+const { parseGuestPermissions } = require('./GuestPermissions');
 
 const JWT_EXP = config.security?.jwt?.exp || '1h';
 const EJECT_MESSAGE_MAX_LENGTH = 200;
@@ -167,10 +168,15 @@ module.exports = class ServerApi {
         return joinURL;
     }
 
+    // An unknown permission is refused, or the link would silently leave the room more open than expected
+    checkPermissions(token) {
+        return token?.permissions === undefined ? {} : parseGuestPermissions(token.permissions);
+    }
+
     getToken(token) {
         if (!token) return '';
 
-        const { username = 'username', password = 'password', presenter = false, expire } = token;
+        const { username = 'username', password = 'password', presenter = false, expire, permissions } = token;
 
         const expireValue = expire || JWT_EXP;
         const jwtKey = getJwtKeys(config.security?.jwt?.key).auth;
@@ -180,6 +186,7 @@ module.exports = class ServerApi {
             username: String(username),
             password: String(password),
             presenter: String(presenter),
+            ...(permissions === undefined ? {} : { permissions }),
         };
 
         // Encrypt payload (AES-256-GCM)

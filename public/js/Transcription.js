@@ -637,6 +637,10 @@ class Transcription {
         });
     }
 
+    isRunning() {
+        return this.transcriptionRunning || !!this.whisper.active;
+    }
+
     stop() {
         if (this.whisper.mode) {
             this.whisper.stop();

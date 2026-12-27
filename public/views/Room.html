@@ -1564,7 +1564,8 @@
                                                         Microphones and cameras already on are not turned off</small
                                                     >
                                                     <small data-guest-preset="private" class="hidden"
-                                                        >Guests can't save, record, take snapshots or share files</small
+                                                        >Guests can't save, record, transcribe, take snapshots or share
+                                                        files</small
                                                     >
                                                     <small data-guest-preset="custom" class="hidden"
                                                         >Your own choices. A preset replaces all the restrictions</small
@@ -1781,6 +1782,80 @@
                                                     type="checkbox"
                                                     data-guest-rule="snapshot_cant_take"
                                                     aria-label="Snapshots"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-face-smile"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Reactions</strong>
+                                                    <small
+                                                        >When off, guests can't send emoji and GIFs to the room</small
+                                                    >
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestReactions"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="reactions_cant_send"
+                                                    aria-label="Reactions"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-hand-paper"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Raise hand</strong>
+                                                    <small>When off, the hands guests raised are lowered</small>
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestHand"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="hand_cant_raise"
+                                                    aria-label="Raise hand"
+                                                    checked
+                                                />
+                                            </div>
+                                        </td>
+                                    </tr>
+                                    <tr>
+                                        <td>
+                                            <div class="title">
+                                                <i class="fas fa-closed-captioning"></i>
+                                                <span class="settings-option-copy">
+                                                    <strong>Transcription</strong>
+                                                    <small
+                                                        >When off, guests can't transcribe or read the
+                                                        transcripts</small
+                                                    >
+                                                </span>
+                                            </div>
+                                        </td>
+                                        <td>
+                                            <div class="form-check form-switch form-switch-md">
+                                                <input
+                                                    id="switchGuestTranscription"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    data-guest-rule="transcription_cant_use"
+                                                    aria-label="Transcription"
                                                     checked
                                                 />
                                             </div>

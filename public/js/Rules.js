@@ -281,11 +281,12 @@ function handleRules(isPresenter, roomSetup = true) {
             switchLobby.checked = isLobbyEnabled;
             rc.roomAction(isLobbyEnabled ? 'lobbyOn' : 'lobbyOff', true, false);
             // Room host-only-recording
-            hostOnlyRecording = rc.isRecordingLocked()
+            const isRecordingChosen = rc.isRecordingLocked() || rc.isRoomModeratorSet;
+            hostOnlyRecording = isRecordingChosen
                 ? rc.isRoomHostOnlyRecording
-                : localStorageSettings.host_only_recording || !!rc.isRoomHostOnlyRecording;
+                : localStorageSettings.host_only_recording;
             switchHostOnlyRecording.checked = hostOnlyRecording;
-            if (!rc.isRecordingLocked()) {
+            if (!isRecordingChosen) {
                 rc.roomAction(hostOnlyRecording ? 'hostOnlyRecordingOn' : 'hostOnlyRecordingOff', true, false);
             }
             // Room moderator Sync moderator settings...

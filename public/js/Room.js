@@ -476,6 +476,7 @@ let hand = false;
 let camera = 'user';
 let sessionVideoMirror = true;
 
+let isTranscriptionEnabled = true; // on this server, whatever this browser supports
 let gestureHandRaiseEnabled = false;
 let handGestureManager = null;
 
@@ -3384,6 +3385,7 @@ function roomIsReady() {
 
     speechRecognition && BUTTONS.main.speechRecButton ? show(speechRecButton) : (BUTTONS.main.speechRecButton = false);
 
+    isTranscriptionEnabled = BUTTONS.main.transcriptionButton;
     transcription.isSupported() && BUTTONS.main.transcriptionButton
         ? show(transcriptionButton)
         : (BUTTONS.main.transcriptionButton = false);
@@ -4363,6 +4365,7 @@ function handleButtons() {
         rc.editorRedo();
     };
     transcriptionButton.onclick = () => {
+        if (rc.isGuestFeatureBlocked('transcription')) return;
         transcription.toggle();
     };
     transcriptionCloseBtn.onclick = () => {
@@ -4496,6 +4499,7 @@ function handleButtons() {
         rc.closeThenProduce(RoomClient.mediaType.video, null, true);
     };
     raiseHandButton.onclick = () => {
+        if (rc.isGuestFeatureBlocked('hand')) return;
         rc.updatePeerInfo(peer_name, socket.id, 'hand', true);
         hideClassElements('videoMenuBar');
     };
@@ -6334,6 +6338,7 @@ function handleRoomEmojiPicker() {
     closeBtn.innerHTML = '<i class="fa fa-times" aria-hidden="true"></i>';
 
     header.appendChild(title);
+    closeBtn.id = 'roomEmojiCloseBtn';
     header.appendChild(closeBtn);
 
     const tabContainer = document.createElement('div');
@@ -6462,6 +6467,7 @@ function handleRoomEmojiPicker() {
     }
 
     emojiRoomButton.onclick = () => {
+        if (rc.isGuestFeatureBlocked('reactions')) return;
         toggleEmojiPicker();
     };
     raiseHandRoomReactionsBtn.onclick = () => {
@@ -7038,7 +7044,7 @@ function setGestureHandRaise(enabled) {
 
 // Quick switches in the raise hand and camera menus (desktop), the setting itself lives in Settings > Video
 function isGestureHandRaiseAvailable() {
-    return typeof HandGesture !== 'undefined' && !!BUTTONS.main.raiseHandButton;
+    return typeof HandGesture !== 'undefined' && !!BUTTONS.main.raiseHandButton && !rc?.isGuestFeatureOff?.('hand');
 }
 
 function refreshGestureHandRaiseSwitches() {
@@ -7057,7 +7063,7 @@ function onGestureHandRaiseTrigger() {
 function syncGestureHandRaise() {
     if (typeof HandGesture === 'undefined') return;
 
-    if (!gestureHandRaiseEnabled) {
+    if (!gestureHandRaiseEnabled || rc?.isGuestFeatureOff?.('hand')) {
         // Setting turned off: also free the worker and the model
         handGestureManager?.dispose();
         return;

@@ -44,6 +44,9 @@ class LocalStorage {
             moderator_whiteboard_cant_use: false, // Only presenters can open and draw on the whiteboard, guests watch
             moderator_editor_cant_use: false, // Only presenters can open and write in the editor, guests read
             moderator_snapshot_cant_take: false, // Only presenters can take snapshots
+            moderator_reactions_cant_send: false, // Only presenters can send emoji and GIF reactions
+            moderator_hand_cant_raise: false, // Only presenters can raise the hand
+            moderator_transcription_cant_use: false, // Only presenters can transcribe and read the transcripts
             moderator_disconnect_all_on_leave: false, // Disconnect all participants on leave room
             dominant_speaker_focus: false, // Focus on dominant speaker
             mic_noise_suppression: true, // Noise suppression using RNNoise

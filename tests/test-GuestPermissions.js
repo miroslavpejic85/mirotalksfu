@@ -8,6 +8,10 @@ const path = require('path');
 const vm = require('vm');
 const { JSDOM } = require('jsdom');
 const Room = require('../app/src/Room');
+const ServerApi = require('../app/src/ServerApi');
+const { FeaturePolicy } = require('../app/src/FeaturePolicy');
+const { PRESETS, parseGuestPermissions } = require('../app/src/GuestPermissions');
+const { getBreakoutMainRoomId } = require('../app/src/BreakoutAccess');
 
 const read = (...file) => fs.readFileSync(path.join(__dirname, '..', ...file), 'utf8');
 const serverSource = read('app', 'src', 'Server.js');
@@ -29,6 +33,8 @@ describe('guest permissions', () => {
             const sent = [];
             const room = Object.create(Room.prototype);
             Object.assign(room, {
+                id: 'room',
+                featurePolicy: new FeaturePolicy({}, {}),
                 _moderator: {},
                 isModeratorSet: false,
                 clearVideoTextAnnotations: noop,
@@ -61,15 +67,26 @@ describe('guest permissions', () => {
                 isPeerPresenter: isPresenter,
                 isRoomPresenter: isPresenter,
                 RoomPolls: { isThrottled: () => false },
+                roomList: new Map([['room', room]]),
+                getBreakoutMainRoomId,
+                CLIENT_BLOCKED_PEER_INFO_TYPES: new Set(),
+                getPeer: () => room.peers.get(peerId),
+                config: {},
             });
             vm.runInContext(
                 slice('updateRoomModerator', 'updateAIAccess') +
+                    slice('updatePeerInfo', 'updateRoomNotifications') +
+                    slice('cmd', 'roomAction') +
+                    serverSource.slice(
+                        serverSource.indexOf('    // The rules of a main room changed'),
+                        serverSource.indexOf('    function inheritAIAccess(room)')
+                    ) +
                     slice('message', 'chatTyping') +
                     slice('updatePoll', 'editPoll'),
                 context
             );
             const receivers = (event) => sent.filter((item) => item.event === event).map(({ to }) => to);
-            return { room, handlers, sent, receivers };
+            return { room, handlers, sent, receivers, context };
         }
 
         it('keeps the chat between the presenters, in both directions', () => {
@@ -122,6 +139,121 @@ describe('guest permissions', () => {
             assert.deepEqual(closed, ['guest-screenType', false, 'guest-audioTab']);
         });
 
+        it('stops reactions, raised hands and transcripts of the guests only', () => {
+            for (const [from, expected] of [
+                ['guest', [0, 0, 0, 1]],
+                ['host', [3, 3, 1, 1]],
+            ]) {
+                const { room, handlers, receivers } = setup(from);
+                Object.assign(room._moderator, {
+                    reactions_cant_send: true,
+                    hand_cant_raise: true,
+                    transcription_cant_use: true,
+                });
+                const hands = [];
+                room.peers.get(from).updatePeerInfo = ({ status }) => hands.push(status);
+                room.broadCastRaisedHand = (id, event) => room.broadCast(id, event);
+                const count = (event) => receivers(event).length;
+
+                handlers.cmd({ type: 'roomEmoji', broadcast: true });
+                const reactions = count('cmd');
+                handlers.updatePeerInfo({ type: 'hand', status: true, broadcast: true });
+                const raised = count('updatePeerInfo');
+                handlers.cmd({ type: 'transcript', broadcast: true });
+                const transcripts = count('cmd') - reactions; // from the host to the other presenter only
+                handlers.updatePeerInfo({ type: 'hand', status: false });
+                assert.deepEqual([reactions, raised, transcripts, hands.filter((up) => !up).length], expected, from);
+            }
+        });
+
+        it('breakout rooms follow the main room, but people can talk there', () => {
+            const { room, handlers, context } = setup('host');
+            const events = [];
+            const breakout = Object.create(Room.prototype);
+            Object.assign(breakout, {
+                id: 'room_breakout_1',
+                featurePolicy: room.featurePolicy,
+                _hostOnlyRecording: false,
+                _moderator: { chat_cant_use: false, audio_cant_unmute: false, audio_start_muted: false },
+                peers: new Map(),
+                sendToAll: (event) => events.push(event),
+            });
+            room._hostOnlyRecording = false;
+            context.roomList.set(breakout.id, breakout);
+            handlers.updateRoomModeratorALL({
+                moderator: { chat_cant_use: true, audio_cant_unmute: true, audio_start_muted: true },
+            });
+            assert.deepEqual(breakout._moderator, {
+                chat_cant_use: true,
+                audio_cant_unmute: false,
+                audio_start_muted: false,
+            });
+            assert.equal(breakout.isModeratorSet, true);
+            handlers.updateRoomModerator({ moderator: { type: 'chat_cant_use', status: false } });
+            assert.equal(breakout._moderator.chat_cant_use, false);
+            assert.deepEqual(events, ['updateRoomModeratorALL', 'updateRoomModeratorALL']);
+        });
+
+        describe('permissions in the API token', () => {
+            it('accepts a preset, single permissions, or both', () => {
+                assert.deepEqual(parseGuestPermissions('open'), { rules: {}, hostOnlyRecording: false });
+                assert.deepEqual(parseGuestPermissions({ chat: false, polls: true, microphone: false }), {
+                    rules: { chat_cant_use: true, polls_cant_use: false, audio_cant_unmute: true },
+                    hostOnlyRecording: undefined,
+                });
+                const { rules, hostOnlyRecording } = parseGuestPermissions({
+                    preset: 'private',
+                    recording: true,
+                    snapshot: true,
+                    screen: false,
+                });
+                assert.equal(hostOnlyRecording, false);
+                assert.deepEqual(
+                    [rules.snapshot_cant_take, rules.screen_cant_share, rules.chat_cant_save],
+                    [false, true, true]
+                );
+            });
+
+            it('refuses what it does not know instead of leaving the room open', () => {
+                const api = new ServerApi('host', 'key');
+                for (const permissions of [
+                    'webinars',
+                    { chatt: false },
+                    { chat: 'false' },
+                    { preset: 1 },
+                    [],
+                    null,
+                    5,
+                ]) {
+                    assert.ok(api.checkPermissions({ permissions }).error, JSON.stringify(permissions));
+                }
+                assert.deepEqual(api.checkPermissions({}), {});
+                assert.deepEqual(api.checkPermissions(undefined), {});
+            });
+
+            it('starts the room with them once, within the server policy', () => {
+                const { room } = setup('guest');
+                room.featurePolicy = new FeaturePolicy({}, { POLICY_CHAT: 'on', POLICY_RECORDING: 'presenters' });
+                const apply = (permissions) => room.applyGuestPermissions(parseGuestPermissions(permissions));
+                assert.equal(apply({ chat: false, polls: false, recording: true }), true);
+                assert.deepEqual([room._moderator.chat_cant_use, room._moderator.polls_cant_use], [false, true]);
+                assert.equal(room.isHostOnlyRecording(), true);
+                assert.equal(apply('open'), false);
+                assert.equal(room._moderator.polls_cant_use, true);
+            });
+
+            it('has the same presets as the settings', () => {
+                const client = vm.runInNewContext(`${permissionsSource}; JSON.stringify(guestPresets)`);
+                const expected = Object.fromEntries(
+                    Object.entries(PRESETS).map(([name, { rules, recording }]) => [
+                        name,
+                        { rules: [...rules], hostOnlyRecording: !recording },
+                    ])
+                );
+                assert.deepEqual(JSON.parse(client), expected);
+            });
+        });
+
         it('a presenter that joins later does not replace the rules of the room', () => {
             const { room, handlers, sent, receivers } = setup('cohost');
             handlers.updateRoomModeratorALL({ initial: true, moderator: { chat_cant_use: true } });
@@ -160,6 +292,8 @@ describe('guest permissions', () => {
                 drawings: [{}],
                 updateWhiteboardAccess: noop,
                 toggleWhiteboard: () => calls.push('close whiteboard'),
+                emojiPickerContainer: { style: { display: 'none' } },
+                syncGestureHandRaise: noop,
             });
             vm.runInContext(`${clientSource}; globalThis.RoomClientForTest = RoomClient;`, context);
             const client = Object.create(context.RoomClientForTest.prototype);
@@ -178,6 +312,14 @@ describe('guest permissions', () => {
                 isChatOpen: true,
                 isPollOpen: true,
                 isEditorOpen: true,
+                peer_info: { peer_hand: true },
+                updatePeerInfo: (name, id, type, status) => calls.push(`${type} ${status}`),
+                transcription: {
+                    isHidden: false,
+                    isRunning: () => true,
+                    stop: () => calls.push('stop transcription'),
+                    toggle: () => calls.push('close transcription'),
+                },
             });
             const setRule = (type, status) => client.handleUpdateRoomModerator({ type, status });
             return { client, context, calls, setRule, classes: () => [...document.body.classList] };
@@ -192,6 +334,9 @@ describe('guest permissions', () => {
                 ['whiteboard_cant_use', 'guest-no-whiteboard', []], // shows something: stays open, read-only
                 ['editor_cant_use', 'guest-no-editor', ['editor false', 'close editor']],
                 ['snapshot_cant_take', 'guest-no-snapshot', []],
+                ['reactions_cant_send', 'guest-no-reactions', []],
+                ['hand_cant_raise', 'guest-no-hand', ['hand false']],
+                ['transcription_cant_use', 'guest-no-transcription', ['stop transcription', 'close transcription']],
             ]) {
                 calls.length = 0;
                 setRule(rule, true);
@@ -248,6 +393,7 @@ describe('guest permissions', () => {
                 localStorageSettings: { ...settings },
                 lS: { setSettings: noop },
                 userLog: noop,
+                isTranscriptionEnabled: true,
             });
             window.eval(`${permissionsSource}\n${rulesSource}
                 window.api = { handleGuestPermissions, loadModeratorData, getModeratorData, updateModeratorSwitchUI,

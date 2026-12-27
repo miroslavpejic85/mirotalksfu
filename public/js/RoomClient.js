@@ -29,6 +29,9 @@ const guestFeatureRules = Object.freeze({
     whiteboard: 'whiteboard_cant_use',
     editor: 'editor_cant_use',
     snapshot: 'snapshot_cant_take',
+    reactions: 'reactions_cant_send',
+    hand: 'hand_cant_raise',
+    transcription: 'transcription_cant_use',
 });
 
 // Same bounds as the server (app/src/RoomPolls.js LIMITS)
@@ -398,6 +401,9 @@ class RoomClient {
             whiteboard_cant_use: false,
             editor_cant_use: false,
             snapshot_cant_take: false,
+            reactions_cant_send: false,
+            hand_cant_raise: false,
+            transcription_cant_use: false,
         };
 
         // Rules locked by the server owner (POLICY_*), they win over the moderator
@@ -1072,6 +1078,7 @@ class RoomClient {
 
             // Before the rules: a presenter that joins keeps the recording limit of the room
             this.isRoomHostOnlyRecording = room.config.hostOnlyRecording === true;
+            this.isRoomModeratorSet = room.config.isModeratorSet === true;
 
             if (room.featurePolicy) this.featurePolicy = room.featurePolicy;
 
@@ -15337,6 +15344,15 @@ class RoomClient {
             case 'snapshot_cant_take':
                 notifyGuests(`${icons.moderator} Guests: snapshots ${guestStatus}`);
                 break;
+            case 'reactions_cant_send':
+                notifyGuests(`${icons.moderator} Guests: reactions ${guestStatus}`);
+                break;
+            case 'hand_cant_raise':
+                notifyGuests(`${icons.moderator} Guests: raise hand ${guestStatus}`);
+                break;
+            case 'transcription_cant_use':
+                notifyGuests(`${icons.moderator} Guests: transcription ${guestStatus}`);
+                break;
             case 'disconnect_all_on_leave':
                 notifySwitch(`${icons.moderator} Moderator: disconnect all on leave room ${status}`);
                 break;
@@ -16966,6 +16982,7 @@ class RoomClient {
     }
 
     handleCmd(cmd) {
+        if (['transcript', 'transcriptionAll'].includes(cmd.type) && this.isGuestFeatureOff('transcription')) return;
         switch (cmd.type) {
             case 'privacy':
                 this.setVideoPrivacyStatus(cmd.peer_id, cmd.active);
@@ -18201,6 +18218,19 @@ class RoomClient {
                 this.updateEditorAccess();
                 if (isOff && this.isEditorOpen && !this.isEditorPrivate && !quill.getText().trim()) this.toggleEditor();
                 break;
+            case 'reactions':
+                if (isOff && emojiPickerContainer.style.display === 'block') this.getId('roomEmojiCloseBtn')?.click();
+                break;
+            case 'hand':
+                if (isOff && this.peer_info.peer_hand) this.updatePeerInfo(this.peer_name, this.peer_id, 'hand', false);
+                syncGestureHandRaise();
+                break;
+            case 'transcription':
+                if (!isOff) break;
+                this.dropWaitingSidePanel('transcription');
+                if (this.transcription.isRunning()) this.transcription.stop();
+                if (!this.transcription.isHidden) this.transcription.toggle();
+                break;
             default:
                 break;
         }
@@ -18495,6 +18525,9 @@ class RoomClient {
             case 'whiteboard_cant_use':
             case 'editor_cant_use':
             case 'snapshot_cant_take':
+            case 'reactions_cant_send':
+            case 'hand_cant_raise':
+            case 'transcription_cant_use':
                 this._moderator[data.type] = data.status;
                 rc.roomMessage(data.type, data.status);
                 break;
