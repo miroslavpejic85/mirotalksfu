@@ -19,6 +19,7 @@ describe('test-Reconnect', () => {
         testWindow = { location: { origin: 'https://localhost:3010', search: '' }, localStorage: {} };
         const context = vm.createContext({
             window: testWindow,
+            BRAND: { app: { name: 'My Meet' } },
             URLSearchParams,
             endRoomSession: () => {},
             setTimeout: () => {}, // refreshBrowser defers the actual navigation
@@ -149,12 +150,12 @@ describe('test-Reconnect', () => {
         banner.classList.contains('is-planned').should.be.true();
         banner.getAttribute('aria-hidden').should.equal('false');
         overlay.classList.contains('is-visible').should.be.true();
-        document.getElementById('disconnectBannerIcon').className.should.equal('fa-solid fa-server');
-        document.getElementById('disconnectBannerTitle').textContent.should.equal('Updating MiroTalk');
+        document.getElementById('disconnectBannerIcon').className.should.equal('fa-solid fa-arrows-rotate');
+        document.getElementById('disconnectBannerTitle').textContent.should.equal('My Meet is updating');
         document
             .getElementById('disconnectBannerMessage')
             .textContent.should.equal(
-                'MiroTalk is updating. You may be disconnected briefly while the server restarts. Please reconnect in a moment.'
+                "We're applying improvements, and you'll be reconnected shortly.\n\nThanks for your understanding!"
             );
         document.getElementById('disconnectBannerMeta').textContent.should.equal('Reconnecting automatically');
         document.getElementById('disconnectBannerSpinner').style.display.should.equal('inline-flex');
@@ -172,6 +173,24 @@ describe('test-Reconnect', () => {
         banner.classList.contains('is-planned').should.be.false();
         banner.getAttribute('aria-hidden').should.equal('true');
         overlay.getAttribute('aria-hidden').should.equal('true');
+    });
+
+    it('translates the restart card and keeps the app name', () => {
+        const { dialogs } = JSON.parse(
+            fs.readFileSync(path.join(__dirname, '..', 'public', 'lang', 'it.json'), 'utf8')
+        );
+        let banner;
+        testWindow.i18n = { t: (text, ns) => (ns === 'dialogs' && dialogs[text]) || text };
+        try {
+            proto.showServerRestartAlert.call({ renderReconnectBanner: (options) => (banner = options) });
+        } finally {
+            delete testWindow.i18n;
+        }
+
+        banner.title.should.equal('My Meet è in aggiornamento');
+        banner.message.should.equal(
+            'Stiamo applicando dei miglioramenti e verrai riconnesso a breve.\n\nGrazie per la comprensione!'
+        );
     });
 
     it('does not include the stale client presenter flag in reconnect URLs', () => {

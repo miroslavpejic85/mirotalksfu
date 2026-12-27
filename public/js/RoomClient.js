@@ -2649,17 +2649,15 @@ class RoomClient {
     }
 
     showServerRestartAlert(meta = 'Reconnecting automatically') {
-        const message =
-            'MiroTalk is updating. You may be disconnected briefly while the server restarts. Please reconnect in a moment.';
+        const t = (text, ns) => window.i18n?.t(text, ns) || text;
         this.renderReconnectBanner({
-            title: 'Updating MiroTalk',
-            message:
-                window.i18n?.t(
-                    'MiroTalk is updating. You may be disconnected briefly while the server restarts. Please reconnect in a moment.',
-                    'dialogs'
-                ) || message,
+            title: t('{name} is updating', 'dialogs').replace('{name}', () => BRAND.app?.name || 'MiroTalk SFU'),
+            message: [
+                t("We're applying improvements, and you'll be reconnected shortly.", 'dialogs'),
+                t('Thanks for your understanding!', 'dialogs'),
+            ].join('\n\n'),
             meta,
-            icon: 'fa-solid fa-server',
+            icon: 'fa-solid fa-arrows-rotate',
             state: 'planned',
             showSpinner: true,
         });

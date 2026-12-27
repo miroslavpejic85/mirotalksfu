@@ -283,6 +283,7 @@ body {
     overflow: visible;
     font-size: 0.9rem;
     line-height: 1.5;
+    white-space: pre-line;
 }
 
 .disconnect-banner.is-planned .disconnect-banner__status {
