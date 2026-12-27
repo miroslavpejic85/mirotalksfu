@@ -43,6 +43,7 @@ function setup() {
         copyTextToClipboard: async (text) => (copied.push(text), true),
     });
     window.eval(`
+        var isPresenter = false;
         var chatMessagesId = 0;
         var chatPublicMessages = document.getElementById('chatPublicMessages');
         var chatGPTMessages = document.getElementById('chatGPTMessages');
@@ -58,6 +59,10 @@ function setup() {
                 'speechElementText(elemId)',
                 'isValidHttpURL(input)',
                 'isOwnRelayedChatMessage(fromId, toId, msgId)',
+                'canDeleteRelayedChatMessage(fromId, toId, msgId)',
+                'isChatMessageOnlyMine(msgEl)',
+                'canDeleteChatMessage(msgEl)',
+                "updateChatDeleteButtons(msgEls = document.querySelectorAll('li[data-msg-id]'))",
             ]
                 .map(extractMethod)
                 .join('\n')}
@@ -69,6 +74,7 @@ function setup() {
         isSpeechSynthesisSupported: true,
         speechUtterances: new Map(),
         isMobileDevice: true,
+        waitingMessages: new Map(),
         getId: (id) => window.document.getElementById(id),
         isValidAvatarURL: () => false,
         getTimeNow: () => '12:00:00',
@@ -84,7 +90,9 @@ function setup() {
 }
 
 const buttons = (window, n) =>
-    [...window.document.querySelectorAll(`#msg-${n} .about-buttons button`)].map((b) => b.id.split('-')[1]);
+    [...window.document.querySelectorAll(`#msg-${n} .about-buttons button`)]
+        .filter((b) => b.style.display !== 'none')
+        .map((b) => b.id.split('-')[1]);
 
 describe('chat message actions', () => {
     it('shows the translated (You) next to my name only', () => {
@@ -129,12 +137,7 @@ describe('chat message actions', () => {
             server.indexOf("        socket.on('editChatMessage',")
         );
         const start = source.indexOf('    handleDeleteChatMessage = (data) => {');
-        const clientMethods = [
-            'deleteMessage(id)',
-            'removeChatMessageElement(msgEl)',
-            'isMyChatMessage(msgEl)',
-            'canDeleteRelayedChatMessage(fromId, toId, msgId)',
-        ]
+        const clientMethods = ['deleteMessage(id)', 'removeChatMessageElement(msgEl)', 'isMyChatMessage(msgEl)']
             .map(extractMethod)
             .concat(source.slice(start, source.indexOf('\n    };\n', start) + 8));
 
@@ -160,7 +163,8 @@ describe('chat message actions', () => {
                     getIpSocket: () => '',
                     log: { debug() {}, warn() {} },
                 });
-                window.eval(`var isPresenter = ${id === HOST}, swalBackground = '', image = {};
+                window.eval(`isPresenter = ${id === HOST};
+                    var swalBackground = '', image = {};
                     var swalDestructiveOptions = () => ({});
                     window.CSS = { escape: (s) => s };
                     window.Deleter = class extends Client { ${clientMethods.join('\n')} };`);
@@ -176,11 +180,12 @@ describe('chat message actions', () => {
                     sound() {},
                     socket: { emit: (event, data) => handlers[event](data) },
                 });
-                const client = { window, rc, answer: 'isDenied', canDeleteForEveryone: null };
+                const client = { window, rc, dialog: null, whileOpen() {} };
                 window.Swal = {
                     fire: async (options) => {
-                        client.canDeleteForEveryone = options.showDenyButton;
-                        return { [client.answer]: true };
+                        client.dialog = options.title;
+                        client.whileOpen();
+                        return { isConfirmed: true };
                     },
                 };
                 clients[id] = client;
@@ -191,12 +196,12 @@ describe('chat message actions', () => {
                     .forEach(([id, { rc }]) =>
                         rc.appendMessage(id === from ? 'left' : 'right', '', from, from, 'hi', to, to, msgId)
                     );
-            const remove = async (id, answer = 'isDenied') => {
-                clients[id].answer = answer;
+            const remove = async (id) => {
                 clients[id].rc.deleteMessage('msg-0');
                 await new Promise((r) => setImmediate(r));
-                return clients[id].canDeleteForEveryone;
+                return clients[id].dialog;
             };
+            const hasBin = (id) => buttons(clients[id].window, 0).includes('delete');
             const left = () =>
                 Object.fromEntries(
                     Object.entries(clients).map(([id, { window }]) => [
@@ -204,27 +209,30 @@ describe('chat message actions', () => {
                         window.document.querySelectorAll('#chatPublicMessages > li').length,
                     ])
                 );
-            return { clients, post, remove, left };
+            return { clients, post, remove, hasBin, left };
         }
 
+        const FOR_EVERYONE = 'Delete this message for everyone?';
+
         it('lets guests delete only their own messages', async () => {
-            const { clients, post, remove, left } = setupRoom();
+            const { clients, post, remove, hasBin, left } = setupRoom();
             post('ann');
-            assert.equal(await remove('bob'), false);
+            assert.deepEqual([HOST, 'ann', 'bob'].map(hasBin), [true, true, false]);
+            assert.equal(await remove('bob'), null);
             assert.deepEqual(left(), { host: 1, ann: 1, bob: 1 });
 
             // Not even with a forged request
             clients.bob.rc.socket.emit('deleteChatMessage', { msg_id: 'ann_1', to_peer_id: 'all' });
             assert.deepEqual(left(), { host: 1, ann: 1, bob: 1 });
 
-            assert.equal(await remove('ann'), true);
+            assert.equal(await remove('ann'), FOR_EVERYONE);
             assert.deepEqual(left(), { host: 0, ann: 0, bob: 0 });
         });
 
         it('lets the host delete the messages of the others', async () => {
             const { clients, post, remove, left } = setupRoom();
             post('ann');
-            assert.equal(await remove(HOST), true);
+            assert.equal(await remove(HOST), FOR_EVERYONE);
             assert.deepEqual(left(), { host: 0, ann: 0, bob: 0 });
             // The message was never unread for its author
             assert.equal(clients.ann.rc.unreadMessageCounts.all, 2);
@@ -234,7 +242,7 @@ describe('chat message actions', () => {
         it('lets the host delete a private message received from a guest, for both', async () => {
             const { post, remove, left } = setupRoom();
             post('ann', HOST);
-            assert.equal(await remove(HOST), true);
+            assert.equal(await remove(HOST), FOR_EVERYONE);
             assert.deepEqual(left(), { host: 0, ann: 0, bob: 0 });
         });
 
@@ -242,21 +250,59 @@ describe('chat message actions', () => {
             const { clients, post, remove, left } = setupRoom();
             post(HOST);
             clients[HOST].rc.peer_id = 'host-after-reload';
-            assert.equal(await remove(HOST), true);
+            assert.equal(await remove(HOST), FOR_EVERYONE);
             assert.deepEqual(left(), { host: 0, ann: 0, bob: 0 });
         });
 
-        it('keeps the message for the others with "Delete for me"', async () => {
-            const { post, remove, left } = setupRoom();
+        it('hides the bin of guest messages sent before a page reload, instead of deleting them only locally', async () => {
+            const { clients, post, remove, hasBin, left } = setupRoom();
             post('ann');
-            await remove(HOST, 'isConfirmed');
-            assert.deepEqual(left(), { host: 0, ann: 1, bob: 1 });
+            clients.ann.rc.peer_id = 'ann-after-reload';
+            clients.ann.rc.updateChatDeleteButtons();
+            assert.equal(hasBin('ann'), false);
+            assert.equal(await remove('ann'), null);
+            assert.deepEqual(left(), { host: 1, ann: 1, bob: 1 });
         });
 
-        it('offers only a local delete for messages of the AI assistants', async () => {
+        it('follows a role change, also while the dialog is open', async () => {
+            const { clients, post, remove, hasBin, left } = setupRoom();
+            post('ann');
+            const { window, rc } = clients[HOST];
+            clients[HOST].whileOpen = () => (window.isPresenter = false);
+            assert.equal(await remove(HOST), FOR_EVERYONE);
+            assert.deepEqual(left(), { host: 1, ann: 1, bob: 1 });
+
+            rc.updateChatDeleteButtons();
+            assert.equal(hasBin(HOST), false);
+        });
+
+        it('deletes for everyone a message delivered while the dialog is open', async () => {
+            const { clients, post, remove, left } = setupRoom();
+            post('ann');
+            const { window, rc } = clients.ann;
+            const waiting = { delivered: false };
+            rc.waitingMessages.set('w-1', waiting);
+            window.document.getElementById('msg-0').setAttribute('data-waiting-id', 'w-1');
+            clients.ann.whileOpen = () => (waiting.delivered = true);
+            assert.equal(await remove('ann'), 'Delete this Message?');
+            assert.deepEqual(left(), { host: 0, ann: 0, bob: 0 });
+        });
+
+        it('deletes the messages of the AI assistants without telling the others', async () => {
             const { clients, remove } = setupRoom();
-            clients[HOST].rc.appendMessage('right', '', 'ChatGPT', HOST, 'Hi', 'ChatGPT', 'ChatGPT');
-            assert.equal(await remove(HOST), false);
+            const { rc, window } = clients.bob;
+            let emitted = 0;
+            rc.socket = { emit: () => emitted++ };
+            rc.appendMessage('right', '', 'ChatGPT', 'bob', 'Hi', 'ChatGPT', 'ChatGPT');
+            assert.equal(await remove('bob'), 'Delete this Message?');
+            assert.equal(window.document.getElementById('msg-0'), null);
+            assert.equal(emitted, 0);
+        });
+
+        it('has no bin on file notices, which are not shared messages', () => {
+            const { clients, hasBin } = setupRoom();
+            clients[HOST].rc.appendMessage('left', '', 'host', HOST, 'File send', 'all', 'all');
+            assert.equal(hasBin(HOST), false);
         });
     });
 

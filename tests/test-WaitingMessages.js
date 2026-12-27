@@ -40,6 +40,10 @@ const METHODS = [
     'async receiveWaitingMessage(data)',
     'removeChatMessageElement(msgEl)',
     'isOwnRelayedChatMessage(fromId, toId, msgId)',
+    'canDeleteRelayedChatMessage(fromId, toId, msgId)',
+    'isChatMessageOnlyMine(msgEl)',
+    'canDeleteChatMessage(msgEl)',
+    "updateChatDeleteButtons(msgEls = document.querySelectorAll('li[data-msg-id]'))",
     'applyChatMessageEdit(msgEl, peerMsg)',
     'markChatMessageEdited(msgEl, date = new Date())',
     'collectMessages(message)',
@@ -105,6 +109,7 @@ function createClient({ room, members, connect }, id, name, storage = {}, lobby 
     });
     window.eval(`
         ${storeSource}
+        var isPresenter = false;
         var chatMessagesId = 0;
         var isChatPasteTxt = false;
         var getId = (id) => document.getElementById(id);

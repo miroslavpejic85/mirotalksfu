@@ -10444,7 +10444,9 @@ class RoomClient {
         // Update empty chat notice after adding a message
         updateChatEmptyNotice();
 
-        return message?.closest('li');
+        const msgEl = message?.closest('li');
+        if (msgEl) this.updateChatDeleteButtons([msgEl]);
+        return msgEl;
     }
 
     toggleReactionPicker(msgListId) {
@@ -10792,41 +10794,59 @@ class RoomClient {
         const msgEl = this.getId(id);
         if (!msgEl) return;
 
-        const msgId = msgEl.getAttribute('data-msg-id') || '';
-        const fromId = msgEl.getAttribute('data-from-id') || '';
-        const toId = msgEl.getAttribute('data-to-id') || '';
-
-        // The author and the presenters can delete for everyone, and only real participant chats (not AI)
-        const waitingMessage = this.waitingMessages.get(msgEl.getAttribute('data-waiting-id'));
-        const isUndelivered = !!waitingMessage && !waitingMessage.delivered;
-        const canDeleteForEveryone = !isUndelivered && this.canDeleteRelayedChatMessage(fromId, toId, msgId);
-        const isPrivateReceived = toId !== 'all' && !this.isMyChatMessage(msgEl);
+        if (!this.canDeleteChatMessage(msgEl)) return;
 
         Swal.fire({
             background: swalBackground,
             position: 'center',
-            title: 'Delete this Message?',
+            title: this.isChatMessageOnlyMine(msgEl) ? 'Delete this Message?' : 'Delete this message for everyone?',
             imageUrl: image.delete,
             ...swalDestructiveOptions(),
-            showDenyButton: canDeleteForEveryone,
-            confirmButtonText: canDeleteForEveryone ? 'Delete for me' : 'Delete message',
-            denyButtonText: 'Delete for everyone',
+            confirmButtonText: 'Delete',
             cancelButtonText: 'Cancel',
-            customClass: { confirmButton: 'swal-destructive', denyButton: 'swal-destructive' },
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
         }).then((result) => {
-            if (result.isConfirmed) {
-                this.removeChatMessageElement(msgEl);
-                this.sound('delete');
-            } else if (result.isDenied && canDeleteForEveryone) {
+            // Checked again: my role can change, or the message be delivered, while the dialog is open
+            if (!result.isConfirmed || !msgEl.isConnected || !this.canDeleteChatMessage(msgEl)) return;
+
+            if (!this.isChatMessageOnlyMine(msgEl)) {
+                const toId = msgEl.getAttribute('data-to-id');
+                const isPrivateReceived = toId !== 'all' && !this.isMyChatMessage(msgEl);
                 this.socket.emit('deleteChatMessage', {
-                    msg_id: msgId,
-                    to_peer_id: isPrivateReceived ? fromId : toId, // the other person in the private chat
+                    msg_id: msgEl.getAttribute('data-msg-id'),
+                    // The other person in the private chat
+                    to_peer_id: isPrivateReceived ? msgEl.getAttribute('data-from-id') : toId,
                 });
-                this.removeChatMessageElement(msgEl);
-                this.sound('delete');
             }
+            this.removeChatMessageElement(msgEl);
+            this.sound('delete');
+        });
+    }
+
+    // Nobody else has it: chats with the AI assistants, and messages still waiting for people to join
+    isChatMessageOnlyMine(msgEl) {
+        if (['ChatGPT', 'DeepSeek', 'VideoAI'].includes(msgEl.getAttribute('data-to-id'))) return true;
+        const waitingMessage = this.waitingMessages.get(msgEl.getAttribute('data-waiting-id'));
+        return !!waitingMessage && !waitingMessage.delivered;
+    }
+
+    // Never offer a delete that would leave the message to the others
+    canDeleteChatMessage(msgEl) {
+        return (
+            this.isChatMessageOnlyMine(msgEl) ||
+            this.canDeleteRelayedChatMessage(
+                msgEl.getAttribute('data-from-id'),
+                msgEl.getAttribute('data-to-id'),
+                msgEl.getAttribute('data-msg-id')
+            )
+        );
+    }
+
+    updateChatDeleteButtons(msgEls = document.querySelectorAll('li[data-msg-id]')) {
+        msgEls.forEach((msgEl) => {
+            const deleteBtn = msgEl.querySelector('button[id^="msg-delete-"]');
+            if (deleteBtn) deleteBtn.style.display = this.canDeleteChatMessage(msgEl) ? '' : 'none';
         });
     }
 
@@ -11287,7 +11307,7 @@ class RoomClient {
             title: 'Clear all chat messages?',
             imageUrl: image.delete,
             ...swalDestructiveOptions(),
-            confirmButtonText: 'Clear chat',
+            confirmButtonText: 'Clear chat for me',
             cancelButtonText: 'Cancel',
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
@@ -16370,6 +16390,7 @@ class RoomClient {
             handleRules(is_presenter, false);
             this.updateShareMediaControls();
             this.updateChatSaveButton();
+            this.updateChatDeleteButtons();
             this.updateFileSharingTools();
             this.updateEditorSaveTools();
             this.updateWhiteboardSaveButton();
