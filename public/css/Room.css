@@ -1349,6 +1349,16 @@ img.vb-video-thumb {
     background: transparent;
 }
 
+/* Natural width, so the bar can be measured against the free space */
+#bottomButtons:not([data-position='vertical']) {
+    width: max-content;
+}
+
+#bottomButtons > *,
+#bottomButtons .split-btn > button {
+    flex-shrink: 0;
+}
+
 /* Subtle panel behind the buttons. Drawn on a pseudo-element: backdrop-filter on #bottomButtons itself
    would become the backdrop root of its dropdown menus and break their own blur. */
 #bottomButtons::before {
@@ -1888,75 +1898,71 @@ img.vb-video-thumb {
     color: color-mix(in srgb, #e74c3c 45%, var(--ink)) !important;
 }
 
-/* Compact bar: secondary buttons live in the settings extra menu (moved by setupToolbarOverflow in Room.js,
-   keep in sync with COMPACT_TOOLBAR_QUERY) so the controls stay on one row, like Google Meet on phones. */
-@media screen and (max-width: 500px) {
-    #bottomButtons {
-        /* 8 slots (mic, camera, hand, chat, participants, view, settings + chevron, leave) fit one row down to ~390px */
-        --compact-btn-width: clamp(28px, calc((100vw - 77px) / 8), 40px);
-        max-width: calc(100vw - 16px);
-        padding: 5px;
-        gap: 3px;
-        border-radius: 14px;
-    }
-    /* Fallback only: wrap onto a second row instead of squeezing buttons or pushing Leave off-screen. */
-    #bottomButtons:not([data-position='vertical']) {
-        flex-wrap: wrap;
-        width: max-content;
-        row-gap: 6px;
-    }
-    #bottomButtons > *,
-    #bottomButtons .split-btn > button {
-        flex-shrink: 0;
-    }
-    #bottomButtons button {
-        width: var(--compact-btn-width);
-        height: 40px;
-        margin: 0;
-        padding: 0;
-        font-size: 1rem;
-        border-radius: 10px;
-    }
-    #bottomButtons:not([data-position='vertical']) #exitButton {
-        width: calc(var(--compact-btn-width) + 8px);
-    }
-    #bottomButtons .split-btn > button:not(.device-dropdown-toggle) {
-        border-radius: 10px 0 0 10px;
-    }
-    #bottomButtons .split-btn.no-toggle > button:not(.device-dropdown-toggle) {
-        border-radius: 10px;
-    }
-    /* Invite actions stay reachable via Share Room in the settings extra menu. */
-    #bottomButtons #participantsActionsDropdown {
-        display: none;
-    }
-    #bottomButtons #participantsSplit > #participantsButton {
-        border-radius: 10px;
-    }
-    #bottomButtons .split-btn .device-dropdown-toggle {
-        width: 22px;
-        height: 40px;
-        border-radius: 0 10px 10px 0;
-    }
-    #bottomButtons .device-dropdown-toggle i {
-        font-size: 0.8rem;
-    }
+/* syncButtonsBarSize (Room.js) picks the biggest data-size that fits the free space, then shrinks the buttons if needed:
+   small = same buttons, tighter; compact = secondary buttons live in the settings extra menu.
+   :where() keeps the specificity of the full size rules. */
+#bottomButtons:where([data-size='small'], [data-size='compact']) {
+    --toolbar-btn-width: 40px;
+    --toolbar-btn-height: 40px;
+    padding: 5px;
+    gap: 3px;
+    border-radius: 14px;
+}
+#bottomButtons:where([data-size='small'], [data-size='compact']) button {
+    width: var(--toolbar-btn-width);
+    height: var(--toolbar-btn-height);
+    margin: 0;
+    padding: 0;
+    font-size: 1rem;
+    border-radius: 10px;
+}
+#bottomButtons:where([data-size='small'], [data-size='compact']):not([data-position='vertical']) #exitButton {
+    width: calc(var(--toolbar-btn-width) + 8px);
+}
+#bottomButtons:where([data-size='small'], [data-size='compact']) .split-btn > button:not(.device-dropdown-toggle) {
+    border-radius: 10px 0 0 10px;
+}
+#bottomButtons:where([data-size='small'], [data-size='compact'])
+    .split-btn.no-toggle
+    > button:not(.device-dropdown-toggle) {
+    border-radius: 10px;
+}
+#bottomButtons:where([data-size='small'], [data-size='compact']) .split-btn .device-dropdown-toggle {
+    width: 22px;
+    height: var(--toolbar-btn-height);
+    border-radius: 0 10px 10px 0;
+}
+#bottomButtons:where([data-size='small'], [data-size='compact']) .device-dropdown-toggle i {
+    font-size: 0.8rem;
+}
+
+/* Invite actions stay reachable via Share Room in the settings extra menu. */
+#bottomButtons[data-size='compact'] #participantsActionsDropdown {
+    display: none;
+}
+#bottomButtons[data-size='compact'] #participantsSplit > #participantsButton {
+    border-radius: 10px;
+}
+
+/* Fallback only: wrap onto a second row instead of squeezing buttons or pushing Leave off-screen. */
+#bottomButtons[data-wrap]:not([data-position='vertical']) {
+    flex-wrap: wrap;
+    max-width: var(--toolbar-space);
+    row-gap: 6px;
 }
 
 @media screen and (max-width: 360px) {
-    #bottomButtons {
-        --compact-btn-width: clamp(28px, calc((100vw - 71px) / 8), 32px);
+    #bottomButtons:where([data-size='compact']) {
+        --toolbar-btn-width: 32px;
+        --toolbar-btn-height: 32px;
     }
-    #bottomButtons button {
-        width: var(--compact-btn-width);
-        height: 32px;
+    #bottomButtons:where([data-size='compact']) button {
         font-size: 0.75rem;
     }
-    #bottomButtons .split-btn .device-dropdown-toggle {
+    #bottomButtons:where([data-size='compact']) .split-btn .device-dropdown-toggle {
         width: 16px;
-        height: 32px;
     }
-    #bottomButtons .device-dropdown-toggle i {
+    #bottomButtons:where([data-size='compact']) .device-dropdown-toggle i {
         font-size: 0.7rem;
     }
 }

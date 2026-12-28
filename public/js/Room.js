@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.82
+ * @version 3.1.83
  *
  */
 
@@ -7340,8 +7340,66 @@ function handleButtonsBar() {
     isDesktopDevice
         ? document.body.addEventListener('mousemove', showButtonsHandler)
         : document.body.addEventListener('click', showButtonsHandler);
-    // Show/hide, wrapping on small screens and position changes all resize the bar
-    if (typeof ResizeObserver !== 'undefined') new ResizeObserver(syncButtonsBarReserve).observe(bottomButtons);
+    window.addEventListener('resize', syncButtonsBarSize);
+    // Show/hide, buttons added or removed, wrapping and position changes all resize the bar
+    if (typeof ResizeObserver !== 'undefined') {
+        new ResizeObserver(() => {
+            syncButtonsBarReserve();
+            requestAnimationFrame(syncButtonsBarSize);
+        }).observe(bottomButtons);
+    }
+}
+
+// Sizes of the buttons bar, biggest first. minButton: how far its buttons may shrink before trying the next size.
+const BUTTONS_BAR_SIZES = [
+    { name: 'full' },
+    { name: 'small', minButton: 38 },
+    { name: 'compact', minButton: 28 }, // Secondary buttons move into the settings extra menu
+];
+const BUTTONS_BAR_MARGIN = 8;
+const PHONE_MAX_WIDTH = 500;
+
+// Fit the bar in the free space: window width (minus a pinned side panel), or height when the bar is vertical
+function syncButtonsBarSize() {
+    if (!bottomButtons.offsetWidth) return; // Hidden: synced again when shown
+    const isVertical = bottomButtons.dataset.position === 'vertical';
+    const space = getButtonsBarSpace(isVertical);
+    const buttonSize = isVertical ? '--toolbar-btn-height' : '--toolbar-btn-width';
+    const sizes = window.innerWidth <= PHONE_MAX_WIDTH ? BUTTONS_BAR_SIZES.slice(-1) : BUTTONS_BAR_SIZES;
+
+    bottomButtons.style.setProperty('--toolbar-space', `${space}px`);
+    delete bottomButtons.dataset.wrap;
+
+    for (const { name, minButton } of sizes) {
+        bottomButtons.dataset.size = name;
+        bottomButtons.style.removeProperty('--toolbar-btn-width');
+        bottomButtons.style.removeProperty('--toolbar-btn-height');
+        placeToolbarOverflow(name === 'compact');
+
+        const excess = (isVertical ? bottomButtons.offsetHeight : bottomButtons.offsetWidth) - space;
+        if (excess <= 0) return;
+        if (!minButton) continue;
+
+        const button = parseFloat(getComputedStyle(bottomButtons).getPropertyValue(buttonSize));
+        const fitted = Math.floor(button - excess / countButtonsBarButtons());
+        bottomButtons.style.setProperty(buttonSize, `${Math.max(fitted, minButton)}px`);
+        if (fitted >= minButton) return;
+    }
+    bottomButtons.dataset.wrap = '';
+}
+
+function getButtonsBarSpace(isVertical) {
+    if (isVertical) return window.innerHeight - BUTTONS_BAR_MARGIN * 2;
+    // From the variable, not from the computed left: that one is animated while a panel is pinned
+    const left = getComputedStyle(document.documentElement).getPropertyValue('--bottom-btns-left');
+    const center = (window.innerWidth * (parseFloat(left) || 50)) / 100;
+    return Math.floor(Math.min(center, window.innerWidth - center) * 2) - BUTTONS_BAR_MARGIN * 2;
+}
+
+// Main buttons only: the chevrons, the menus and the effects badge keep their size
+function countButtonsBarButtons() {
+    const buttons = bottomButtons.querySelectorAll(':scope > button, :scope > div > button:not(.vfx-toolbar-off-btn)');
+    return [...buttons].filter((btn) => btn.offsetWidth).length || 1;
 }
 
 // Reserve room under the video grid only while the bottom bar is kept visible ("Buttons always visible"),
@@ -7432,7 +7490,9 @@ function showButtons() {
 }
 
 function setButtonsBarVisible(visible) {
+    const isShowing = visible && bottomButtons.style.display !== 'flex';
     bottomButtons.style.display = visible ? 'flex' : 'none';
+    if (isShowing) syncButtonsBarSize();
     toggleClassElements('username', visible ? 'flex' : 'none');
     toggleVideoEffectsBadges(visible);
     isButtonsVisible = visible;
@@ -7770,29 +7830,27 @@ function setupSettingsExtraDropdown() {
     observer.observe(document.body, { attributes: true, attributeFilter: ['class'] });
 }
 
-// Keep in sync with the compact toolbar media query in Room.css.
-const COMPACT_TOOLBAR_QUERY = '(max-width: 500px)';
-
-// On compact screens these leave the toolbar for the top of the settings extra menu, so the bar fits one row.
+// When the buttons bar is compact these leave the toolbar for the top of the settings extra menu, so the bar fits one row.
 const TOOLBAR_OVERFLOW_BUTTONS = () => [swapCameraButton, startScreenButton, stopScreenButton].filter(Boolean);
 
+let toolbarOverflowHomes = null;
+
 function setupToolbarOverflow() {
-    const anchor = getId('toolbarOverflowGroup');
-    if (!anchor || !BUTTONS.main.extraButton) return;
-    const buttons = TOOLBAR_OVERFLOW_BUTTONS();
-    const homes = buttons.map((btn) => {
+    if (!getId('toolbarOverflowGroup') || !BUTTONS.main.extraButton) return;
+    toolbarOverflowHomes = TOOLBAR_OVERFLOW_BUTTONS().map((btn) => {
         const home = document.createComment(btn.id);
         btn.before(home);
-        return home;
+        return { btn, home };
     });
-    const query = window.matchMedia(COMPACT_TOOLBAR_QUERY);
-    const place = () => {
-        if (query.matches) anchor.after(...buttons);
-        else buttons.forEach((btn, i) => homes[i].after(btn));
-        updateSettingsExtraGroups();
-    };
-    query.addEventListener('change', place);
-    place();
+    syncButtonsBarSize();
+}
+
+function placeToolbarOverflow(isCompact) {
+    if (!toolbarOverflowHomes?.length) return;
+    if (settingsExtraMenu.contains(toolbarOverflowHomes[0].btn) === isCompact) return;
+    if (isCompact) getId('toolbarOverflowGroup').after(...toolbarOverflowHomes.map(({ btn }) => btn));
+    else toolbarOverflowHomes.forEach(({ btn, home }) => home.after(btn));
+    updateSettingsExtraGroups();
 }
 
 function updateSettingsExtraGroups() {
@@ -13495,7 +13553,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.82',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.83',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
