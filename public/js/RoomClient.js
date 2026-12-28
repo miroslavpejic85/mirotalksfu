@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.80
+ * @version 3.1.81
  *
  */
 
@@ -4713,6 +4713,13 @@ class RoomClient {
         return badges;
     }
 
+    // Same time as in the menu bar, in the tile corner while the controls are centered
+    createTileSessionTime() {
+        const time = document.createElement('span');
+        time.className = 'current-session-time notranslate tile-session-time';
+        return time;
+    }
+
     createVideoLoader(id) {
         const loader = document.createElement('div');
         loader.id = id;
@@ -4854,7 +4861,7 @@ class RoomClient {
 
                 vb = document.createElement('div');
                 vb.id = id + '__vb';
-                vb.className = 'videoMenuBar hidden';
+                vb.className = `videoMenuBar ${isScreen ? '' : 'tile-center-bar '}hidden`;
 
                 pip = this.createButton(id + '__pictureInPicture', html.pip);
                 ha = this.createButton(id + '__hideALL', html.hideALL + ' focusMode');
@@ -4986,6 +4993,7 @@ class RoomClient {
                 d.appendChild(p);
 
                 d.appendChild(vb);
+                !isScreen && d.appendChild(this.createTileSessionTime());
                 d.appendChild(this.createTileBadges(au, i, BUTTONS.producerVideo.muteAudioButton));
                 vb.addEventListener('click', (e) => e.stopPropagation());
 
@@ -5767,7 +5775,7 @@ class RoomClient {
 
                 vb = document.createElement('div');
                 vb.id = id + '__vb';
-                vb.className = 'videoMenuBar hidden';
+                vb.className = `videoMenuBar ${remoteIsScreen ? '' : 'tile-center-bar '}hidden`;
 
                 eDiv = document.createElement('div');
                 eDiv.className = 'navbar-dropdown';
@@ -6246,7 +6254,7 @@ class RoomClient {
 
         vb = document.createElement('div');
         vb.id = peer_id + '__vb';
-        vb.className = 'videoMenuBar hidden';
+        vb.className = 'videoMenuBar tile-center-bar hidden';
 
         eDiv = document.createElement('div');
         eDiv.className = 'navbar-dropdown';
@@ -6371,6 +6379,7 @@ class RoomClient {
         d.appendChild(pm);
 
         d.appendChild(vb);
+        if (!remotePeer) d.appendChild(this.createTileSessionTime());
         d.appendChild(this.createTileBadges(canInteract ? au : null, h, BUTTONS.videoOff.muteAudioButton));
         vb.addEventListener('click', (e) => e.stopPropagation());
 
@@ -8494,19 +8503,23 @@ class RoomClient {
         proxyButton.removeAttribute('style');
         proxyButton.addEventListener('click', () => sourceButton.click());
         // Toggle buttons (pin, focus, PiP, privacy) mark their on state by coloring the source button
-        return this.createDropdownItem(
+        const item = this.createDropdownItem(
             proxyButton,
             label,
             dropdownContent,
             false,
             () => sourceButton.style.color === 'var(--state-on)'
         );
+        // No duplicate in the menu while the menu bar has room for the button itself
+        if (tier === 'compact') item._isInBar = () => sourceButton.getClientRects().length > 0;
+        return item;
     }
 
     refreshDropdownActiveItems(dropdownContent) {
         if (!dropdownContent) return;
         dropdownContent.querySelectorAll('.navbar-dropdown-item').forEach((item) => {
             if (typeof item._isActive === 'function') item.classList.toggle('active', !!item._isActive());
+            if (typeof item._isInBar === 'function') item.classList.toggle('in-bar', item._isInBar());
         });
     }
 
@@ -8539,6 +8552,7 @@ class RoomClient {
 
     handleDropdownEvents(dropdownDiv, dropdownBtn, dropdownContent) {
         let closeTimer = null;
+        let openTimer = null;
 
         const positionDropdown = () => {
             const gap = 2;
@@ -8571,6 +8585,7 @@ class RoomClient {
         dropdownContent._positionDropdown = positionDropdown;
 
         const showDropdown = () => {
+            clearTimeout(openTimer);
             if (closeTimer) {
                 clearTimeout(closeTimer);
                 closeTimer = null;
@@ -8595,11 +8610,17 @@ class RoomClient {
             }, 200);
         };
 
-        // Desktop: open on hover
-        dropdownDiv.addEventListener('mouseenter', () => showDropdown());
+        // Desktop: open on hover. In the center of the video, not when the mouse is only crossing the tile
+        dropdownDiv.addEventListener('mouseenter', () => {
+            if (!dropdownDiv.closest('.tile-center-bar')) return showDropdown();
+            clearTimeout(openTimer);
+            openTimer = setTimeout(showDropdown, 150);
+        });
+        dropdownBtn.addEventListener('click', () => showDropdown());
 
         // Close with delay when mouse leaves both the button and the dropdown content
         dropdownDiv.addEventListener('mouseleave', (e) => {
+            clearTimeout(openTimer);
             if (!dropdownContent.contains(e.relatedTarget)) {
                 scheduleClose();
             }
@@ -8660,7 +8681,8 @@ class RoomClient {
             if (!videoBar.classList.contains('hidden')) return;
             show(videoBar);
             // A kept-visible bar is already on screen, replaying the entrance would only flicker
-            if (!isKeptVisible()) animateCSS(videoBar, 'fadeInDown');
+            if (isKeptVisible()) return;
+            animateCSS(videoBar, videoBar.classList.contains('tile-center-bar') ? 'fadeIn' : 'fadeInDown');
         };
 
         const hideBar = () => {

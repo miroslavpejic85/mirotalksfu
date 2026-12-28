@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.80
+ * @version 3.1.81
  *
  */
 
@@ -3522,6 +3522,7 @@ function roomIsReady() {
     rc.updateEditorAccess();
     loadSettingsFromLocalStorage();
     startSessionTimer();
+    initTileControls();
     handleButtonsBar();
     anchorSplitMenus();
     handleDropdownHover();
@@ -3957,8 +3958,9 @@ function startSessionTimer() {
     setInterval(function printTime() {
         const callElapsedTime = getTimeToString(Date.now() - callStartTime);
         sessionTime.innerText = callElapsedTime;
-        const myCurrentSessionTime = document.querySelector('.current-session-time.notranslate');
-        if (myCurrentSessionTime) myCurrentSessionTime.innerText = callElapsedTime;
+        document.querySelectorAll('.current-session-time').forEach((el) => {
+            el.innerText = callElapsedTime;
+        });
     }, 1000);
 }
 
@@ -7470,10 +7472,19 @@ function hideVideoMenuBar(videoBarId) {
         const menuBar = videoMenuBar[i];
         if (menuBar.id != videoBarId) {
             // Drop an unfinished entrance so it doesn't replay when the bar is shown again (or kept visible)
-            menuBar.classList.remove('animate__animated', 'animate__fadeInDown');
+            menuBar.classList.remove('animate__animated', 'animate__fadeInDown', 'animate__fadeIn');
             hide(menuBar);
         }
     }
+}
+
+// Camera tile controls hide when the pointer rests: without a mouse, a tap on the tile shows them again
+function initTileControls() {
+    const hideTapped = () => {
+        document.querySelectorAll('.tile-center-bar:not(.hidden)').forEach((bar) => hide(bar));
+        setCamerasBorderNone();
+    };
+    new TileControls(rc.isDesktopDevice ? undefined : hideTapped);
 }
 
 // https://animate.style
@@ -13472,7 +13483,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.80',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.81',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

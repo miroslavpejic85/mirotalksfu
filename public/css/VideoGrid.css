@@ -324,6 +324,52 @@ body.keep-video-buttons-visible .videoMenuBar.hidden {
     margin-inline: 10px 6px;
 }
 
+/* Camera tiles: controls in the center of the video, session time alone in the corner. Not with "Always show video
+   controls" (they would always cover the face) nor on screen shares (they would cover the content) */
+body:not(.keep-video-buttons-visible) .tile-center-bar {
+    --animate-duration: 0.15s;
+    inset: 0;
+    margin: auto;
+    height: max-content;
+    transition:
+        opacity 0.2s ease,
+        visibility 0.2s;
+}
+
+body:not(.keep-video-buttons-visible) .tile-center-bar > .navbar-session-time {
+    display: none;
+}
+
+/* The mouse rests on the video (TileControls.js): uncover the face */
+body.tile-controls-idle:not(.keep-video-buttons-visible) .tile-center-bar:not(:hover, :has(:focus-visible)) {
+    opacity: 0;
+    visibility: hidden;
+}
+
+.tile-session-time {
+    z-index: 2;
+    position: absolute;
+    top: 8px;
+    inset-inline-end: 8px;
+    display: flex;
+    align-items: center;
+    height: 32px;
+    margin: 0;
+    padding: 0 10px;
+    border-radius: 10px;
+    background: var(--tile-bar-bg);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    font-size: 13px;
+    pointer-events: none;
+}
+
+body.keep-video-buttons-visible .tile-session-time,
+.videoMenuBar.hidden ~ .tile-session-time,
+.screen-cam-overlay > .tile-session-time {
+    display: none;
+}
+
 /* Microphone and raised hand status, in the corner opposite to the menu bar */
 .tile-badges {
     z-index: 2;
@@ -636,7 +682,8 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
 }
 
 @container camera (max-width: 250px) {
-    .videoMenuBar > .navbar-compact-action {
+    .videoMenuBar > .navbar-compact-action,
+    .tile-session-time {
         display: none !important;
     }
 }
@@ -692,7 +739,7 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     font-weight: 600;
 }
 
-.navbar-dropdown-item.hidden {
+.navbar-dropdown-item:is(.hidden, .in-bar) {
     display: none !important;
 }
 
