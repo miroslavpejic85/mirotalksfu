@@ -1805,6 +1805,7 @@
         "Close": "إغلاق",
         "Connection interrupted": "انقطع الاتصال",
         "Connection lost": "انقطع الاتصال",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "انقطع الاتصال بالخادم. قد تستمر مكالمتك أثناء إعادة الاتصال.",
         "Continue broadcast": "متابعة البث",
         "Continue leaving": "متابعة المغادرة",
         "Copy URL": "نسخ الرابط",

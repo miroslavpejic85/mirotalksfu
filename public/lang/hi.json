@@ -1805,6 +1805,7 @@
         "Close": "बंद करें",
         "Connection interrupted": "कनेक्शन बाधित",
         "Connection lost": "कनेक्शन टूट गया",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "सर्वर से कनेक्शन बाधित हो गया। हमारे दोबारा कनेक्ट होने तक आपकी कॉल जारी रह सकती है।",
         "Continue broadcast": "प्रसारण जारी रखें",
         "Continue leaving": "बाहर निकलना जारी रखें",
         "Copy URL": "URL कॉपी करें",

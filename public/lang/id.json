@@ -1805,6 +1805,7 @@
         "Close": "Tutup",
         "Connection interrupted": "Koneksi terputus",
         "Connection lost": "Koneksi terputus",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "Koneksi ke server terputus. Panggilan Anda mungkin tetap berlanjut selama kami menghubungkan kembali.",
         "Continue broadcast": "Lanjutkan siaran",
         "Continue leaving": "Lanjutkan keluar",
         "Copy URL": "Salin URL",

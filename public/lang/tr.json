@@ -1805,6 +1805,7 @@
         "Close": "Kapat",
         "Connection interrupted": "Bağlantı kesildi",
         "Connection lost": "Bağlantı koptu",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "Sunucu bağlantısı kesildi. Biz yeniden bağlanırken görüşmeniz devam edebilir.",
         "Continue broadcast": "Yayına devam et",
         "Continue leaving": "Ayrılmaya devam et",
         "Copy URL": "URL kopyala",

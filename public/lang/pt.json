@@ -1805,6 +1805,7 @@
         "Close": "Fechar",
         "Connection interrupted": "Conexão interrompida",
         "Connection lost": "Ligação perdida",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "A conexão com o servidor foi interrompida. Sua chamada pode continuar enquanto nos reconectamos.",
         "Continue broadcast": "Continuar transmissão",
         "Continue leaving": "Continuar a sair",
         "Copy URL": "Copiar URL",

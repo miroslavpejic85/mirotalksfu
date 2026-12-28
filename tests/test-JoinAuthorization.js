@@ -8,6 +8,7 @@ const sinon = require('sinon');
 const { isConfiguredPresenter } = require('../app/src/PresenterManager');
 const { findHostUser } = require('../app/src/HostUsers');
 const { createIdentity } = require('../app/src/AiAccess');
+const PeerSession = require('../app/src/PeerSession');
 const { BreakoutAccess, getBreakoutMainRoomId } = require('../app/src/BreakoutAccess');
 
 const serverSource = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'Server.js'), 'utf8');
@@ -66,6 +67,7 @@ describe('Socket.IO join authorization', () => {
             socket,
             hostCfg,
             presenters,
+            PeerSession,
             config: {},
             log: { debug() {}, warn() {}, error() {} },
             roomList: new Map([[roomId, room]]),

@@ -8,6 +8,8 @@
  * notice and leave on its own) the server drops the target socket, which runs the regular disconnect cleanup.
  */
 
+const PeerSession = require('./PeerSession');
+
 const FORCED_EXIT_GRACE_MS = 8000;
 
 /**
@@ -26,7 +28,9 @@ function getForcedExitTargets(room, senderId, data) {
  */
 function scheduleForcedDisconnect(io, room, peerIds, reason, log, delayMs = FORCED_EXIT_GRACE_MS) {
     for (const peerId of peerIds) {
+        PeerSession.markForcedExit(room.getPeer(peerId));
         const timer = setTimeout(() => {
+            if (room.getPeer(peerId) && PeerSession.endHold(peerId)) return;
             const peer = room.getPeer(peerId);
             const socket = io.sockets.sockets.get(peerId);
             if (!peer || !socket || socket.room_id !== room.id) return;

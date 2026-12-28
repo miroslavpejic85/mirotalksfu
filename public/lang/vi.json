@@ -1805,6 +1805,7 @@
         "Close": "Đóng",
         "Connection interrupted": "Kết nối bị gián đoạn",
         "Connection lost": "Mất kết nối",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "Kết nối tới máy chủ bị gián đoạn. Cuộc gọi của bạn có thể tiếp tục trong khi chúng tôi kết nối lại.",
         "Continue broadcast": "Tiếp tục phát sóng",
         "Continue leaving": "Tiếp tục rời đi",
         "Copy URL": "Sao chép URL",

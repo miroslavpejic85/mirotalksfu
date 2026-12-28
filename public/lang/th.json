@@ -1805,6 +1805,7 @@
         "Close": "ปิด",
         "Connection interrupted": "การเชื่อมต่อถูกขัดจังหวะ",
         "Connection lost": "การเชื่อมต่อขาดหายไป",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "การเชื่อมต่อกับเซิร์ฟเวอร์ถูกขัดจังหวะ การโทรของคุณอาจดำเนินต่อไประหว่างที่เราเชื่อมต่อใหม่",
         "Continue broadcast": "ออกอากาศต่อไป",
         "Continue leaving": "ออกต่อ",
         "Copy URL": "คัดลอก URL",

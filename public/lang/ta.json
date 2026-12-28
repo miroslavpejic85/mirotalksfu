@@ -1805,6 +1805,7 @@
         "Close": "மூடு",
         "Connection interrupted": "இணைப்பு துண்டிக்கப்பட்டது",
         "Connection lost": "இணைப்பு துண்டிக்கப்பட்டது",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "சேவையகத்துடனான இணைப்பு துண்டிக்கப்பட்டது. நாங்கள் மீண்டும் இணைக்கும்போது உங்கள் அழைப்பு தொடரலாம்.",
         "Continue broadcast": "ஒளிபரப்பைத் தொடரவும்",
         "Continue leaving": "வெளியேறுவதைத் தொடரவும்",
         "Copy URL": "URL நகலெடு",

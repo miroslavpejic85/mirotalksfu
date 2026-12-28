@@ -1805,6 +1805,7 @@
         "Close": "మూసివేయి",
         "Connection interrupted": "కనెక్షన్ అంతరాయం ఏర్పడింది",
         "Connection lost": "కనెక్షన్ పోయింది",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "సర్వర్‌తో కనెక్షన్ అంతరాయం కలిగింది. మేము మళ్లీ కనెక్ట్ అవుతున్నప్పుడు మీ కాల్ కొనసాగవచ్చు.",
         "Continue broadcast": "ప్రసారాన్ని కొనసాగించండి",
         "Continue leaving": "నిష్క్రమణను కొనసాగించండి",
         "Copy URL": "URLని కాపీ చేయండి",

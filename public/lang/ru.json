@@ -1805,6 +1805,7 @@
         "Close": "Закрыть",
         "Connection interrupted": "Соединение прервано",
         "Connection lost": "Соединение потеряно",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "Соединение с сервером прервано. Звонок может продолжаться, пока мы восстанавливаем соединение.",
         "Continue broadcast": "Продолжить трансляцию",
         "Continue leaving": "Продолжить выход",
         "Copy URL": "Копировать URL",

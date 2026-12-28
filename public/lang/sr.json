@@ -1805,6 +1805,7 @@
         "Close": "Zatvori",
         "Connection interrupted": "Веза је прекинута",
         "Connection lost": "Veza je izgubljena",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "Веза са сервером је прекинута. Ваш позив може да се настави док се поново повезујемо.",
         "Continue broadcast": "Nastavi emitovanje",
         "Continue leaving": "Nastavi izlazak",
         "Copy URL": "Kopiraj URL",

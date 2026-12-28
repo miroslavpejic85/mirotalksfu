@@ -1805,6 +1805,7 @@
         "Close": "Bezárás",
         "Connection interrupted": "A kapcsolat megszakadt",
         "Connection lost": "Kapcsolat megszakadt",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "Megszakadt a kapcsolat a szerverrel. A hívás folytatódhat, amíg újracsatlakozunk.",
         "Continue broadcast": "Közvetítés folytatása",
         "Continue leaving": "Kilépés folytatása",
         "Copy URL": "URL másolása",

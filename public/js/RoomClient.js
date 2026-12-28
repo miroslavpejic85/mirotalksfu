@@ -366,6 +366,10 @@ class RoomClient {
         this.reloadPending = false; // Set once the socket is back and the page is about to reload
         this.reconnectMediaState = null; // Audio/video/screen state captured when the connection was lost
         this.silentReconnect = false; // If true, no popup will be shown on reconnect
+        this.resumePending = false; // Connection lost: the server keeps my place in the room for a short time
+        this.mediaPathStale = false; // The device changed network: the media needs a new path
+        this.checkingConnection = false;
+        this.networkChangeTimer = null;
 
         this.cacheReconnectBannerElements();
 
@@ -724,19 +728,12 @@ class RoomClient {
         this.socket.request = function request(type, data = {}, timeout = 20000) {
             return new Promise((resolve, reject) => {
                 let settled = false;
-                let timer = null;
                 const finish = (fn, arg) => {
                     if (settled) return;
                     settled = true;
-                    if (timer) clearTimeout(timer);
                     fn(arg);
                 };
-                if (timeout && timeout > 0) {
-                    timer = setTimeout(() => {
-                        finish(reject, new Error(`Request '${type}' timed out after ${timeout}ms`));
-                    }, timeout);
-                }
-                socket.emit(type, data, (response) => {
+                const handleResponse = (response) => {
                     if (response && response.error) {
                         if (response.code || typeof response.error === 'object') {
                             const error = new Error(
@@ -753,6 +750,13 @@ class RoomClient {
                     } else {
                         finish(resolve, response);
                     }
+                };
+                if (!(timeout > 0)) return socket.emit(type, data, handleResponse);
+                // Fails also when the connection is lost. A request given up while offline is not sent later
+                socket.timeout(timeout).emit(type, data, (error, response) => {
+                    if (!error) return handleResponse(response);
+                    const reason = socket.connected ? `timed out after ${timeout}ms` : 'failed, connection lost';
+                    finish(reject, new Error(`Request '${type}' ${reason}`));
                 });
             });
         };
@@ -1436,10 +1440,12 @@ class RoomClient {
                     break;
                 case 'connected':
                     console.log('✅ Producer Transport connected', { id: transport.id });
+                    if (this.resumePending) this.showReconnectAlert();
                     break;
                 case 'disconnected':
                     console.warn('⚠️ Producer Transport disconnected', { id: transport.id });
                     console.warn('⚠️ Producer Attempting ICE restart...');
+                    this.handleMediaInterrupted();
                     try {
                         await this.restartTransportWithRetry(transport, 'Producer');
                     } catch (error) {
@@ -1448,6 +1454,7 @@ class RoomClient {
                     break;
                 case 'failed':
                     console.warn('❌ Producer Transport failed', { id: transport.id });
+                    this.handleMediaInterrupted();
                     this.handleTransportLost('producer');
                     break;
                 default:
@@ -1519,10 +1526,12 @@ class RoomClient {
                     break;
                 case 'connected':
                     console.log('✅ Consumer Transport connected', { id: transport.id });
+                    if (this.resumePending) this.showReconnectAlert();
                     break;
                 case 'disconnected':
                     console.warn('⚠️ Consumer Transport disconnected', { id: transport.id });
                     console.warn('⚠️ Consumer Attempting ICE restart...');
+                    this.handleMediaInterrupted();
                     try {
                         await this.restartTransportWithRetry(transport, 'Consumer');
                     } catch (error) {
@@ -1531,6 +1540,7 @@ class RoomClient {
                     break;
                 case 'failed':
                     console.warn('❌ Consumer Transport failed', { id: transport.id });
+                    this.handleMediaInterrupted();
                     this.handleTransportLost('consumer');
                     break;
                 default:
@@ -1557,6 +1567,8 @@ class RoomClient {
 
     async restartTransportIce(transport, type) {
         if (!transport || typeof transport !== 'object' || transport.closed) return false;
+        // The media can come back by itself, otherwise resumeMedia restarts it once reconnected
+        if (this.resumePending) return false;
 
         try {
             console.warn(`🔄 ${type} Restarting ICE...`, {
@@ -1759,7 +1771,8 @@ class RoomClient {
             // abort if the room was exited / closed / the socket dropped while recovering
             if (!this._isConnected || this.serverRestarting || this.reloadPending) {
                 console.warn(`↩️ ${kind} recovery aborted: no longer connected`);
-                releaseProducerSnapshot();
+                // Keep the media to send: resumeMedia recovers the transport once reconnected
+                if (!this.resumePending) releaseProducerSnapshot();
                 this[recoveringFlag] = false;
                 return;
             }
@@ -1954,7 +1967,8 @@ class RoomClient {
         this.socket.on('refreshParticipantsCount', this.handleRefreshParticipantsCount);
         this.socket.on('ipCameraStatus', this.handleIpCameraStatus);
         this.socket.on('ipCameraList', this.handleIpCameraList);
-        this.socket.on('newProducers', this.handleNewProducers);
+        // The server sends also the event number, it must not be taken as the reconcile flag
+        this.socket.on('newProducers', (data) => this.handleNewProducers(data));
         this.socket.on('newDataProducer', this.handleNewDataProducer);
         this.socket.on('dataConsumerClosed', this.handleDataConsumerClosed);
         this.socket.on('message', this.handleMessage);
@@ -2003,6 +2017,7 @@ class RoomClient {
         this.socket.on('chatTyping', this.handleChatTyping);
         this.socket.on('deleteChatMessage', this.handleDeleteChatMessage);
         this.socket.on('editChatMessage', this.handleEditChatMessage);
+        this.initNetworkEvents();
     }
 
     // ####################################################
@@ -2011,6 +2026,7 @@ class RoomClient {
 
     handleSocketConnect = () => {
         console.log('SocketOn Connected to signaling server!');
+        if (this.resumePending) return this.resumeSession();
         // Manual reconnect after a planned server restart emits 'connect' instead of 'reconnect'
         if (this.serverRestarting && !this._isConnected) this.handleReconnect();
     };
@@ -2036,6 +2052,8 @@ class RoomClient {
 
     handleSocketReconnect = () => {
         console.log('SocketOn Reconnected to signaling server!');
+        // Handled on 'connect', once the server told who I am
+        if (this.resumePending) return;
         this.handleReconnect();
     };
 
@@ -2103,8 +2121,9 @@ class RoomClient {
 
     handleNewProducers = async (data, reconcile = false) => {
         // newProducers can arrive while the device/transports are still loading during join;
-        // joinAllowed() requests all producers (getProducers) right after that setup completes
-        if (!this.device || !this.consumerTransport) {
+        // joinAllowed() requests all producers (getProducers) right after that setup completes.
+        // Same with a dead transport: its recovery consumes everyone again
+        if (!this.device || !this.consumerTransport || this.consumerTransport.closed) {
             console.debug('Device or consumer transport not ready yet, skipping newProducers', data);
             return;
         }
@@ -2637,7 +2656,25 @@ class RoomClient {
         hide();
     }
 
+    // The call goes on: tell what is happening without covering it
+    showCallContinuesAlert() {
+        const t = (text, ns) => window.i18n?.t(text, ns) || text;
+        this.renderReconnectBanner({
+            title: 'Connection interrupted',
+            message: t(
+                'Connection to the server was interrupted. Your call may continue while we reconnect.',
+                'dialogs'
+            ),
+            icon: 'fa-solid fa-plug',
+            state: 'reconnecting',
+            showSpinner: true,
+            blockUi: false,
+        });
+    }
+
     showReconnectAlert(reason) {
+        if (this.resumePending && this.isMediaFlowing()) return this.showCallContinuesAlert();
+
         this.renderReconnectBanner({
             title: 'Connection interrupted',
             message: this.getDisconnectReasonMessage(reason),
@@ -2712,6 +2749,21 @@ class RoomClient {
 
     handleDisconnect(reason) {
         this.saveReconnectMediaState();
+
+        if (this.canResumeSession(reason)) {
+            console.log('Connection lost, the call goes on while reconnecting', { reason });
+            this.resumePending = true;
+            this._isConnected = false;
+            this.showReconnectAlert(reason);
+            return;
+        }
+
+        this.endSession(reason);
+    }
+
+    // The room has to be joined again, with a page reload
+    endSession(reason) {
+        this.resumePending = false;
         endRoomSession();
 
         window.localStorage.isReconnected = true;
@@ -2735,10 +2787,173 @@ class RoomClient {
         this.showReconnectAlert(reason);
     }
 
+    canResumeSession(reason) {
+        return !this.serverRestarting && !['io server disconnect', 'io client disconnect'].includes(reason);
+    }
+
+    isMediaFlowing() {
+        return [this.producerTransport, this.consumerTransport].some(
+            (transport) => transport?.connectionState === 'connected'
+        );
+    }
+
+    async resumeSession() {
+        let session;
+        try {
+            const transport_ids = [this.producerTransport, this.consumerTransport]
+                .filter((transport) => transport && !transport.closed)
+                .map(({ id }) => id);
+            session = await this.socket.request('resumeSession', { transport_ids }, 10000);
+        } catch (error) {
+            // Lost again: the next connection takes care of it
+            if (!this.socket.connected) return;
+            console.warn('The server did not keep my place in the room, join again', error);
+            this.endSession('resume failed');
+            return this.handleReconnect();
+        }
+
+        console.log('Session resumed', session);
+        this.resumePending = false;
+        this._isConnected = true;
+        this.reconnectMediaState = null;
+        this.closeReconnectAlert(true, '');
+
+        participantsCount = session.peer_counts;
+        this.updateChatRecipientsCount(session.chat_peer_counts);
+
+        // Waiting in the lobby
+        if (!this.device) return;
+
+        await this.syncSession(session);
+        await this.reconcileConsumers();
+        this.socket.emit('getDataProducers');
+        await this.resumeMedia();
+    }
+
+    // Requests sent while the connection was being lost may not have reached the server
+    async syncSession({ producers, peer_audio, peer_hand }) {
+        const isMine = (id) => this.producers.has(id) || VideoAI.avatarProducers.some((producer) => producer.id === id);
+        for (const { id, paused, type } of producers) {
+            if (!isMine(id)) {
+                // Being replaced
+                if (this.recoveringProducer) continue;
+                this.socket.emit('producerClosed', {
+                    peer_name: this.peer_name,
+                    producer_id: id,
+                    type,
+                    status: this.producerLabel.has(type),
+                });
+                continue;
+            }
+            const producer = this.producers.get(id);
+            if (!producer || producer.paused === paused) continue;
+            await this.socket
+                .request(producer.paused ? 'pauseProducer' : 'resumeProducer', { producer_id: id, type })
+                .catch((error) => console.warn('Unable to align the producer', { type, error }));
+        }
+
+        const { peer_audio: my_audio, peer_hand: my_hand } = this.peer_info;
+        if (!!my_audio !== !!peer_audio) this.sendPeerInfo('audio', !!my_audio);
+        if (!!my_hand !== !!peer_hand) this.sendPeerInfo('hand', !!my_hand);
+    }
+
+    sendPeerInfo(type, status) {
+        this.socket.emit('updatePeerInfo', {
+            room_id: this.room_id,
+            peer_name: this.peer_name,
+            peer_id: this.peer_id,
+            type,
+            status,
+            broadcast: true,
+        });
+    }
+
+    async resumeMedia() {
+        const isStale = this.mediaPathStale;
+        this.mediaPathStale = false;
+        const restart = async (kind, transport, restartIce) => {
+            if (!transport) return;
+            // Dead while offline, when no recovery could run
+            if (transport.closed || transport.connectionState === 'failed') return this.handleTransportLost(kind);
+            if (isStale || transport.connectionState === 'disconnected') return restartIce();
+        };
+        await Promise.all([
+            restart('producer', this.producerTransport, () => this.restartProducerIce()),
+            restart('consumer', this.consumerTransport, () => this.restartConsumerIce()),
+        ]);
+    }
+
+    // A dead connection (e.g. the device changed network) is noticed only after the ping timeout: ask the server for
+    // an answer now, and reconnect without it.
+    async checkConnection() {
+        if (!this.socket?.connected || this.checkingConnection) return false;
+        this.checkingConnection = true;
+        const socketEngine = this.socket.io.engine;
+        const isAlive = await new Promise((resolve) =>
+            this.socket.timeout(3000).emit('getPeerCounts', {}, (error) => resolve(!error))
+        );
+        this.checkingConnection = false;
+        if (!isAlive && this.socket.connected && this.socket.io.engine === socketEngine) {
+            console.warn('Signaling server not answering, reconnect');
+            socketEngine.close();
+        }
+        return isAlive;
+    }
+
+    handleMediaInterrupted() {
+        // If my network changed the signaling connection is dead too
+        this.resumePending ? this.showReconnectAlert() : this.checkConnection();
+    }
+
+    // The media paths in use are gone, even if the browser still shows them as connected for some seconds
+    async handleNetworkChange() {
+        // Not active: I left, or the server closed my session
+        if (!this.socket?.active) return;
+        console.log('Network changed');
+        this.mediaPathStale = true;
+        if (!this.socket.connected) {
+            if (this.resumePending) this.reconnectNow();
+            return;
+        }
+        // While resuming, the media is restarted at the end of it
+        if ((await this.checkConnection()) && !this.resumePending) await this.resumeMedia();
+    }
+
+    // Without waiting for the next attempt
+    reconnectNow() {
+        this.socket.disconnect().connect();
+    }
+
+    initNetworkEvents() {
+        // Many events come together for the same change
+        const onChange = () => {
+            clearTimeout(this.networkChangeTimer);
+            this.networkChangeTimer = setTimeout(() => this.handleNetworkChange(), 300);
+        };
+        window.addEventListener('online', onChange);
+
+        // Its other properties (speed, latency) change all the time on the same network
+        const connection = navigator.connection;
+        let networkType = connection?.type;
+        connection?.addEventListener?.('change', () => {
+            if (connection.type === networkType) return;
+            networkType = connection.type;
+            if (networkType !== 'none') onChange();
+        });
+
+        // Back from the background, where the page may have been suspended
+        document.addEventListener('visibilitychange', () => {
+            if (document.hidden || !this.socket?.active) return;
+            if (this.socket.connected) this.checkConnection();
+            else if (this.resumePending) this.reconnectNow();
+        });
+    }
+
     handleServerRestart() {
         if (this.serverRestarting) return;
         this.saveReconnectMediaState();
         this.serverRestarting = true;
+        this.resumePending = false;
         // Stop media recovery flows: the server is going away on purpose, the page reloads once it is back
         this._isConnected = false;
         this.maxReconnectAttempts = this.serverRestartReconnectAttempts;
@@ -2769,6 +2984,7 @@ class RoomClient {
 
     handleReconnectFailed() {
         if (!this._isConnected) {
+            if (this.resumePending) this.endSession('reconnect failed');
             this.closeReconnectAlert();
             this.showMaxAttemptsAlert();
         }
@@ -2782,6 +2998,8 @@ class RoomClient {
             return;
         }
 
+        if (this.resumePending && this.isMediaFlowing()) return this.showCallContinuesAlert();
+
         this.renderReconnectBanner({
             title: 'Reconnecting',
             message: 'Trying to restore your room connection.',
@@ -2792,7 +3010,7 @@ class RoomClient {
         });
     }
 
-    closeReconnectAlert(showRestoredState = false) {
+    closeReconnectAlert(showRestoredState = false, meta = 'Reloading') {
         if (this.reconnectAlert) {
             this.reconnectAlert.close();
             this.reconnectAlert = null;
@@ -2806,7 +3024,7 @@ class RoomClient {
         this.renderReconnectBanner({
             title: 'Back online',
             message: 'Connection restored.',
-            meta: 'Reloading',
+            meta,
             icon: 'fa-solid fa-wifi',
             state: 'restored',
             showSpinner: false,
@@ -5183,6 +5401,9 @@ class RoomClient {
                 this.removeConsumer(createdConsumer.id, createdConsumer.kind);
             }
 
+            // Connection lost meanwhile: consumed again once it is back
+            if (this.resumePending) return;
+
             popupHtmlMessage(null, image.network, 'Consume', error, 'center', false, false);
         } finally {
             this.consumingProducers.delete(producer_id);
@@ -6346,10 +6567,15 @@ class RoomClient {
                 this.socket.io.off('reconnect_attempt');
                 this.socket.io.off('reconnect');
                 this.socket.io.off('reconnect_failed');
+                // Not a lost connection: the server must not wait for me
+                this.socket.disconnect();
             }
         };
 
-        if (!offline) {
+        if (!offline && !this.socket.connected) {
+            clean();
+            this.event(_EVENTS.exitRoom);
+        } else if (!offline) {
             this.socket
                 .request('exitRoom')
                 .then((e) => console.log('Exit Room', e))

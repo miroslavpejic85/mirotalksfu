@@ -118,6 +118,7 @@ const { getForcedExitTargets, scheduleForcedDisconnect } = require('./ForcedExit
 const { getJwtKeys } = require('./JwtSecret');
 const Logger = require('./Logger');
 const Validator = require('./Validator');
+const PeerSession = require('./PeerSession');
 const RoomPassword = require('./RoomPassword');
 const RoomQuizzes = require('./RoomQuizzes');
 const RoomPolls = require('./RoomPolls');
@@ -2990,9 +2991,11 @@ function startServer() {
     // SOCKET IO
     // ####################################################
 
+    io.use(PeerSession.createMiddleware(io));
+
     const PRE_JOIN_EVENTS = new Set(['createRoom', 'checkPeerName', 'join', 'clientError', 'error']);
-    // Peers waiting in the lobby are not admitted yet: they may only leave
-    const LOBBY_ALLOWED_EVENTS = new Set(['exitRoom']);
+    // Peers waiting in the lobby are not admitted yet: they may only leave (or reconnect)
+    const LOBBY_ALLOWED_EVENTS = new Set(['exitRoom', 'resumeSession']);
     const PEER_NAME_CHECK_LIMIT = 20;
     const PEER_NAME_CHECK_WINDOW_MS = 60 * 1000;
 
@@ -3171,8 +3174,9 @@ function startServer() {
                 if (typeof peer_uuid === 'string' && room.isBanned(peer_uuid)) return cb({ inUse: false });
 
                 const name = checkXSS(peer_name);
+                const previousPageId = PeerSession.findHeld(room_id, name, peer_uuid);
                 const inUse = [...room.getPeers().values()].some(
-                    (peer) => peer.id !== socket.id && peer.peer_name === name
+                    (peer) => peer.id !== socket.id && peer.id !== previousPageId && peer.peer_name === name
                 );
                 cb({ inUse });
             } catch (error) {
@@ -3336,8 +3340,19 @@ function startServer() {
                 return cb('isBanned');
             }
 
+            // The previous page of this person lost the connection and was opened again
+            const previousPageId = PeerSession.findHeld(room.id, peer_name, peer_uuid);
+            const isAlone = ![...room.getPeers().values()].some(
+                (peer) => peer.id !== previousPageId && !peer.isMediaOnly
+            );
+            if (previousPageId) {
+                // Alone in the room: it is removed after joining, a room left empty is closed
+                if (isAlone) delete presenters[socket.room_id]?.[previousPageId];
+                else PeerSession.endHold(previousPageId);
+            }
+
             const usernameExists = [...room.getPeers().values()].some(
-                (peer) => peer.id !== socket.id && peer.peer_name === peer_name
+                (peer) => peer.id !== socket.id && peer.id !== previousPageId && peer.peer_name === peer_name
             );
             if (usernameExists) return cb('isNameInUse');
 
@@ -3399,6 +3414,7 @@ function startServer() {
             const newPeer = new Peer(socket.id, data);
             newPeer.authUser = authenticatedUsername;
             room.addPeer(newPeer);
+            if (socket.hasSession) room.enableResume(socket.id);
             room.aiAccess.setIdentity(socket.id, createAIIdentity({ username: authenticatedUsername, oidcUser }));
 
             const activeRooms = getActiveRooms();
@@ -3428,6 +3444,8 @@ function startServer() {
                 presenter.is_presenter = true;
                 presenters[socket.room_id][socket.id] = presenter;
             }
+
+            if (previousPageId) PeerSession.endHold(previousPageId);
 
             log.debug('[Join] - Connected presenters grp by roomId', presenters);
 
@@ -7291,6 +7309,30 @@ function startServer() {
         });
 
         socket.on('disconnect', (reason) => {
+            const peer = roomExists(socket) ? getPeer(socket) : null;
+
+            if (PeerSession.canHold(socket, peer, reason)) {
+                log.debug('[Disconnect] - connection lost, wait for the peer to come back', {
+                    peer_id: socket.id,
+                    peer_name: peer.peer_name,
+                    reason,
+                });
+                return PeerSession.hold(socket.id, {
+                    room_id: socket.room_id,
+                    room_unlock: socket.roomUnlock,
+                    peer_name: peer.peer_name,
+                    peer_uuid: peer.peer_uuid,
+                    leave: () => {
+                        // The room may have been closed, or opened again, in the meantime
+                        if (roomExists(socket) && getPeer(socket) === peer) leaveOnDisconnect(reason);
+                    },
+                });
+            }
+
+            leaveOnDisconnect(reason);
+        });
+
+        function leaveOnDisconnect(reason) {
             chatTranslationLimiter?.remove(socket.id);
             aiUsageLimiter.removePeer(socket.id);
             geoLocationRequests.removePeer(socket.id);
@@ -7379,7 +7421,58 @@ function startServer() {
 
             // Clean up all socket event listeners to prevent memory leaks
             socket.removeAllListeners();
+        }
+
+        // The page reconnected and is still in the room: what the server knows about its media, to align it
+        socket.on('resumeSession', (data, callback) => {
+            const { room, peer } = getRoomAndPeer(socket);
+
+            // Given up by the page while it was offline: the others would see its frozen media next to the new one
+            if (Array.isArray(data?.transport_ids)) {
+                for (const transport of [...peer.transports.values()]) {
+                    if (!data.transport_ids.includes(transport.id) && !transport.closed) transport.close();
+                }
+            }
+
+            callback({
+                producers: Array.from(peer.producers.values()).map(({ id, kind, paused, appData }) => ({
+                    id,
+                    kind,
+                    paused,
+                    type: appData?.mediaType,
+                })),
+                peer_audio: peer.peer_audio,
+                peer_hand: peer.peer_hand,
+                peer_counts: room.getPeersCount(),
+                chat_peer_counts: room.getChatPeersCount(),
+            });
         });
+
+        // Give a peer that comes back its place in the room, with the events it missed
+        function resumePeer() {
+            const held = PeerSession.release(socket.id);
+            if (!held) return;
+
+            const missedEvents = roomList
+                .get(held.room_id)
+                ?.getMissedEvents(socket.id, socket.handshake.auth?.lastEventSeq);
+            // Too much was lost: it has to join again
+            if (!missedEvents) return held.leave();
+
+            socket.room_id = held.room_id;
+            socket.roomUnlock = held.room_unlock;
+
+            for (const { action, data, seq } of missedEvents) socket.emit(action, data, seq);
+
+            log.debug('Peer is back', {
+                peer_id: socket.id,
+                peer_name: held.peer_name,
+                room_id: held.room_id,
+                missed_events: missedEvents.length,
+            });
+        }
+
+        resumePeer();
 
         socket.on('exitRoom', (_, callback) => {
             if (!roomExists(socket)) {

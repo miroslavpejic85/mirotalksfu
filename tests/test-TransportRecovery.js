@@ -65,6 +65,26 @@ describe('test-TransportRecovery', () => {
     const handleTransportLost = (client, ...args) => RoomClientProto.handleTransportLost.apply(client, args);
 
     describe('handleTransportLost', () => {
+        it('keeps the camera and the microphone when the connection is lost during the recovery', async () => {
+            const track = { stopped: false, stop: () => (track.stopped = true) };
+            for (const resumePending of [true, false]) {
+                track.stopped = false;
+                const client = createClient({
+                    resumePending,
+                    producerLabel: new Map([['videoType', 'id']]),
+                    recoverProducerTransport: async function () {
+                        this.producerRecoverySnapshot = [{ track }];
+                        this._isConnected = false;
+                        throw new Error('connection lost');
+                    },
+                });
+                await handleTransportLost(client, 'producer', 3, 1);
+                assert.equal(track.stopped, !resumePending);
+                assert.equal(!!client.producerRecoverySnapshot, resumePending);
+                assert.equal(client.recoveringProducer, false);
+            }
+        });
+
         it('ignores unknown transport kinds', async () => {
             const client = createClient();
             await handleTransportLost(client, 'other');

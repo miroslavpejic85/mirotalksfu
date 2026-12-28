@@ -1805,6 +1805,7 @@
         "Close": "बंद करा",
         "Connection interrupted": "कनेक्शनमध्ये व्यत्यय आला",
         "Connection lost": "कनेक्शन तुटले",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "सर्व्हरशी कनेक्शन खंडित झाले. आम्ही पुन्हा कनेक्ट होत असताना तुमचा कॉल सुरू राहू शकतो.",
         "Continue broadcast": "प्रसारण सुरू ठेवा",
         "Continue leaving": "बाहेर पडण्याची प्रक्रिया सुरू ठेवा",
         "Copy URL": "URL कॉपी करा",

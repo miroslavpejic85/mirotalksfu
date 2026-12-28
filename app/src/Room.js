@@ -10,6 +10,7 @@ const { AiAccess, resolveAllowedUsers } = require('./AiAccess');
 const { FeaturePolicy } = require('./FeaturePolicy');
 const { resolveGeoLocationMode } = require('./GeoLocation');
 const Logger = require('./Logger');
+const PeerSession = require('./PeerSession');
 const log = new Logger('Room');
 
 const serverPolicy = new FeaturePolicy(config?.moderation?.policy);
@@ -44,6 +45,7 @@ module.exports = class Room {
         // ##########################
         this._isBroadcasting = false;
         this.fileTargets = new Map(); // sender peer_id -> receiver peer_id, or 'all'
+        this.outboxes = new Map(); // peer_id -> latest events sent, for the peers able to resume (see PeerSession.js)
         // ##########################
         this._isLocked = false;
         this._isLobbyEnabled = false;
@@ -325,7 +327,7 @@ module.exports = class Room {
         this._timeLimit.graceTimer = setTimeout(() => {
             if (this._timeLimit) this._timeLimit.graceTimer = null;
             for (const peer_id of [...this.peers.keys()]) {
-                this.io.in(peer_id).disconnectSockets(true);
+                if (!PeerSession.endHold(peer_id)) this.io.in(peer_id).disconnectSockets(true);
             }
         }, TIME_LIMIT_GRACE_MS);
     }
@@ -907,6 +909,15 @@ module.exports = class Room {
         this.peers.delete(peer.id);
     }
 
+    // The peer can reconnect and receive the events it missed
+    enableResume(peer_id) {
+        this.outboxes.set(peer_id, new PeerSession.Outbox());
+    }
+
+    getMissedEvents(peer_id, seq) {
+        return this.outboxes.get(peer_id)?.getMissed(seq) || null;
+    }
+
     getPeer(socket_id) {
         if (!this.peers.has(socket_id)) return;
 
@@ -1022,6 +1033,7 @@ module.exports = class Room {
 
         this.routerPool?.releasePeer(socket_id);
         this.fileTargets?.delete(socket_id);
+        this.outboxes?.delete(socket_id);
         this.aiAccess.removePeer(socket_id);
 
         this.delPeer(peer);
@@ -1282,6 +1294,8 @@ module.exports = class Room {
                 if (!transport.closed) {
                     transport.close();
                 }
+                // Closed by the page itself: a peer that lost the signaling connection is not coming back
+                if (dtlsState === 'closed') setImmediate(() => PeerSession.endHold(socket_id));
             }
         });
 
@@ -1863,6 +1877,8 @@ module.exports = class Room {
     }
 
     send(socket_id, action, data) {
-        this.io.to(socket_id).emit(action, data);
+        const seq = this.outboxes?.get(socket_id)?.add(action, data);
+        if (seq === undefined) this.io.to(socket_id).emit(action, data);
+        else this.io.to(socket_id).emit(action, data, seq);
     }
 };

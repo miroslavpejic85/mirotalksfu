@@ -22,6 +22,8 @@ describe('test-Reconnect', () => {
             BRAND: { app: { name: 'My Meet' } },
             URLSearchParams,
             endRoomSession: () => {},
+            participantsCount: 0,
+            console: { log() {}, warn() {}, error() {} },
             setTimeout: () => {}, // refreshBrowser defers the actual navigation
         });
         vm.runInContext(`${roomClientSource}; globalThis.RoomClientForTest = RoomClient;`, context);
@@ -53,7 +55,9 @@ describe('test-Reconnect', () => {
             peer_info: { peer_audio: true, peer_video: true, peer_screen: false, peer_name: 'User' },
         };
         client.handleServerRestart = proto.handleServerRestart.bind(client);
-        client.saveReconnectMediaState = proto.saveReconnectMediaState.bind(client);
+        for (const method of ['saveReconnectMediaState', 'canResumeSession', 'endSession']) {
+            client[method] = proto[method].bind(client);
+        }
         return client;
     }
 
@@ -115,6 +119,144 @@ describe('test-Reconnect', () => {
 
         client.banners.should.eql([{ type: 'reconnect', reason: 'transport close' }]);
         client.connectCalls.should.equal(0);
+    });
+
+    describe('session resume', () => {
+        const createResumeClient = (overrides = {}) => {
+            const calls = [];
+            const client = {
+                ...createRestartClient(),
+                calls,
+                producers: new Map(),
+                producerLabel: new Map(),
+                peer_id: 'me',
+                device: {},
+                producerTransport: { id: 'send', connectionState: 'connected', closed: false },
+                consumerTransport: { id: 'recv', connectionState: 'connected', closed: false },
+                closeReconnectAlert: () => calls.push('banner closed'),
+                updateChatRecipientsCount: () => {},
+                reconcileConsumers: async () => calls.push('reconcile'),
+                handleTransportLost: async (kind) => calls.push(`recover ${kind}`),
+                restartProducerIce: async () => calls.push('ice producer'),
+                restartConsumerIce: async () => calls.push('ice consumer'),
+                handleReconnect: () => calls.push('reload'),
+                saveRecording: () => calls.push('recording saved'),
+                isRecording: () => true,
+                ...overrides,
+            };
+            client.socket = {
+                connected: true,
+                emit: (event, data) => calls.push([event, data?.type, data?.status]),
+                request: async (type, data) => {
+                    calls.push([type, data.transport_ids || data.type]);
+                    if (type === 'resumeSession' && client.refused) throw new Error('Not in room');
+                    return { producers: client.serverProducers || [], peer_audio: true, peer_hand: false };
+                },
+            };
+            for (const name of [
+                'handleDisconnect',
+                'canResumeSession',
+                'endSession',
+                'saveReconnectMediaState',
+                'resumeSession',
+                'syncSession',
+                'sendPeerInfo',
+                'resumeMedia',
+            ]) {
+                client[name] = proto[name].bind(client);
+            }
+            return client;
+        };
+        const plain = (value) => JSON.parse(JSON.stringify(value));
+
+        it('keeps the call and the recording running after a lost connection, without a reload', async () => {
+            const client = createResumeClient();
+            client.handleDisconnect('ping timeout');
+            client.resumePending.should.be.true();
+            client.calls.should.eql([]);
+
+            await client.resumeSession();
+            client._isConnected.should.be.true();
+            client.resumePending.should.be.false();
+            plain(client.calls).should.eql([
+                ['resumeSession', ['send', 'recv']],
+                'banner closed',
+                'reconcile',
+                ['getDataProducers', null, null],
+            ]);
+        });
+
+        it('joins again when the server did not keep the place, or closed the session', async () => {
+            const client = createResumeClient({ refused: true });
+            client.handleDisconnect('transport close');
+            await client.resumeSession();
+            client.calls.slice(1).should.eql(['recording saved', 'reload']);
+
+            const closed = createResumeClient();
+            closed.handleDisconnect('io server disconnect');
+            closed.calls.should.eql(['recording saved']);
+        });
+
+        it('waits for the next connection when it is lost again while resuming', async () => {
+            const client = createResumeClient({ refused: true });
+            client.handleDisconnect('transport close');
+            client.socket.connected = false;
+            await client.resumeSession();
+            client.resumePending.should.be.true();
+            client.calls.length.should.equal(1);
+        });
+
+        it('aligns what the server missed: mute, raised hand and closed producers', async () => {
+            const client = createResumeClient({
+                producers: new Map([['mic', { paused: true }]]),
+                producerLabel: new Map([['audioType', 'mic']]),
+                serverProducers: [
+                    { id: 'mic', type: 'audioType', paused: false },
+                    { id: 'camera', type: 'videoType', paused: false },
+                ],
+            });
+            client.peer_info = { peer_audio: false, peer_hand: true };
+            client.handleDisconnect('transport close');
+            await client.resumeSession();
+            const calls = plain(client.calls);
+            calls.should.containEql(['pauseProducer', 'audioType']);
+            calls.should.containEql(['producerClosed', 'videoType', false]);
+            calls.should.containEql(['updatePeerInfo', 'audio', false]);
+            calls.should.containEql(['updatePeerInfo', 'hand', true]);
+        });
+
+        it('reacts at once to a network change, without giving up its place while resuming', async () => {
+            const client = createResumeClient({
+                reconnectNow: () => client.calls.push('reconnect now'),
+                checkConnection: async () => true,
+            });
+            const changeNetwork = () => proto.handleNetworkChange.call(client);
+            client.socket.active = true;
+            await changeNetwork();
+            client.calls.splice(0).should.eql(['ice producer', 'ice consumer']);
+
+            client.handleDisconnect('transport close');
+            await changeNetwork();
+            client.calls.should.eql([]);
+
+            client.socket.connected = false;
+            await changeNetwork();
+            client.calls.splice(0).should.eql(['reconnect now']);
+
+            client.socket.active = false;
+            await changeNetwork();
+            client.calls.should.eql([]);
+        });
+
+        it('recovers only the media that was lost meanwhile', async () => {
+            const client = createResumeClient();
+            client.producerTransport.connectionState = 'disconnected';
+            client.consumerTransport.closed = true;
+            client.handleDisconnect('transport close');
+            await client.resumeSession();
+            plain(client.calls)[0].should.eql(['resumeSession', ['send']]);
+            client.calls.slice(-2).should.eql(['ice producer', 'recover consumer']);
+        });
     });
 
     it('shows the retry countdown in the restart banner while reconnecting', () => {

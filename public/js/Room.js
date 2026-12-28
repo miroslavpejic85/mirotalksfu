@@ -39,21 +39,33 @@ const showDocumentPipBtn = !isEmbedded && 'documentPictureInPicture' in window;
  * @property {string[]} transports - The transport mechanisms to use. Default: ['polling', 'websocket']. Here, only ['websocket'] is used.
  * @property {boolean} reconnection - Whether to automatically reconnect if connection is lost. Default: true.
  * @property {number} reconnectionAttempts - Maximum number of reconnection attempts before giving up. Default: Infinity. Here, set to 10.
- * @property {number} reconnectionDelay - How long to initially wait before attempting a new reconnection (in ms). Default: 1000. Here, set to 3000.
+ * @property {number} reconnectionDelay - How long to initially wait before attempting a new reconnection (in ms), then doubled at each attempt. Default: 1000.
  * @property {number} reconnectionDelayMax - Maximum amount of time to wait between reconnections (in ms). Default: 5000. Here, set to 15000.
  * @property {number} timeout - Connection timeout before an error is emitted (in ms). Default: 20000.
+ * @property {Function} auth - Lets the server recognize this page when it reconnects, and send again the events it missed.
  * @property {Object} query - Sends the room id with the handshake so a load balancer can keep all peers of a room on the same node.
  */
 let room_id = getRoomId();
 
+// Secret of this page: the server derives my peer id from it
+const sessionKey = Array.from(window.crypto.getRandomValues(new Uint8Array(32)), (byte) =>
+    byte.toString(16).padStart(2, '0')
+).join('');
+let lastEventSeq = 0;
+
 const socket = io({
+    auth: (callback) => callback({ sessionKey, lastEventSeq }),
     query: { room: room_id },
     transports: ['websocket'],
     reconnection: true,
     reconnectionAttempts: 10,
-    reconnectionDelay: 3000,
+    reconnectionDelay: 1000,
     reconnectionDelayMax: 15000,
     timeout: 20000,
+});
+
+socket.onAny((event, data, seq) => {
+    if (Number.isInteger(seq)) lastEventSeq = seq;
 });
 
 let survey = {
@@ -13418,6 +13430,16 @@ window.addEventListener('popstate', (event) => {
             history.pushState({ sessionActive: true }, '', location.href);
         }
     });
+});
+
+// Leaving the page is not a lost connection: tell it to the server
+window.addEventListener('pagehide', () => {
+    socket.off('disconnect');
+    socket.disconnect();
+});
+window.addEventListener('pageshow', (event) => {
+    // Restored from the back/forward cache, after leaving the room
+    if (event.persisted) window.location.reload();
 });
 
 // Intercept tab close, refresh, or direct URL navigation

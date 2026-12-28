@@ -1805,6 +1805,7 @@
         "Close": "Закрити",
         "Connection interrupted": "З'єднання перервано",
         "Connection lost": "З'єднання втрачено",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "З'єднання із сервером перервано. Дзвінок може тривати, поки ми відновлюємо з'єднання.",
         "Continue broadcast": "Продовжити трансляцію",
         "Continue leaving": "Продовжити вихід",
         "Copy URL": "Копіювати URL",

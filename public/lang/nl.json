@@ -1805,6 +1805,7 @@
         "Close": "Sluiten",
         "Connection interrupted": "Verbinding onderbroken",
         "Connection lost": "Verbinding verbroken",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "De verbinding met de server is verbroken. Je gesprek kan doorgaan terwijl we opnieuw verbinding maken.",
         "Continue broadcast": "Uitzending voortzetten",
         "Continue leaving": "Doorgaan met verlaten",
         "Copy URL": "URL kopiëren",

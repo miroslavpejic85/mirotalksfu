@@ -1805,6 +1805,7 @@
         "Close": "بستن",
         "Connection interrupted": "اتصال قطع شد",
         "Connection lost": "اتصال قطع شد",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "اتصال به سرور قطع شد. ممکن است تماس شما در حین اتصال مجدد ادامه یابد.",
         "Continue broadcast": "ادامه پخش",
         "Continue leaving": "ادامه خروج",
         "Copy URL": "کپی URL",

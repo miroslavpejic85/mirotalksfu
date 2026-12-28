@@ -1805,6 +1805,7 @@
         "Close": "关闭",
         "Connection interrupted": "连接中断",
         "Connection lost": "连接已断开",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "与服务器的连接已中断。在我们重新连接期间，您的通话可能会继续。",
         "Continue broadcast": "继续直播",
         "Continue leaving": "继续离开",
         "Copy URL": "复制 URL",

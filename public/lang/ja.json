@@ -1805,6 +1805,7 @@
         "Close": "閉じる",
         "Connection interrupted": "接続が中断されました",
         "Connection lost": "接続が切断されました",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "サーバーへの接続が中断されました。再接続中も通話は継続できる場合があります。",
         "Continue broadcast": "配信を続ける",
         "Continue leaving": "退出を続行",
         "Copy URL": "URL をコピー",

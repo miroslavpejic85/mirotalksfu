@@ -1805,6 +1805,7 @@
         "Close": "Funga",
         "Connection interrupted": "Muunganisho umekatizwa",
         "Connection lost": "Muunganisho umepotea",
+        "Connection to the server was interrupted. Your call may continue while we reconnect.": "Muunganisho na seva umekatizwa. Simu yako inaweza kuendelea tunapounganisha tena.",
         "Continue broadcast": "Endelea na matangazo",
         "Continue leaving": "Endelea kuondoka",
         "Copy URL": "Nakili URL",
