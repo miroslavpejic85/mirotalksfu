@@ -781,6 +781,12 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     text-align: center;
 }
 
+/* The slider gives way to the label, not the other way around */
+.navbar-dropdown-control > span {
+    flex: 1 0 auto;
+    white-space: nowrap;
+}
+
 .navbar-dropdown-control input[type='range'] {
     width: 88px;
     max-width: 40vw;
