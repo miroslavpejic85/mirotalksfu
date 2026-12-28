@@ -196,11 +196,6 @@ html[data-scheme='light'] body .flatpickr-calendar {
 
 [data-scheme='light'] .form-switch.form-switch-md .form-check-input:not(:checked) {
     background-color: #6e6e78;
-    background-image: radial-gradient(circle, #fff 0 11px, transparent 12px);
-}
-
-[data-scheme='light'] .form-switch.form-switch-md:not(:has(.form-check-input:checked))::after {
-    color: #fff;
 }
 
 [data-scheme='light'] .share-media-popup__field input {
