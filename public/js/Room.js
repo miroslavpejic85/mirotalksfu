@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.81
+ * @version 3.1.82
  *
  */
 
@@ -4444,7 +4444,9 @@ function handleButtons() {
         rc.chatMinimize();
     };
     chatCleanTextButton.onclick = () => {
+        isChatPasteTxt = false;
         rc.cleanMessage();
+        if (!isMobileDevice) chatMessage.focus();
     };
     chatPasteButton.onclick = () => {
         rc.pasteMessage();
@@ -6166,8 +6168,7 @@ function handleInputs() {
     };
     chatMessage.oninput = function () {
         rc.emitChatTyping();
-        if (isChatPasteTxt) return;
-        this.value = replaceEmojiShortcuts(this.value);
+        if (!isChatPasteTxt) this.value = replaceEmojiShortcuts(this.value);
         rc.checkLineBreaks();
         updateChatCharCount();
     };
@@ -6176,6 +6177,16 @@ function handleInputs() {
         isChatPasteTxt = true;
         rc.checkLineBreaks();
     };
+
+    // The text wraps differently when the chat is opened, pinned or resized
+    if (typeof ResizeObserver !== 'undefined') {
+        let inputWidth = 0;
+        new ResizeObserver(() => {
+            if (chatMessage.offsetWidth === inputWidth) return;
+            inputWidth = chatMessage.offsetWidth;
+            requestAnimationFrame(() => rc.checkLineBreaks());
+        }).observe(chatMessage);
+    }
 }
 
 // ####################################################
@@ -6221,6 +6232,7 @@ function handleChatEmojiPicker() {
     // One pick closes the picker (Zoom/Teams style); Shift+click keeps it open to add several
     function addEmojiToMsg(data, event) {
         chatMessage.value += data.native;
+        rc.checkLineBreaks();
         if (event?.shiftKey) return;
         rc.setChatEmojiOpen(false);
         if (!isMobileDevice) chatMessage.focus();
@@ -13483,7 +13495,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.81',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.82',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

@@ -734,6 +734,8 @@
 /* Textarea */
 .chat-input-textarea {
     flex: 1;
+    min-width: 0;
+    box-sizing: border-box; /* checkLineBreaks sets the height, padding included */
     border: none !important;
     outline: none !important;
     background: transparent !important;
@@ -919,9 +921,30 @@
     color: var(--state-on) !important;
 }
 
-.chat-clear-text-btn:hover {
-    background: rgba(239, 68, 68, 0.16);
-    color: #fca5a5;
+/* Inside the input: paste while it is empty, clear once there is text */
+.chat-input-action {
+    width: 30px;
+    height: 30px;
+    margin: 3px -6px 0 4px;
+    opacity: 0;
+    transition:
+        opacity 0.2s ease,
+        background 0.2s ease;
+}
+
+.chat-input-container:is(:hover, :focus-within) .chat-input-action {
+    opacity: 1;
+}
+
+.chat-input-textarea:placeholder-shown ~ #chatCleanTextButton,
+.chat-input-textarea:not(:placeholder-shown) ~ #chatPasteButton {
+    display: none;
+}
+
+@media (hover: none) {
+    .chat-input-action {
+        opacity: 1;
+    }
 }
 
 @container chat-panel (max-width: 420px) {
@@ -944,7 +967,7 @@
     z-index: 0;
     position: absolute;
     left: 5px;
-    bottom: 132px;
+    bottom: calc(95px + var(--chat-input-height, 37px));
     background: var(--menu-bg);
     border: var(--border);
     border-radius: 10px;
@@ -966,9 +989,9 @@
     z-index: 1;
     position: absolute;
     left: 5px;
-    bottom: 132px;
+    bottom: calc(95px + var(--chat-input-height, 37px));
     width: min(352px, calc(100% - 10px));
-    height: min(420px, calc(100% - 140px));
+    height: min(420px, calc(100% - 103px - var(--chat-input-height, 37px)));
     min-height: 220px;
     padding: 8px;
     box-sizing: border-box;
@@ -1087,9 +1110,9 @@
     z-index: 1;
     position: absolute;
     left: 5px;
-    bottom: 132px;
+    bottom: calc(95px + var(--chat-input-height, 37px));
     width: min(260px, calc(100% - 10px));
-    max-height: min(360px, calc(100% - 140px));
+    max-height: min(360px, calc(100% - 103px - var(--chat-input-height, 37px)));
     padding: 8px;
     box-sizing: border-box;
     flex-direction: column;

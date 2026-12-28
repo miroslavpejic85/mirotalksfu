@@ -943,6 +943,7 @@ if (speechRecognition) {
         if (transcript) {
             if (transcript.trim().toLowerCase() != languageHandlers[currentLanguage].commands.chatSend) {
                 chatMessage.value = transcript;
+                rc.checkLineBreaks();
             }
             if (isVoiceCommandsEnabled && isVoiceCommandSupported) {
                 showVoiceCaption(transcript);

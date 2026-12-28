@@ -5114,6 +5114,22 @@
                                     placeholder="Type a message..."
                                     rows="1"
                                 ></textarea>
+                                <button
+                                    id="chatPasteButton"
+                                    class="chat-toolbar-btn chat-input-action hidden"
+                                    type="button"
+                                    aria-label="Paste text"
+                                >
+                                    <i class="fas fa-paste"></i>
+                                </button>
+                                <button
+                                    id="chatCleanTextButton"
+                                    class="chat-toolbar-btn chat-input-action hidden"
+                                    type="button"
+                                    aria-label="Clear text"
+                                >
+                                    <i class="fas fa-xmark"></i>
+                                </button>
                             </div>
                             <span id="chatCharCount" class="chat-char-count" aria-live="polite"></span>
                             <div class="chat-toolbar">
@@ -5183,24 +5199,6 @@
                                             aria-label="Stop speech recognition"
                                         >
                                             <i class="fas fa-microphone"></i>
-                                        </button>
-                                    </div>
-                                    <div class="chat-compose-tool-group chat-text-tool-group" aria-label="Text actions">
-                                        <button
-                                            id="chatPasteButton"
-                                            class="chat-toolbar-btn hidden"
-                                            type="button"
-                                            aria-label="Paste text"
-                                        >
-                                            <i class="fas fa-paste"></i>
-                                        </button>
-                                        <button
-                                            id="chatCleanTextButton"
-                                            class="chat-toolbar-btn chat-clear-text-btn hidden"
-                                            type="button"
-                                            aria-label="Clear text"
-                                        >
-                                            <i class="fas fa-trash"></i>
                                         </button>
                                     </div>
                                 </div>

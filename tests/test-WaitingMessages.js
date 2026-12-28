@@ -26,6 +26,7 @@ function extract(signature, end = '\n    }\n') {
 
 const METHODS = [
     'cleanMessage()',
+    'checkLineBreaks()',
     'async sendMessage()',
     "appendMessage(side, img, fromName, fromId, msg, toId, toName, msgId = '', createdAt = 0)",
     'createSelfNameLabel()',

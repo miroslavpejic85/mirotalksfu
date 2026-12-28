@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.81
+ * @version 3.1.82
  *
  */
 
@@ -9867,7 +9867,6 @@ class RoomClient {
         this.chatDraftPeerId = peer_id;
         chatMessage.value = text;
         isChatPasteTxt = isPasted;
-        chatMessage.setAttribute('rows', '1');
         this.checkLineBreaks();
         updateChatCharCount();
     }
@@ -9883,6 +9882,7 @@ class RoomClient {
         isChatPasteTxt = false;
         this.sendMessage();
         chatMessage.value = draft;
+        this.checkLineBreaks();
     }
 
     addEmojiToMsg(data) {
@@ -9893,7 +9893,7 @@ class RoomClient {
     cleanMessage() {
         this.stopChatTyping();
         chatMessage.value = '';
-        chatMessage.setAttribute('rows', '1');
+        this.checkLineBreaks();
         const charCount = this.getId('chatCharCount');
         if (charCount) {
             charCount.textContent = '';
@@ -9908,6 +9908,8 @@ class RoomClient {
                 chatMessage.value += text;
                 isChatPasteTxt = true;
                 this.checkLineBreaks();
+                updateChatCharCount();
+                if (!isMobileDevice) chatMessage.focus();
             })
             .catch((err) => {
                 console.error('Failed to read clipboard contents: ', err);
@@ -11578,11 +11580,14 @@ class RoomClient {
         return (message.match(/\n/g) || []).length;
     }
 
+    // Fit the chat input to its text: one line when empty, then it grows up to the CSS max-height
     checkLineBreaks() {
-        chatMessage.style.height = '';
-        if (this.getLineBreaks(chatMessage.value) > 0 || chatMessage.value.length > 50) {
-            chatMessage.setAttribute('rows', '2');
-        }
+        chatMessage.style.height = 'auto';
+        const height = chatMessage.scrollHeight;
+        if (!height) return; // hidden chat: measured once shown
+        chatMessage.style.height = `${height}px`;
+        // The emoji, GIF and translation pickers open above the input
+        this.getId('chatRoom')?.style.setProperty('--chat-input-height', `${chatMessage.offsetHeight}px`);
     }
 
     collectMessages(message) {

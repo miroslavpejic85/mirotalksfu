@@ -79,4 +79,21 @@ describe('unsent chat messages', () => {
         rc.switchChatDraft('alice');
         assert.equal(context.chatMessage.value, 'secret');
     });
+
+    it('keeps fitting the input to the text typed after a paste', () => {
+        const roomSource = fs.readFileSync(path.join(__dirname, '..', 'public/js/Room.js'), 'utf8');
+        const start = roomSource.indexOf('function handleInputs() {');
+        vm.runInContext(roomSource.slice(start, roomSource.indexOf('\n}\n', start) + 2), context);
+        let fits = 0;
+        context.rc = { checkLineBreaks: () => fits++, emitChatTyping() {} };
+        context.replaceEmojiShortcuts = (text) => text.replace(':)', '🙂');
+        context.handleInputs();
+
+        context.chatMessage.onpaste();
+        fits = 0;
+        context.chatMessage.value = 'pasted :)';
+        context.chatMessage.oninput();
+        assert.equal(fits, 1);
+        assert.equal(context.chatMessage.value, 'pasted :)', 'pasted text is kept as it is');
+    });
 });
