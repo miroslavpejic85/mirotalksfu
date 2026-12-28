@@ -6,6 +6,7 @@ const settings = JSON.parse(localStorage.getItem('SFU_SETTINGS')) || {};
 console.log('Settings:', settings);
 
 const pollInterval = 5000;
+const waitingAlertDelay = 15000; // a host only passing by to log in must not trigger the email
 
 const pathParts = window.location.pathname.split('/');
 const roomId = filterXSS(pathParts[pathParts.length - 1]);
@@ -21,6 +22,7 @@ window.sessionStorage.roomID = roomId;
 
 let intervalId = null;
 let roomActive = false;
+let waitingAlertSent = false;
 const waitStartTime = Date.now();
 let elapsedTimerId = null;
 
@@ -134,6 +136,7 @@ function checkRoom() {
                     'waitingRoomWaiting',
                     'Waiting for host to start the meeting...'
                 );
+                sendWaitingAlert();
                 scheduleNextCheck();
             }
         })
@@ -141,6 +144,23 @@ function checkRoom() {
             statusEl.textContent = getWaitingRoomText('waitingRoomWaiting', 'Waiting for host to start the meeting...');
             scheduleNextCheck();
         });
+}
+
+// Let the host know by email that someone is waiting (when enabled on the server)
+function sendWaitingAlert() {
+    if (waitingAlertSent || Date.now() - waitStartTime < waitingAlertDelay) return;
+    waitingAlertSent = true;
+
+    // Raw room name: the page keeps it URL-encoded
+    let room = roomId;
+    try {
+        room = decodeURIComponent(roomId);
+    } catch (error) {
+        // malformed percent-encoding: keep it as is
+    }
+    axios.post(`/waitingAlert?room=${encodeURIComponent(roomId)}`, { roomId: room }).catch(function (error) {
+        console.warn('Waiting alert not sent', error.message);
+    });
 }
 
 function scheduleNextCheck() {

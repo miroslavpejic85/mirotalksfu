@@ -5,6 +5,7 @@ const icalGenerator = require('ical-generator').default;
 const he = require('he');
 const { isValidEmail } = require('../Validator');
 const { getJoinRoomPath } = require('../RoomLink');
+const { createSlidingWindowLimiter } = require('../middleware/RateLimiters');
 const config = require('../config');
 const Logger = require('../Logger');
 const log = new Logger('NodeMailer');
@@ -17,6 +18,7 @@ const APP_NAME = config.ui.brand.app.name || 'MiroTalk SFU';
 
 const emailConfig = config.integrations?.email || {};
 const EMAIL_ALERT = emailConfig.alert || false;
+const EMAIL_WAITING = emailConfig.waiting || false;
 const EMAIL_NOTIFY = emailConfig.notify || false;
 const EMAIL_HOST = emailConfig.host || false;
 const EMAIL_PORT = emailConfig.port || false;
@@ -28,6 +30,7 @@ const EMAIL_SEND_TO = emailConfig.sendTo || false;
 if ((EMAIL_ALERT || EMAIL_NOTIFY) && EMAIL_HOST && EMAIL_PORT && EMAIL_USERNAME && EMAIL_PASSWORD && EMAIL_SEND_TO) {
     log.info('Email', {
         alert: EMAIL_ALERT,
+        waiting: EMAIL_WAITING,
         notify: EMAIL_NOTIFY,
         host: EMAIL_HOST,
         port: EMAIL_PORT,
@@ -120,6 +123,37 @@ function sendEmailNotifications(event, data, notifications) {
     return false;
 }
 
+// One email per room every 10 minutes, whatever the number of guests waiting
+const checkWaitingRoomLimit = createSlidingWindowLimiter({ windowMs: 10 * 60 * 1000, max: 1 });
+// The waiting page is public: cap the alerts of the whole server, room names can be made up
+const checkWaitingAlertsLimit = createSlidingWindowLimiter({ windowMs: 60 * 60 * 1000, max: 30 });
+
+/**
+ * A guest is waiting in the lobby or on the "Waiting for host" page.
+ * Goes to the email the presenter saved in the room, else to the global alerts recipient.
+ */
+function sendWaitingAlert(data, notifications = null) {
+    if (!EMAIL_HOST || !EMAIL_PORT || !EMAIL_USERNAME || !EMAIL_PASSWORD) return false;
+
+    const { room_id } = data;
+    const presenterEmail = notifications?.events?.join && notifications?.mode?.email;
+
+    if (EMAIL_NOTIFY && presenterEmail && isValidEmail(presenterEmail)) {
+        if (!checkWaitingRoomLimit(`presenter:${room_id}`)) return false;
+        sendEmail(getWaitingSubject(data), getWaitingBody(data), presenterEmail);
+        return true;
+    }
+
+    if (!EMAIL_ALERT || !EMAIL_WAITING || !EMAIL_SEND_TO) return false;
+    if (!checkWaitingRoomLimit(`alert:${room_id}`)) return false;
+    if (!checkWaitingAlertsLimit('all')) {
+        log.warn('Waiting alert skipped, too many alerts in the last hour', { room_id });
+        return false;
+    }
+    sendEmail(getWaitingSubject(data), getWaitingBody(data));
+    return true;
+}
+
 function sendEmail(subject, body, emailSendTo = false) {
     transport
         .sendMail({
@@ -205,6 +239,45 @@ function getWidgetRoomSubject(data) {
 
 function getWidgetRoomBody(data) {
     return getJoinRoomBody(data);
+}
+
+// ==========
+// Waiting
+// ==========
+
+function getWaitingSubject(data) {
+    return `${APP_NAME} - A guest is waiting in Room ${data.room_id}`;
+}
+
+function getWaitingBody(data) {
+    const { peer_name, room_id, os, browser } = data;
+
+    // Configured URL, not the request Host header: anyone can trigger this email with a forged one
+    const roomUrl = `${String(config.server.hostUrl).replace(/\/+$/, '')}${getJoinRoomPath(room_id)}`;
+
+    const rows = [
+        ['User', peer_name || 'Guest'],
+        ['Os', os],
+        ['Browser', browser],
+        ['Room', room_id],
+        ['Date, Time', getCurrentDataTime()],
+    ].filter(([, value]) => value);
+
+    const cell = 'border: 1px solid #dddddd; text-align: left; padding: 8px;';
+    const escape = (value) => he.encode(he.decode(String(value)));
+
+    return `
+        <h1>A guest is waiting for you</h1>
+        <table style="font-family: arial, sans-serif; border-collapse: collapse; width: 100%;">
+            ${rows
+                .map(
+                    ([label, value]) =>
+                        `<tr><td style="${cell}">${label}</td><td style="${cell}">${escape(value)}</td></tr>`
+                )
+                .join('')}
+        </table>
+        <p><a href="${he.encode(roomUrl)}">Join the room</a></p>
+    `;
 }
 
 // ==========
@@ -387,6 +460,7 @@ function getScheduleMeetingBody(data) {
 module.exports = {
     sendEmailAlert,
     sendEmailNotifications,
+    sendWaitingAlert,
     sendScheduleMeeting,
     SCHEDULE_MEETING_LIMITS,
 };

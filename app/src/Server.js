@@ -59,7 +59,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.85
+ * @version 3.1.86
  *
  */
 
@@ -181,6 +181,7 @@ const {
     checkCreateRoomLimit,
     createRoomLimiterMinutes,
     whipLimiter,
+    waitingAlertLimiter,
     rtcStatsViewerLimiter,
 } = createRateLimiters({ getRequesterKey });
 
@@ -1208,6 +1209,24 @@ function startServer() {
         } else {
             res.status(400).json({ message: 'Unauthorized' });
         }
+    });
+
+    // A guest is still on the "Waiting for host" page: let the host know by email
+    app.post('/waitingAlert', waitingAlertLimiter, async (req, res) => {
+        const { roomId } = checkXSS(req.body) || {};
+
+        if (!(hostCfg.protected || hostCfg.user_auth || OIDC.enabled)) {
+            return res.status(400).json({ message: 'Unauthorized' });
+        }
+        if (!Validator.isValidRoomName(roomId) || roomId.length > 256) {
+            return res.status(400).json({ message: 'Invalid room' });
+        }
+
+        const roomActive = roomList.has(roomId) || (await scaling.isRoomActive(roomId));
+        if (!roomActive) nodemailer.sendWaitingAlert({ room_id: roomId });
+
+        // Same answer whether the email was sent or not: the page is public
+        res.status(200).json({ message: true });
     });
 
     // Check if Widget room active (exists)
@@ -3550,6 +3569,15 @@ function startServer() {
                 log.debug('[Join] - Guest permissions from the token', { room_id: room.id, ...guestPermissions });
             }
 
+            // Email body payload
+            const emailPayload = {
+                room_id: room.id,
+                peer_name: peer_name,
+                domain: socket.handshake.headers.host.split(':')[0],
+                os: os_name ? `${os_name} ${os_version}` : '',
+                browser: browser_name ? `${browser_name} ${browser_version}` : '',
+            };
+
             if ((room.isLobbyEnabled() || room.isGlobalLobbyEnabled()) && !isPresenter) {
                 log.debug(
                     'The user is currently waiting to join the room because the lobby is enabled, and they are not a presenter'
@@ -3561,17 +3589,9 @@ function startServer() {
                     peer_avatar: peer.peer_avatar || false,
                     lobby_status: 'waiting',
                 });
+                nodemailer.sendWaitingAlert(emailPayload, room.getRoomNotifications());
                 return cb('isLobby');
             }
-
-            // Email body payload
-            const emailPayload = {
-                room_id: room.id,
-                peer_name: peer_name,
-                domain: socket.handshake.headers.host.split(':')[0],
-                os: os_name ? `${os_name} ${os_version}` : '',
-                browser: browser_name ? `${browser_name} ${browser_version}` : '',
-            };
 
             const firstJoin = room.getPeersCount() === 1;
             const guestJoin = room.getPeersCount() === 2;

@@ -142,6 +142,13 @@ function createRateLimiters({ getRequesterKey }) {
         text: 'Too many WHIP requests.',
     });
 
+    // Waiting page email alert (per IP). Public endpoint that sends an email.
+    const waitingAlertLimiter = createIpLimiter({
+        windowMs: 10 * MINUTE_MS,
+        max: 5,
+        text: 'Too many waiting alerts.',
+    });
+
     // RTCStats viewer API (per IP). API-key protected, capped to slow down key guessing.
     const rtcStatsViewerLimiter = createIpLimiter({
         windowMs: MINUTE_MS,
@@ -158,8 +165,9 @@ function createRateLimiters({ getRequesterKey }) {
         checkCreateRoomLimit,
         createRoomLimiterMinutes,
         whipLimiter,
+        waitingAlertLimiter,
         rtcStatsViewerLimiter,
     };
 }
 
-module.exports = { createRateLimiters, ipKeyGenerator, minutesLabel };
+module.exports = { createRateLimiters, createSlidingWindowLimiter, ipKeyGenerator, minutesLabel };

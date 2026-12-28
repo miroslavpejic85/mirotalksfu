@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.1.85 - Configuration File
+ * MiroTalk SFU v3.1.86 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -1174,6 +1174,7 @@ module.exports = {
          * Core Settings:
          * -------------
          * - alert      : Enable/disable email alerts [true/false] (default: false)
+         * - waiting    : Also alert when a guest waits in the lobby or on the "Waiting for host" page, needs alert [true/false] (default: false)
          * - notify     : Enable/disable room email notifications [true/false] (default: false)
          * - host       : SMTP server address (default: 'localhost')
          * - port       : SMTP port (default: 1025 for Mailpit, 587 for most providers)
@@ -1203,6 +1204,7 @@ module.exports = {
          */
         email: {
             alert: process.env.EMAIL_ALERTS_ENABLED === 'true',
+            waiting: process.env.EMAIL_WAITING_ALERTS === 'true',
             notify: process.env.EMAIL_NOTIFICATIONS === 'true',
             host: process.env.EMAIL_HOST || 'localhost',
             port: parseInt(process.env.EMAIL_PORT) || 1025,
