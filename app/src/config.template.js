@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.1.83 - Configuration File
+ * MiroTalk SFU v3.1.85 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -875,6 +875,7 @@ module.exports = {
             meetings: process.env.API_ALLOW_MEETINGS === 'true',
             meeting: process.env.API_ALLOW_MEETING !== 'false',
             meetingEnd: process.env.API_ALLOW_MEETING_END === 'true',
+            meetingPeers: process.env.API_ALLOW_MEETING_PEERS === 'true',
             join: process.env.API_ALLOW_JOIN !== 'false',
             token: process.env.API_ALLOW_TOKEN === 'true',
             whip: process.env.API_ALLOW_WHIP !== 'false',

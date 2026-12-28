@@ -59,7 +59,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.83
+ * @version 3.1.85
  *
  */
 
@@ -2325,6 +2325,14 @@ function startServer() {
     // REST API
     // ####################################################
 
+    // Room requests of the REST API, also served to the other cluster nodes
+    const roomHandlers = {
+        getMeeting: ({ room }) => new ServerApi().getMeeting(roomList, room),
+        removePeer: ({ room, peerId, message }) =>
+            new ServerApi().removePeer(roomList, room, peerId, message, { io, whipServer, log }),
+        peerAction: ({ room, peerId, action }) => new ServerApi().peerAction(roomList, room, peerId, action),
+    };
+
     app.get(restApi.basePath + '/stats', async (req, res) => {
         try {
             // Check if endpoint allowed
@@ -2582,6 +2590,70 @@ function startServer() {
             res.status(500).json({ success: false, error: 'Failed to end meeting.' });
         }
     });
+
+    // request meeting details endpoint
+    app.get(restApi.basePath + '/meeting/:room', (req, res) =>
+        handleRoomRequest(req, res, {
+            allowed: 'meetings',
+            type: 'getMeeting',
+            payload: { room: req.params.room },
+        })
+    );
+
+    // request remove participant endpoint
+    app.delete(restApi.basePath + '/meeting/:room/peer/:peerId', (req, res) =>
+        handleRoomRequest(req, res, {
+            allowed: 'meetingPeers',
+            type: 'removePeer',
+            payload: { room: req.params.room, peerId: req.params.peerId, message: req.body?.message },
+            requireOwnSecret: true,
+        })
+    );
+
+    // request participant action endpoint
+    app.post(restApi.basePath + '/meeting/:room/peer/:peerId/action', (req, res) =>
+        handleRoomRequest(req, res, {
+            allowed: 'meetingPeers',
+            type: 'peerAction',
+            payload: { room: req.params.room, peerId: req.params.peerId, action: req.body?.action },
+            requireOwnSecret: true,
+        })
+    );
+
+    async function handleRoomRequest(req, res, { allowed, type, payload, requireOwnSecret = false }) {
+        try {
+            if (restApi.allowed && !restApi.allowed[allowed]) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'This endpoint has been disabled. Please contact the administrator for further information.',
+                });
+            }
+            const { host, authorization } = req.headers;
+            const api = new ServerApi(host, authorization);
+            if (!api.isAuthorized()) {
+                log.debug(`MiroTalk ${type} - Unauthorized`, { header: req.headers, body: req.body });
+                return res.status(403).json({ error: 'Unauthorized!' });
+            }
+            if (requireOwnSecret && api.usesDefaultSecret()) {
+                return res.status(403).json({
+                    success: false,
+                    error: 'Set your own API_KEY_SECRET to use this endpoint.',
+                });
+            }
+            let result = roomHandlers[type](payload);
+            // Cluster: the meeting may be hosted by another node
+            if (!roomList.has(payload.room)) {
+                const remote = await scaling.requestRoomOwner(payload.room, type, payload);
+                if (remote?.result) result = remote.result;
+            }
+            const { status = 200, ...body } = result;
+            res.status(status).json(body);
+            log.debug(`MiroTalk ${type} - Authorized`, { header: req.headers, payload, result: body });
+        } catch (error) {
+            log.error(`MiroTalk ${type} failed`, error);
+            res.status(500).json({ success: false, error: 'Request failed.' });
+        }
+    }
 
     // ####################################################
     // SLACK API
@@ -2908,6 +2980,7 @@ function startServer() {
             describeRoom: scalingAdapter.describeRoom,
             getPlacementRoomId: scalingAdapter.getPlacementRoomId,
             rpcHandlers: {
+                ...roomHandlers,
                 getMeetings: () => new ServerApi().getMeetings(roomList),
                 endMeeting: ({ room, redirect, message }) =>
                     new ServerApi().endMeeting(roomList, room, redirect, message),

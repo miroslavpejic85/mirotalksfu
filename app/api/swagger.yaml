@@ -67,6 +67,30 @@ paths:
                 '403':
                     description: 'Unauthorized!'
     /meeting/{room}:
+        get:
+            tags:
+                - 'meeting'
+            summary: 'Get meeting'
+            description: 'Check if a meeting is active and who is in it. Enabled with API_ALLOW_MEETINGS=true. Use the participant id to remove a participant or send an action.'
+            parameters:
+                - in: path
+                  name: room
+                  required: true
+                  type: string
+                  description: 'The room name/ID'
+            produces:
+                - 'application/json'
+            security:
+                - secretApiKey: []
+            responses:
+                '200':
+                    description: 'Get Meeting done'
+                    schema:
+                        $ref: '#/definitions/MeetingDetailsResponse'
+                '403':
+                    description: 'Unauthorized or endpoint disabled'
+                '404':
+                    description: 'Room not found'
         delete:
             tags:
                 - 'meeting'
@@ -99,6 +123,84 @@ paths:
                     description: 'Unauthorized!'
                 '404':
                     description: 'Room not found'
+    /meeting/{room}/peer/{peerId}:
+        delete:
+            tags:
+                - 'meeting'
+            summary: 'Remove participant'
+            description: 'Remove a participant from an active meeting, with an optional reason shown to them. They are not banned and can join again. Requires API_ALLOW_MEETING_PEERS=true and your own API_KEY_SECRET.'
+            parameters:
+                - in: path
+                  name: room
+                  required: true
+                  type: string
+                  description: 'The room name/ID'
+                - in: path
+                  name: peerId
+                  required: true
+                  type: string
+                  description: 'The participant id, from Get meeting'
+                - in: body
+                  name: body
+                  required: false
+                  schema:
+                      $ref: '#/definitions/RemoveParticipantRequest'
+            consumes:
+                - 'application/json'
+            produces:
+                - 'application/json'
+            security:
+                - secretApiKey: []
+            responses:
+                '200':
+                    description: 'Participant removed'
+                    schema:
+                        $ref: '#/definitions/ParticipantResponse'
+                '403':
+                    description: 'Unauthorized, endpoint disabled or default API_KEY_SECRET'
+                '404':
+                    description: 'Room or participant not found'
+    /meeting/{room}/peer/{peerId}/action:
+        post:
+            tags:
+                - 'meeting'
+            summary: 'Mute, stop camera or screen share'
+            description: "Ask a participant's app to mute the microphone, stop the camera or stop the screen share, the same way a presenter does. The participant can turn it back on. Requires API_ALLOW_MEETING_PEERS=true and your own API_KEY_SECRET."
+            parameters:
+                - in: path
+                  name: room
+                  required: true
+                  type: string
+                  description: 'The room name/ID'
+                - in: path
+                  name: peerId
+                  required: true
+                  type: string
+                  description: 'The participant id, from Get meeting'
+                - in: body
+                  name: body
+                  required: true
+                  schema:
+                      $ref: '#/definitions/ParticipantActionRequest'
+            consumes:
+                - 'application/json'
+            produces:
+                - 'application/json'
+            security:
+                - secretApiKey: []
+            responses:
+                '200':
+                    description: 'Action sent'
+                    schema:
+                        $ref: '#/definitions/ParticipantResponse'
+                '400':
+                    description: 'Invalid action'
+                '403':
+                    description: 'Unauthorized, endpoint disabled or default API_KEY_SECRET'
+                '404':
+                    description: 'Room or participant not found'
+                '409':
+                    description: 'WHIP and IP camera participants can only be removed'
     /join:
         post:
             tags:
@@ -381,6 +483,9 @@ definitions:
     Peer:
         type: object
         properties:
+            id:
+                type: string
+                description: 'Participant id, changes when they rejoin'
             name:
                 type: string
             avatar:
@@ -395,10 +500,53 @@ definitions:
                 type: boolean
             hand:
                 type: boolean
+            lobby:
+                type: boolean
+                description: 'Still waiting in the lobby'
             os:
                 type: string
             browser:
                 type: string
+    MeetingDetailsResponse:
+        type: object
+        properties:
+            success:
+                type: boolean
+            meeting:
+                $ref: '#/definitions/Meeting'
+    RemoveParticipantRequest:
+        type: object
+        properties:
+            message:
+                type: string
+                maxLength: 200
+                description: 'Optional plain-text reason shown to the participant'
+                default: ''
+    ParticipantActionRequest:
+        type: object
+        required:
+            - action
+        properties:
+            action:
+                type: string
+                enum:
+                    - mute
+                    - stopVideo
+                    - stopScreen
+    ParticipantResponse:
+        type: object
+        properties:
+            success:
+                type: boolean
+            message:
+                type: string
+            room:
+                type: string
+            peerId:
+                type: string
+            action:
+                type: string
+                description: 'Only for actions'
 
     Meeting:
         type: object

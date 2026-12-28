@@ -169,12 +169,14 @@ describe('test-ServerAPI', () => {
                     roomId: 'room1',
                     peers: [
                         {
+                            id: 'peer1',
                             name: 'John Doe',
                             presenter: true,
                             video: true,
                             audio: true,
                             screen: false,
                             hand: false,
+                            lobby: false,
                             os: 'Windows 10',
                             browser: 'Chrome 100',
                         },
@@ -465,6 +467,66 @@ describe('test-ServerAPI', () => {
 
             result.should.deepEqual({ success: true, message: 'Meeting ended', room: 'room1' });
             roomList.has('room1').should.be.false();
+        });
+    });
+
+    describe('participants', () => {
+        const createRoom = (peer = {}) => {
+            const peers = new Map([['peer1', { peer_info: {}, ...peer }]]);
+            return {
+                id: 'room1',
+                peers,
+                getPeer: (id) => peers.get(id),
+                sendTo: sinon.stub(),
+                ipCameras: { handlePeerAction: sinon.stub() },
+            };
+        };
+
+        it('should report missing rooms, participants and invalid actions', () => {
+            const roomList = new Map([['room1', createRoom()]]);
+
+            serverApi.getMeeting(roomList, 'nope').status.should.equal(404);
+            serverApi.removePeer(roomList, 'room1', 'nope').status.should.equal(404);
+            serverApi.peerAction(roomList, 'room1', 'peer1', 'eject').status.should.equal(400);
+            serverApi.peerAction(roomList, 'room1', 'peer1', 'toString').status.should.equal(400);
+        });
+
+        it('should map actions to the notifications the clients handle', () => {
+            const room = createRoom();
+            const roomList = new Map([['room1', room]]);
+
+            for (const action of ['mute', 'stopVideo', 'stopScreen']) {
+                serverApi.peerAction(roomList, 'room1', 'peer1', action).success.should.be.true();
+            }
+
+            room.sendTo.args.map(([, , data]) => data.action).should.deepEqual(['mute', 'hide', 'stop']);
+        });
+
+        it('should remove a participant, escaping the reason and enforcing the exit', () => {
+            const clock = sinon.useFakeTimers();
+            const room = createRoom();
+            const socket = { room_id: 'room1', disconnect: sinon.stub() };
+            const io = { sockets: { sockets: new Map([['peer1', socket]]) } };
+
+            serverApi.removePeer(new Map([['room1', room]]), 'room1', 'peer1', '<b>bye</b>', { io });
+
+            room.sendTo.firstCall.args[2].message.should.equal('&lt;b&gt;bye&lt;/b&gt;');
+            socket.disconnect.called.should.be.false();
+            clock.runAll();
+            socket.disconnect.calledOnceWith(true).should.be.true();
+        });
+
+        it('should stop the source of media-only participants and refuse other actions', () => {
+            const whip = createRoom({ isWhip: true, isMediaOnly: true });
+            const camera = createRoom({ isIpCamera: true, isMediaOnly: true });
+            const whipServer = { closeSessionByPeerId: sinon.stub() };
+
+            serverApi.removePeer(new Map([['room1', whip]]), 'room1', 'peer1', '', { whipServer });
+            serverApi.removePeer(new Map([['room1', camera]]), 'room1', 'peer1');
+
+            whipServer.closeSessionByPeerId.calledWith('peer1').should.be.true();
+            camera.ipCameras.handlePeerAction.calledWith('peer1', 'eject').should.be.true();
+            serverApi.peerAction(new Map([['room1', whip]]), 'room1', 'peer1', 'mute').status.should.equal(409);
         });
     });
 

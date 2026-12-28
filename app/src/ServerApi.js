@@ -1,7 +1,9 @@
 'use strict';
 
+const he = require('he');
 const jwt = require('jsonwebtoken');
 const { encryptPayload } = require('./TokenPayload');
+const { scheduleForcedDisconnect } = require('./ForcedExit');
 
 const config = require('./config');
 const { getJwtKeys } = require('./JwtSecret');
@@ -11,6 +13,39 @@ const { parseGuestPermissions } = require('./GuestPermissions');
 
 const JWT_EXP = config.security?.jwt?.exp || '1h';
 const EJECT_MESSAGE_MAX_LENGTH = 200;
+const DEFAULT_API_KEY_SECRET = 'mirotalksfu_default_secret';
+// API action name => 'peerAction' notification the participant's app already handles
+const PEER_ACTIONS = { mute: 'mute', stopVideo: 'hide', stopScreen: 'stop' };
+
+function describePeers(room) {
+    return Array.from(room.peers, ([id, { peer_info }]) => {
+        const { os_name, os_version, browser_name, browser_version } = peer_info;
+        return {
+            id,
+            name: peer_info.peer_name,
+            presenter: peer_info.peer_presenter,
+            video: peer_info.peer_video,
+            audio: peer_info.peer_audio,
+            screen: peer_info.peer_screen,
+            hand: peer_info.peer_hand,
+            lobby: Boolean(peer_info.peer_lobby),
+            os: os_name ? `${os_name} ${os_version}` : '',
+            browser: browser_name ? `${browser_name} ${browser_version}` : '',
+        };
+    });
+}
+
+function findPeer(roomList, room, peerId) {
+    const roomObj = roomList.get(room);
+    if (!roomObj) return { failure: { success: false, status: 404, error: 'Room not found' } };
+    const peer = roomObj.getPeer(peerId);
+    if (!peer) return { failure: { success: false, status: 404, error: 'Participant not found' } };
+    return { roomObj, peer };
+}
+
+function getPeerNotification(peerId, action, message = '') {
+    return { from_peer_name: 'API', peer_id: peerId, action, message, broadcast: false };
+}
 
 module.exports = class ServerApi {
     // Plain-text reason shown to participants when a meeting is ended (clients render it escaped)
@@ -36,6 +71,10 @@ module.exports = class ServerApi {
         return true;
     }
 
+    usesDefaultSecret() {
+        return this._api_key_secret === DEFAULT_API_KEY_SECRET;
+    }
+
     getStats(roomList, timestamp = new Date().toISOString()) {
         const totalUsers = Array.from(roomList.values()).reduce((total, room) => total + room.peers.size, 0);
         const totalRooms = roomList.size;
@@ -55,38 +94,46 @@ module.exports = class ServerApi {
     }
 
     getMeetings(roomList) {
-        const meetings = Array.from(roomList.entries()).map(([id, room]) => {
-            const peers = Array.from(room.peers.values()).map(
-                ({
-                    peer_info: {
-                        peer_name,
-                        peer_presenter,
-                        peer_video,
-                        peer_audio,
-                        peer_screen,
-                        peer_hand,
-                        os_name,
-                        os_version,
-                        browser_name,
-                        browser_version,
-                    },
-                }) => ({
-                    name: peer_name,
-                    presenter: peer_presenter,
-                    video: peer_video,
-                    audio: peer_audio,
-                    screen: peer_screen,
-                    hand: peer_hand,
-                    os: os_name ? `${os_name} ${os_version}` : '',
-                    browser: browser_name ? `${browser_name} ${browser_version}` : '',
-                })
-            );
-            return {
-                roomId: id,
-                peers: peers,
-            };
-        });
-        return meetings;
+        return Array.from(roomList.entries()).map(([id, room]) => ({ roomId: id, peers: describePeers(room) }));
+    }
+
+    getMeeting(roomList, room) {
+        const roomObj = roomList.get(room);
+        if (!roomObj) return { success: false, status: 404, error: 'Room not found' };
+        return { success: true, meeting: { roomId: room, peers: describePeers(roomObj) } };
+    }
+
+    removePeer(roomList, room, peerId, message, { io, whipServer, log } = {}) {
+        const { roomObj, peer, failure } = findPeer(roomList, room, peerId);
+        if (failure) return failure;
+
+        // Media-only peers have no socket: stop their source instead
+        if (peer.isWhip) {
+            whipServer.closeSessionByPeerId(peerId, 'eject by API');
+        } else if (peer.isIpCamera) {
+            roomObj.ipCameras.handlePeerAction(peerId, 'eject');
+        } else {
+            // Clients render the reason as HTML
+            const reason = he.escape(ServerApi.normalizeEjectMessage(message));
+            roomObj.sendTo(peerId, 'peerAction', getPeerNotification(peerId, 'eject', reason));
+            scheduleForcedDisconnect(io, roomObj, [peerId], 'eject', log);
+        }
+        return { success: true, message: 'Participant removed', room, peerId };
+    }
+
+    // Like the same action from a presenter: the participant's app applies it and can undo it
+    peerAction(roomList, room, peerId, action) {
+        if (!Object.hasOwn(PEER_ACTIONS, action)) {
+            const actions = Object.keys(PEER_ACTIONS).join(', ');
+            return { success: false, status: 400, error: `Invalid action, use one of: ${actions}` };
+        }
+        const { roomObj, peer, failure } = findPeer(roomList, room, peerId);
+        if (failure) return failure;
+        if (peer.isMediaOnly) {
+            return { success: false, status: 409, error: 'This participant only supports being removed' };
+        }
+        roomObj.sendTo(peerId, 'peerAction', getPeerNotification(peerId, PEER_ACTIONS[action]));
+        return { success: true, message: 'Action sent', room, peerId, action };
     }
 
     endMeeting(roomList, room, redirect = '', message = '') {
