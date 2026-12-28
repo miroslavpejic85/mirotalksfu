@@ -33,7 +33,6 @@ prod dependencies: {
     sanitize-filename       : https://www.npmjs.com/package/sanitize-filename
     sdp-transform           : https://www.npmjs.com/package/sdp-transform
     socket.io               : https://www.npmjs.com/package/socket.io
-    swagger-ui-express      : https://www.npmjs.com/package/swagger-ui-express
     uuid                    : https://www.npmjs.com/package/uuid
 }
 
@@ -141,7 +140,6 @@ function cancelQuizBroadcast(quizId) {
     quizBroadcastTimers.delete(quizId);
 }
 const yaml = require('js-yaml');
-const swaggerUi = require('swagger-ui-express');
 const swaggerDocument = yaml.load(fs.readFileSync(path.join(__dirname, '/../api/swagger.yaml'), 'utf8'));
 const Sentry = require('@sentry/node');
 const Discord = require('./Discord');
@@ -640,6 +638,7 @@ const OIDC = config?.security?.oidc || { enabled: false };
 
 // directory
 const dir = {
+    apiDocs: path.join(__dirname, '../api/docs'),
     public: path.join(__dirname, '../../public'),
     rec: path.join(__dirname, config?.media?.recording?.dir || 'rec'),
     rtmp: path.join(__dirname, config?.media?.rtmp?.dir || 'rtmp'),
@@ -924,7 +923,9 @@ function startServer() {
         })
     ); // Handles URL-encoded payloads
     app.use(express.raw({ type: 'video/webm', limit: '50mb' })); // Handles raw binary data
-    app.use(restApi.basePath + '/docs', swaggerUi.serve, swaggerUi.setup(swaggerDocument)); // api docs
+    // API docs (Scalar), generated from app/api/swagger.yaml
+    app.get(restApi.basePath + '/docs/openapi.json', (req, res) => res.json(swaggerDocument));
+    app.use(restApi.basePath + '/docs', express.static(dir.apiDocs));
 
     // Logs requests
     /*
