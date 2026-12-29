@@ -111,4 +111,16 @@ describe('Socket.IO chat message sender identity', () => {
             ]
         );
     });
+
+    it('does not relay messages that are too long or too complex', () => {
+        const { handlers, room } = setup();
+
+        for (const peer_msg of ['x'.repeat(100001), '<div>'.repeat(5000), undefined]) {
+            handlers.message({ ...forged('carol-id'), peer_msg });
+            handlers.message({ ...forged('all'), peer_msg });
+        }
+        handlers.message(null);
+
+        assert.equal(room.sendTo.callCount + room.broadCast.callCount, 0);
+    });
 });

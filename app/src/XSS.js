@@ -3,6 +3,7 @@
 const { JSDOM } = require('jsdom');
 const DOMPurify = require('dompurify');
 const he = require('he');
+const { parse, defaultTreeAdapter } = require('parse5');
 
 // Initialize DOMPurify with jsdom
 const window = new JSDOM('').window;
@@ -67,15 +68,74 @@ function cleanAttributes(node) {
 purify.addHook('beforeSanitizeAttributes', cleanAttributes);
 chatPurify.addHook('beforeSanitizeAttributes', cleanAttributes);
 
+// The time to parse and sanitize HTML explodes with nested tags or many attributes, freezing the server for everyone:
+// limits far above any real message. Counted by the parser jsdom uses, so both see the same elements
+const MAX_DEPTH = 100; // of the tags in a string, and of the arrays and objects holding it
+const MAX_WORK = 100000; // for all the strings of a checkXSS call: every node costs its depth, plus NODE_WORK
+const NODE_WORK = 10;
+const MAX_TAG_ATTRIBUTES = 100;
+
+class TooComplexError extends Error {}
+
+function assertSimpleHtml(html, budget) {
+    let depth = 0;
+    const addWork = (nodes = 1) => {
+        budget.work += nodes * NODE_WORK + depth;
+        if (budget.work > MAX_WORK) throw new TooComplexError('too many HTML nodes');
+    };
+    parse(html, {
+        treeAdapter: {
+            ...defaultTreeAdapter,
+            createElement(tagName, namespace, attrs) {
+                if (attrs.length > MAX_TAG_ATTRIBUTES) throw new TooComplexError('too many HTML attributes');
+                addWork(1 + attrs.length);
+                return defaultTreeAdapter.createElement(tagName, namespace, attrs);
+            },
+            createCommentNode(data) {
+                addWork();
+                return defaultTreeAdapter.createCommentNode(data);
+            },
+            // Badly nested tags: the parser moves the elements
+            detachNode(node) {
+                addWork();
+                defaultTreeAdapter.detachNode(node);
+            },
+            onItemPush() {
+                if (++depth > MAX_DEPTH) throw new TooComplexError('HTML nested too deeply');
+            },
+            onItemPop() {
+                depth--;
+            },
+        },
+        scriptingEnabled: false,
+    });
+}
+
+function sanitizeHtml(purifier, html, budget) {
+    if (!html.includes('<')) return purifier.sanitize(html);
+    if (budget.work > MAX_WORK) return '';
+    try {
+        assertSimpleHtml(html, budget);
+    } catch (error) {
+        if (!(error instanceof TooComplexError)) throw error;
+        if (!budget.isLogged) log.warn('Text dropped', { reason: error.message, length: html.length });
+        budget.isLogged = true;
+        return '';
+    }
+    return purifier.sanitize(html);
+}
+
 // Main function to check and sanitize data
 // chatFields: keys of dataObject that hold a chat message. It is sanitized as it is: decoding it first
 // would change its links (%26, %2F) and drop text like List<String>
 const checkXSS = (dataObject, chatFields = []) => {
     try {
-        return sanitizeData(dataObject, chatFields);
+        return sanitizeData(dataObject, { work: 0, depth: 0 }, chatFields);
     } catch (error) {
         log.error('Sanitization error:', error);
-        return dataObject; // Return original data in case of error
+        // Never the original data: it is not sanitized
+        if (typeof dataObject === 'string') return '';
+        return Array.isArray(dataObject) ? [] : {};
     }
 };
 
@@ -93,29 +153,30 @@ function safeDecodeURIComponent(str) {
     }
 }
 
-function sanitizeData(data, chatFields = []) {
+function sanitizeData(data, budget, chatFields = []) {
     if (typeof data === 'string') {
         // Decode HTML entities and URL encoded content
         const decodedData = needsDecoding(data) ? he.decode(safeDecodeURIComponent(data)) : he.decode(data);
-        return purify.sanitize(decodedData);
-    }
-
-    if (Array.isArray(data)) {
-        return data.map((item) => sanitizeData(item));
+        return sanitizeHtml(purify, decodedData, budget);
     }
 
     if (data && typeof data === 'object') {
-        return sanitizeObject(data, chatFields);
+        if (++budget.depth > MAX_DEPTH) throw new TooComplexError('data nested too deeply');
+        const sanitized = Array.isArray(data)
+            ? data.map((item) => sanitizeData(item, budget))
+            : sanitizeObject(data, budget, chatFields);
+        budget.depth--;
+        return sanitized;
     }
 
     return data; // For numbers, booleans, null, undefined
 }
 
 // Sanitize object properties
-function sanitizeObject(obj, chatFields) {
+function sanitizeObject(obj, budget, chatFields) {
     return Object.keys(obj).reduce((acc, key) => {
         const isChatMessage = chatFields.includes(key) && typeof obj[key] === 'string';
-        acc[key] = isChatMessage ? chatPurify.sanitize(obj[key]) : sanitizeData(obj[key]);
+        acc[key] = isChatMessage ? sanitizeHtml(chatPurify, obj[key], budget) : sanitizeData(obj[key], budget);
         return acc;
     }, {});
 }

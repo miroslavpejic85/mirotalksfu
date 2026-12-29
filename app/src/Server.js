@@ -59,7 +59,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.86
+ * @version 3.1.88
  *
  */
 
@@ -6111,9 +6111,12 @@ function startServer() {
         socket.on('message', (dataObject) => {
             if (!roomExists(socket)) return;
 
+            // Same limit as editChatMessage
+            if (typeof dataObject?.peer_msg !== 'string' || dataObject.peer_msg.length > 100000) return;
+
             const data = checkXSS(dataObject, ['peer_msg']);
 
-            if (!Validator.isValidData(data)) return;
+            if (!Validator.isValidData(data) || !data.peer_msg?.trim()) return;
 
             const { room, peer } = getRoomAndPeer(socket);
 
