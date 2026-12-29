@@ -595,6 +595,8 @@
 .chat .chat-history .message-data img {
     border-radius: 50%;
     width: 36px;
+    height: 36px;
+    object-fit: cover;
 }
 
 .chat .chat-history .message-data-time {

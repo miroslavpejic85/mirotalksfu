@@ -6926,9 +6926,11 @@ body.room-bg-active #videoMediaContainer.mouse-light {
 
 .left-msg-transcription .msg-transcription-img {
     margin: 0px 5px 5px 0px;
+    flex-shrink: 0;
     width: 32px;
     height: 32px;
-    border-radius: 50px;
+    border-radius: 50%;
+    object-fit: cover;
 }
 
 /*--------------------------------------------------------------
