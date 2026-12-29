@@ -5,12 +5,17 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const { PROVIDERS } = require('../app/src/AiAccess');
+const checkXSS = require('../app/src/XSS');
 const sinon = require('sinon');
 
 const serverSource = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'Server.js'), 'utf8');
 const messageSource = serverSource.slice(
     serverSource.indexOf("        socket.on('message',"),
     serverSource.indexOf("        socket.on('chatTyping',")
+);
+const editSource = serverSource.slice(
+    serverSource.indexOf("        socket.on('editChatMessage',"),
+    serverSource.indexOf("        socket.on('getChatGPT',")
 );
 
 describe('Socket.IO chat message sender identity', () => {
@@ -31,12 +36,12 @@ describe('Socket.IO chat message sender identity', () => {
             roomExists: () => true,
             getRoomAndPeer: () => ({ room, peer }),
             getIpSocket: () => '127.0.0.1',
-            checkXSS: (data) => data,
+            checkXSS,
             Validator: { isValidData: (data) => Boolean(data && typeof data === 'object') },
             log: { debug: sinon.spy(), warn: sinon.spy() },
         });
 
-        vm.runInContext(messageSource, context);
+        vm.runInContext(messageSource + editSource, context);
 
         return { handlers, room };
     }
@@ -88,5 +93,22 @@ describe('Socket.IO chat message sender identity', () => {
         assert.equal(action, 'message');
         assert.equal(data.peer_id, 'bob-id');
         assert.equal(data.peer_avatar, 'https://example.com/bob.png');
+    });
+
+    it('relays private and edited messages as they were written', () => {
+        const { handlers, room } = setup();
+        const url = 'https://example.com/?next=%2Fa%3Fx%3D1%26y%3D2';
+        const peer_msg = `<pre>use List&lt;String&gt;\n<a href="${url}" target="_blank">${url}</a></pre>`;
+
+        handlers.message({ ...forged('carol-id'), peer_msg });
+        handlers.editChatMessage({ msg_id: 'bob-id_1', to_peer_id: 'carol-id', peer_msg });
+
+        assert.deepEqual(
+            room.sendTo.args.map(([target, action, data]) => [target, action, data.peer_msg]),
+            [
+                ['carol-id', 'message', peer_msg],
+                ['carol-id', 'editChatMessage', peer_msg],
+            ]
+        );
     });
 });

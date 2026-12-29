@@ -18,6 +18,16 @@ purify.setConfig({
     ALLOWED_URI_REGEXP: /^(?!\s*(?:data|javascript|vbscript|file|view-source)\s*:)/i, // Disallow dangerous URIs (case-insensitive, ignores leading whitespace)
 });
 
+// Chat messages are HTML made by the sender's page: allow the formatting it can hold too (Markdown, pasted lines)
+const CHAT_TAGS =
+    'a img div span svg g p br hr pre code strong em del h1 h2 h3 h4 h5 h6 blockquote ul ol li table thead tbody tr th td';
+const chatPurify = DOMPurify(window);
+chatPurify.setConfig({
+    ALLOWED_TAGS: CHAT_TAGS.split(' '),
+    ALLOWED_ATTR: ['href', 'src', 'title', 'id', 'class', 'target', 'width', 'height', 'alt', 'start', 'align'],
+    ALLOWED_URI_REGEXP: /^(?!\s*(?:data|javascript|vbscript|file|view-source)\s*:)/i,
+});
+
 // Clean problematic attributes
 function cleanAttributes(node) {
     if (node.nodeType === window.Node.ELEMENT_NODE) {
@@ -55,11 +65,14 @@ function cleanAttributes(node) {
 
 // Hook to clean specific attributes that can cause XSS
 purify.addHook('beforeSanitizeAttributes', cleanAttributes);
+chatPurify.addHook('beforeSanitizeAttributes', cleanAttributes);
 
 // Main function to check and sanitize data
-const checkXSS = (dataObject) => {
+// chatFields: keys of dataObject that hold a chat message. It is sanitized as it is: decoding it first
+// would change its links (%26, %2F) and drop text like List<String>
+const checkXSS = (dataObject, chatFields = []) => {
     try {
-        return sanitizeData(dataObject);
+        return sanitizeData(dataObject, chatFields);
     } catch (error) {
         log.error('Sanitization error:', error);
         return dataObject; // Return original data in case of error
@@ -80,7 +93,7 @@ function safeDecodeURIComponent(str) {
     }
 }
 
-function sanitizeData(data) {
+function sanitizeData(data, chatFields = []) {
     if (typeof data === 'string') {
         // Decode HTML entities and URL encoded content
         const decodedData = needsDecoding(data) ? he.decode(safeDecodeURIComponent(data)) : he.decode(data);
@@ -88,20 +101,21 @@ function sanitizeData(data) {
     }
 
     if (Array.isArray(data)) {
-        return data.map(sanitizeData);
+        return data.map((item) => sanitizeData(item));
     }
 
     if (data && typeof data === 'object') {
-        return sanitizeObject(data);
+        return sanitizeObject(data, chatFields);
     }
 
     return data; // For numbers, booleans, null, undefined
 }
 
 // Sanitize object properties
-function sanitizeObject(obj) {
+function sanitizeObject(obj, chatFields) {
     return Object.keys(obj).reduce((acc, key) => {
-        acc[key] = sanitizeData(obj[key]);
+        const isChatMessage = chatFields.includes(key) && typeof obj[key] === 'string';
+        acc[key] = isChatMessage ? chatPurify.sanitize(obj[key]) : sanitizeData(obj[key]);
         return acc;
     }, {});
 }

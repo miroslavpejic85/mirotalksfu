@@ -6111,7 +6111,7 @@ function startServer() {
         socket.on('message', (dataObject) => {
             if (!roomExists(socket)) return;
 
-            const data = checkXSS(dataObject);
+            const data = checkXSS(dataObject, ['peer_msg']);
 
             if (!Validator.isValidData(data)) return;
 
@@ -6293,7 +6293,7 @@ function startServer() {
             if (['ChatGPT', 'DeepSeek'].includes(to_peer_id)) return;
 
             if (dataObject.peer_msg.length > 100000) return;
-            const peer_msg = checkXSS(dataObject.peer_msg);
+            const { peer_msg } = checkXSS({ peer_msg: dataObject.peer_msg }, ['peer_msg']);
             if (typeof peer_msg !== 'string' || !peer_msg.trim()) return;
 
             const { room, peer } = getRoomAndPeer(socket);
