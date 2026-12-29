@@ -420,6 +420,38 @@ describe('chat message actions', () => {
         assert.match(rc.formatMsg(GIF_URL), /^<img src=/);
     });
 
+    it('shows < and > as typed in pasted lines and Markdown code', () => {
+        const { window } = setup();
+        const methods = [
+            'formatMsg(msg, useMarkdown = isChatMarkdownOn)',
+            'isValidHttpURL(input)',
+            'unescapeTags(text)',
+            'getPre(input)',
+        ];
+        window.eval(`var isChatMarkdownOn = false, isChatPasteTxt = false;
+            window.filterXSS = (text) => text.replace(/</g, '&lt;').replace(/>/g, '&gt;');
+            window.Formatter = class { ${methods.map(extractMethod).join('\n')} };`);
+        const rc = Object.assign(new window.Formatter(), {
+            isHtml: () => false,
+            getLineBreaks: (s) => s.split('\n').length,
+        });
+        window.console.log = () => {};
+        const code = 'if (a < 2 && b > 1)\n  List<String> x;';
+
+        const pre = window.document.createElement('div');
+        pre.innerHTML = rc.formatMsg(code);
+        assert.equal(pre.innerHTML.startsWith('<pre>'), true);
+        assert.equal(pre.textContent, code);
+
+        const tokens = ['code', 'codespan', 'text'].map((type) => ({ type, text: 'a &lt; b' }));
+        window.marked = { parse: (text, { walkTokens }) => (tokens.forEach(walkTokens), text) };
+        assert.equal(rc.formatMsg('a < b', true), 'a &lt; b');
+        assert.deepEqual(
+            tokens.map(({ text }) => text),
+            ['a < b', 'a < b', 'a &lt; b']
+        );
+    });
+
     it('replaces emoji shortcuts but keeps plain text like "Agenda:Demo"', () => {
         const source = [
             room.match(/^const chatInputEmoji = \{[\s\S]*?^\};/m)[0],

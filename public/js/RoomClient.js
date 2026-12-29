@@ -11449,7 +11449,13 @@ class RoomClient {
             //if (this.isVideoTypeSupported(message)) return this.getIframe(message);
             return this.getLink(message);
         }
-        if (useMarkdown) return marked.parse(message);
+        if (useMarkdown) {
+            // marked escapes code by itself
+            const walkTokens = (token) => {
+                if (['code', 'codespan'].includes(token.type)) token.text = this.unescapeTags(token.text);
+            };
+            return marked.parse(message, { walkTokens });
+        }
         if (isChatPasteTxt && this.getLineBreaks(message) > 1) {
             isChatPasteTxt = false;
             return this.getPre(message);
@@ -11550,8 +11556,13 @@ class RoomClient {
         return div.firstChild.outerHTML;
     }
 
+    // filterXSS escapes < and >: undo it for text that is escaped again when it becomes HTML
+    unescapeTags(text) {
+        return text.replace(/&lt;/g, '<').replace(/&gt;/g, '>');
+    }
+
     getPre(input) {
-        const text = filterXSS(input);
+        const text = this.unescapeTags(filterXSS(input));
         const pre = document.createElement('pre');
         const div = document.createElement('div');
         pre.textContent = text;
