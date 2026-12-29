@@ -299,16 +299,16 @@ describe('AI access filter of the participants list', () => {
 
     afterEach(() => dom.window.close());
 
-    it('shows only the people with, or without, access and everyone when picked again', () => {
+    it('shows the public chat and only the people with, or without, access, and everyone when picked again', () => {
         render({ bob: true, carol: false, dave: false });
         const everyone = shown();
 
         context.toggleParticipantsAIFilter('with');
-        assert.deepEqual(shown(), ['bob']);
-        assert.equal(document.getElementById('chatConversationsCount').textContent, '1 conversation');
+        assert.deepEqual(shown(), ['all', 'bob']);
+        assert.equal(document.getElementById('chatConversationsCount').textContent, '2 conversations');
 
         context.toggleParticipantsAIFilter('without');
-        assert.deepEqual(shown(), ['carol', 'dave']);
+        assert.deepEqual(shown(), ['all', 'carol', 'dave']);
         assert.equal(isLit(), true);
 
         context.toggleParticipantsAIFilter('without');
@@ -320,7 +320,7 @@ describe('AI access filter of the participants list', () => {
         render({ bob: true, carol: false, dave: false });
         context.toggleParticipantsAIFilter('without');
         render({ bob: true, carol: true, dave: false });
-        assert.deepEqual(shown(), ['dave']);
+        assert.deepEqual(shown(), ['all', 'dave']);
 
         render({ bob: true, carol: true, dave: true });
         assert.equal(isLit(), false);
