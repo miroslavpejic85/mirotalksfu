@@ -8690,6 +8690,8 @@ class RoomClient {
         const hideBar = () => {
             cancelHide();
             menus.forEach((menu) => menu.classList.remove('show'));
+            // Another tile took over while this one was waiting to hide: leave its bar alone
+            if (videoBar.classList.contains('hidden')) return;
             setCamerasBorderNone();
             hideVideoMenuBar('ALL');
         };

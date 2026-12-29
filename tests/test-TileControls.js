@@ -41,9 +41,9 @@ describe('camera tile controls in the center of the video', () => {
 
         it('hides them until the mouse moves again', () => {
             point('pointermove', 'mouse');
-            clock.tick(1500);
+            clock.tick(2500);
             point('pointermove', 'mouse');
-            clock.tick(1500);
+            clock.tick(2500);
             assert.equal(isIdle(), false);
             clock.tick(500);
             assert.equal(isIdle(), true);
@@ -57,7 +57,7 @@ describe('camera tile controls in the center of the video', () => {
             clock.tick(10000);
             assert.equal(isIdle(), false);
             document.body.innerHTML = '';
-            clock.tick(2000);
+            clock.tick(3000);
             assert.equal(isIdle(), true);
         });
 

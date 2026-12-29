@@ -89,6 +89,23 @@ describe('video tile header (videoMenuBar) hover and tap', () => {
         assert.equal(menu.classList.contains('show'), false);
     });
 
+    it('keeps the header of the next tile when the previous one closes its menu late', () => {
+        setup();
+        const next = document.createElement('div');
+        next.id = 'next';
+        next.innerHTML = '<div id="next__vb" class="videoMenuBar hidden"></div>';
+        document.body.appendChild(next);
+        client.handleVB('next', 'next__vb');
+
+        enter(tile, outside);
+        leave(tile, next);
+        enter(next, tile);
+        clock.tick(1000);
+        assert.equal(document.getElementById('next__vb').classList.contains('hidden'), false);
+        assert.equal(isBarVisible(), false);
+        assert.equal(menu.classList.contains('show'), false);
+    });
+
     it('does not replay the entrance or toggle a kept-visible header on hover or tap', () => {
         setup({ keepVisible: true });
         enter(tile, outside);
