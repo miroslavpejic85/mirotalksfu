@@ -638,6 +638,11 @@
     display: none;
 }
 
+/* Plain text: keep the line breaks and the indentation. Links, Markdown and <pre> have their own elements */
+.chat .chat-history .message > span:not(:has(*)) {
+    white-space: pre-wrap;
+}
+
 .chat .chat-history .my-message {
     background: color-mix(in srgb, var(--room-switch-accent) 22%, var(--select-bg));
     border: 1px solid transparent;

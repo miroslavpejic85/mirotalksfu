@@ -122,6 +122,24 @@ describe('chat message actions', () => {
         assert.deepEqual(spoken, ['hello there']);
     });
 
+    it('keeps the line breaks of plain text, not the ones between HTML elements', () => {
+        const { window, rc } = setup();
+        const { document } = window;
+        const style = document.createElement('style');
+        style.textContent = fs.readFileSync(path.join(__dirname, '..', 'public', 'css', 'GroupChat.css'), 'utf8');
+        document.head.appendChild(style);
+        document.body.className = 'chat';
+        document.getElementById('chatPublicMessages').className = 'chat-history';
+
+        const whiteSpace = (msg) => {
+            const li = rc.appendMessage('left', '', 'Me', 'me', msg, 'all', 'all');
+            return window.getComputedStyle(li.querySelector('.message > span')).whiteSpace;
+        };
+        assert.equal(whiteSpace('first line\nsecond line'), 'pre-wrap');
+        assert.equal(whiteSpace('&lt;ul&gt;\n  &lt;li&gt;one&lt;/li&gt;\n&lt;/ul&gt;'), 'pre-wrap');
+        assert.notEqual(whiteSpace('<h1>Title</h1>\n<p>text</p>\n'), 'pre-wrap');
+    });
+
     it('hides Speech for image messages in the AI assistant chats', () => {
         const { window, rc } = setup();
         rc.appendMessage('left', '', 'Me', 'me', `<img src="${GIF_URL}">`, 'ChatGPT', 'ChatGPT');
