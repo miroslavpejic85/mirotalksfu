@@ -256,7 +256,6 @@ function handleRules(isPresenter, roomSetup = true) {
         BUTTONS.settings.tabRTMPStreamingBtn = true;
         BUTTONS.settings.lockRoomButton = BUTTONS.settings.lockRoomButton && !isRoomLocked;
         BUTTONS.settings.unlockRoomButton = BUTTONS.settings.lockRoomButton && isRoomLocked;
-        BUTTONS.settings.sendEmailInvitation = true;
 
         show(editorUnlockBtn);
         show(transcriptionAllLi);
@@ -329,6 +328,8 @@ function handleRules(isPresenter, roomSetup = true) {
     updateJoinLockButtons();
     BUTTONS.settings.sendEmailInvitation ? show(sendEmailInvitation) : hide(sendEmailInvitation);
     BUTTONS.settings.sendEmailInvitation ? show(participantsEmailInviteBtn) : hide(participantsEmailInviteBtn);
+    // The share card is for guests too: only the server config hides its email invitation
+    buttonsBaseline.settings.sendEmailInvitation ? show(shareCardActions) : hide(shareCardActions);
     BUTTONS.settings.micOptionsButton ? show(micOptionsButton) : hide(micOptionsButton);
     BUTTONS.settings.tabNotificationsBtn ? show(tabNotificationsBtn) : hide(tabNotificationsBtn);
     BUTTONS.settings.tabModerator ? show(tabModeratorBtn) : hide(tabModeratorBtn);
