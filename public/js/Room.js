@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.97
+ * @version 3.1.98
  *
  */
 
@@ -12372,22 +12372,23 @@ function adaptAspectRatio(participantsCount) {
 // HANDLE INIT VIRTUAL BACKGROUND AND BLUR
 // ####################################################
 
-// Desktop: action buttons stay under the video (left), background images move next to the devices (right)
-const initImageGridDesktopQuery = window.matchMedia('(min-width: 1025px)');
+// Two columns: action buttons stay under the video (left), background images move next to the devices (right)
+// Same breakpoints as the pre-join card in Room.css
+const initImageGridColumnsQuery = window.matchMedia('(min-width: 769px), (min-width: 560px) and (max-height: 540px)');
 
 function placeInitImageGrid() {
     const imageGrid = getId('imageGrid');
     const controlsGrid = getId('initImageGridControls');
     const devices = initUser.querySelector('.initComands');
     if (!imageGrid || !controlsGrid || !devices) return;
-    if (initImageGridDesktopQuery.matches) {
+    if (initImageGridColumnsQuery.matches) {
         if (imageGrid.parentElement !== devices) devices.appendChild(imageGrid);
     } else if (imageGrid.previousElementSibling !== controlsGrid) {
         controlsGrid.after(imageGrid);
     }
 }
 
-initImageGridDesktopQuery.addEventListener('change', placeInitImageGrid);
+initImageGridColumnsQuery.addEventListener('change', placeInitImageGrid);
 placeInitImageGrid();
 
 function hideInitImageGrids() {
@@ -13560,7 +13561,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.97',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.1.98',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

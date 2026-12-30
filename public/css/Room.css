@@ -557,8 +557,22 @@ body {
 --------------------------------------------------------------*/
 
 .init-modal-size {
+    /* Stacked preview: what is left of the screen after the controls, the name and Join */
+    --init-rest-height: 515px;
+    --init-extra-height: 0px;
+    --init-preview-max: clamp(100px, 100vh - var(--init-rest-height) - var(--init-extra-height), 34vh);
     width: min(1024px, calc(100vw - 32px)) !important;
     height: auto !important;
+}
+
+@supports (height: 100dvh) {
+    .init-modal-size {
+        --init-preview-max: clamp(100px, 100dvh - var(--init-rest-height) - var(--init-extra-height), 34vh);
+    }
+}
+
+.init-modal-size:has(#initMediaNotice:not([hidden])) {
+    --init-extra-height: 35px;
 }
 
 .init-modal-size .swal2-title {
@@ -573,7 +587,7 @@ body {
     z-index: 9999;
     display: flex;
     align-items: center;
-    gap: var(--space-4);
+    gap: var(--space-6);
     padding: var(--space-1);
     text-align: left;
 }
@@ -581,6 +595,7 @@ body {
 .init-video-container {
     position: relative;
     width: 100%;
+    min-width: 0;
     overflow: hidden;
     border: none;
     border-radius: var(--radius-lg);
@@ -687,8 +702,10 @@ body {
     display: flex;
     flex-wrap: wrap;
     align-content: flex-start;
+    flex: 1 1 82%; /* 55 / 45 next to the 100% wide preview, all the width without it */
     gap: 6px;
     width: 100%;
+    min-width: 0;
 }
 
 .init-user select {
@@ -969,8 +986,8 @@ body {
     border-radius: var(--radius-md);
 }
 
-/* Pre-join: background images sit next to the devices, so give them room instead of an inner scrollbar */
-@media screen and (min-width: 1025px) {
+/* Pre-join, two columns: background images sit next to the devices, so give them room instead of an inner scrollbar */
+@media screen and (min-width: 769px), screen and (min-width: 560px) and (max-height: 540px) {
     .initComands > #imageGrid {
         flex: 1 1 100%;
         grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
@@ -988,26 +1005,8 @@ body {
     }
 }
 
-/*---------------------------
-<= 1024px SCREEN, or no camera available (compact stacked card on every screen size) */
-@media screen and (max-width: 1024px) {
-    .init-modal-size {
-        width: min(520px, calc(100vw - 24px)) !important;
-    }
-    .init-user {
-        flex-direction: column;
-        gap: var(--space-3);
-    }
-    .initComands {
-        --init-btn-width: 42px;
-        justify-content: center;
-    }
-    .init-user .initComands > button {
-        height: 42px;
-    }
-}
-
-@media screen and (min-width: 1025px) {
+/* No camera available: compact card with the preview stacked above the controls, except on short wide screens. */
+@media screen and (max-width: 559px), screen and (min-height: 541px) {
     .init-modal-size:has(.init-user.no-camera) {
         width: min(520px, calc(100vw - 24px)) !important;
     }
@@ -1016,7 +1015,192 @@ body {
         gap: var(--space-3);
     }
     .init-user.no-camera .initComands {
+        flex: 0 0 auto;
         justify-content: center;
+    }
+    .init-user.no-camera :is(#initVideo, .init-video-off) {
+        max-height: var(--init-preview-max);
+    }
+}
+
+/* Tablet portrait & phones: stack preview above the controls. */
+@media screen and (max-width: 559px), screen and (max-width: 768px) and (min-height: 541px) {
+    .init-modal-size {
+        width: min(520px, calc(100vw - 24px)) !important;
+    }
+    .init-user {
+        flex-direction: column;
+        gap: var(--space-3);
+    }
+    .init-user :is(#initVideo, .init-video-off) {
+        max-height: var(--init-preview-max);
+    }
+    .initComands {
+        --init-btn-width: 42px;
+        flex: 0 0 auto;
+        justify-content: center;
+    }
+    .init-user .initComands > button {
+        height: 42px;
+    }
+}
+
+@media screen and (max-width: 480px) {
+    .init-modal-size .swal2-html-container {
+        margin: 12px 12px 0;
+    }
+    .init-modal-size .swal2-input-label {
+        margin-top: var(--space-4);
+    }
+    .init-modal-size #usernameInput {
+        width: calc(100% - 32px);
+        margin-inline: 16px;
+    }
+    #initUsernameEmojiButton {
+        margin-inline-start: 22px;
+    }
+    .swal2-popup.init-modal-size:not(.swal2-toast):not(.breakout-swal) .swal2-actions {
+        width: calc(100% - 32px);
+        margin-inline: 16px;
+    }
+    .swal2-popup.init-modal-size .swal2-actions .swal2-confirm {
+        width: 100%;
+        margin-inline: 0;
+    }
+}
+
+/* Short screens (small laptops, phones with the browser bars): less air, so Join stays visible. */
+@media screen and (max-height: 720px) {
+    .init-modal-size {
+        --init-rest-height: 445px;
+        padding-bottom: 12px !important;
+    }
+    .init-modal-size .swal2-title {
+        padding-top: 10px;
+        font-size: 20px;
+    }
+    .init-modal-size .swal2-html-container {
+        margin-top: 8px;
+        margin-bottom: 0;
+    }
+    .init-user,
+    .init-user.no-camera {
+        gap: 10px 16px;
+    }
+    .init-user select {
+        height: 44px;
+        min-height: 44px;
+    }
+    .init-user select:first-of-type {
+        margin-top: 0;
+    }
+    .init-modal-size .swal2-input-label {
+        margin-top: 10px;
+    }
+    .init-modal-size #usernameInput {
+        margin-top: 4px;
+    }
+    .swal2-popup.init-modal-size:not(.swal2-toast):not(.breakout-swal) .swal2-actions {
+        margin-top: 8px;
+    }
+    .swal2-popup.init-modal-size .swal2-validation-message {
+        margin-top: 8px;
+        padding-block: 0;
+    }
+    .init-video-off {
+        gap: 4px;
+    }
+    .init-video-off-avatar {
+        width: 48px;
+        height: 48px;
+        margin-bottom: 0;
+        font-size: 18px;
+    }
+    .init-video-off-avatar.initials {
+        font-size: 20px;
+    }
+    .init-video-off-text {
+        font-size: 14px;
+    }
+}
+
+/* Short wide screens (phones turned sideways): two columns, with the name and Join on one row. */
+@media screen and (min-width: 560px) and (max-height: 540px) {
+    .init-modal-size {
+        grid-template-columns: minmax(0, 1fr) auto !important;
+        width: min(1024px, calc(100vw - 20px)) !important;
+        padding-bottom: 8px !important;
+    }
+    .init-modal-size > :is(.swal2-title, .swal2-html-container, .swal2-validation-message) {
+        grid-column: 1 / -1;
+    }
+    .init-modal-size .swal2-title {
+        padding-top: 6px;
+    }
+    .init-modal-size .swal2-html-container {
+        margin-inline: 16px;
+    }
+    .init-user :is(#initVideo, .init-video-off) {
+        max-height: calc(100vh - 150px);
+        max-height: calc(100dvh - 150px);
+    }
+    .init-user select {
+        height: 40px;
+        min-height: 40px;
+    }
+    .init-user .initComands > button {
+        height: 40px;
+    }
+    /* Open background picker: the images take the place of the device lists, the preview makes room for the actions */
+    .initComands:has(> #imageGrid[style*='grid']) > select {
+        display: none !important;
+    }
+    .initComands > #imageGrid {
+        max-height: min(200px, calc(100vh - 185px));
+        max-height: min(200px, calc(100dvh - 185px));
+        margin-top: 0;
+    }
+    .init-video-container:has(> #initImageGridControls[style*='grid']) :is(#initVideo, .init-video-off) {
+        max-height: calc(100vh - 200px);
+        max-height: calc(100dvh - 200px);
+    }
+    /* Kept for screen readers: the placeholder already says what to type */
+    .init-modal-size .swal2-input-label {
+        position: absolute;
+        width: 1px;
+        height: 1px;
+        margin: 0;
+        overflow: hidden;
+        clip-path: inset(50%);
+    }
+    .init-modal-size #usernameInput {
+        grid-row: 3;
+        grid-column: 1;
+        width: auto;
+        height: 44px;
+        margin: 8px 0 0;
+        margin-inline-start: 20px;
+    }
+    #initUsernameEmojiButton {
+        grid-row: 3;
+        grid-column: 1;
+        align-self: center;
+        margin: 8px 0 0;
+        margin-inline-start: 26px;
+    }
+    .swal2-popup.init-modal-size:not(.swal2-toast):not(.breakout-swal) .swal2-actions {
+        grid-row: 3;
+        grid-column: 2;
+        width: auto;
+        margin: 8px 0 0;
+        margin-inline: 12px 20px;
+        padding: 0;
+    }
+    .swal2-popup.init-modal-size .swal2-actions .swal2-confirm {
+        min-width: 0;
+        min-height: 44px;
+        margin: 0;
+        padding-block: 0;
     }
 }
 
@@ -1098,7 +1282,7 @@ body {
 }
 
 /* Bigger action icons on desktop, mobile keeps the compact size */
-@media screen and (min-width: 1025px) {
+@media screen and (min-width: 769px) and (min-height: 541px) {
     #initImageGridControls {
         gap: 10px;
         padding: 10px 6px;
