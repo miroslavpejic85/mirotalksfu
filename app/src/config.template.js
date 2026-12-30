@@ -765,7 +765,8 @@ module.exports = {
          * - protected      : Enable/disable host protection globally
          * - user_auth      : Require every participant to log in before joining (also with users_from_db=true)
          * - users_from_db  : Fetch users from API/database instead of local config
-         * - maxAttempts    : Maximum login attempts before temporary block
+         * - maxAttempts    : Maximum login attempts per client IP and username before temporary block
+         *                    (behind a reverse proxy set TRUST_PROXY, or all clients share the proxy IP)
          * - minBlockTime   : Block duration in minutes after max attempts exceeded
          *
          * API Integration:

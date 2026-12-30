@@ -1,7 +1,8 @@
 'use strict';
 
-const { rateLimit } = require('express-rate-limit');
+const { rateLimit, ipKeyGenerator: groupIpBySubnet } = require('express-rate-limit');
 const config = require('../config');
+const checkXSS = require('../XSS');
 const { resolveTrustProxy, getForwardedIp } = require('../ClientIp');
 
 const MINUTE_MS = 60 * 1000;
@@ -9,6 +10,18 @@ const trustProxy = resolveTrustProxy(config);
 
 // Extract client IP (only trust X-Forwarded-For when behind a trusted reverse proxy)
 const ipKeyGenerator = (req) => getForwardedIp(req.headers, trustProxy) || req.socket?.remoteAddress || req.ip;
+
+/**
+ * Login attempts key: client IP + username, so failed attempts from one IP never lock the account for the others.
+ * - IPv6 addresses are grouped by subnet, a client can't get new attempts by rotating them
+ * - the username is sanitized as in POST /login, or "admin<b></b>" would get new attempts for "admin"
+ */
+const loginKeyGenerator = (req) => {
+    const username = String(checkXSS(req.body?.username) ?? '')
+        .trim()
+        .toLowerCase();
+    return `${groupIpBySubnet(ipKeyGenerator(req))}|${username}`;
+};
 
 // Pluralize "N minute(s)" consistently across limiter messages
 const minutesLabel = (n) => `${n} minute${n === 1 ? '' : 's'}`;
@@ -70,7 +83,7 @@ function createSlidingWindowLimiter({ windowMs, max }) {
  * @param {(req) => string} deps.getRequesterKey - per-requester key (OIDC user > token user > IP)
  */
 function createRateLimiters({ getRequesterKey }) {
-    // Login attempts
+    // Login attempts (per IP and username)
     const maxAttempts = config?.security?.host?.maxAttempts || 5;
     const minBlockTime = config?.security?.host?.minBlockTime || 15; // minutes
     const loginLimiter = rateLimit({
@@ -79,7 +92,7 @@ function createRateLimiters({ getRequesterKey }) {
         message: {
             message: `Too many login attempts. Please try again after ${minutesLabel(minBlockTime)}.`,
         },
-        keyGenerator: (req) => req.body?.username || ipKeyGenerator(req),
+        keyGenerator: loginKeyGenerator,
     });
 
     // Room scheduler
