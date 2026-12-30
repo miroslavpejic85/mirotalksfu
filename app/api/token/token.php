@@ -1,6 +1,6 @@
 <?php
 
-$API_KEY_SECRET = "mirotalksfu_default_secret";
+$API_KEY_SECRET = "your_api_key_secret";
 $MIROTALK_URL = "https://sfu.mirotalk.com/api/v1/token";
 #$MIROTALK_URL = "http://localhost:3010/api/v1/token";
 

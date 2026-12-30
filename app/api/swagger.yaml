@@ -128,7 +128,7 @@ paths:
             tags:
                 - 'meeting'
             summary: 'Remove participant'
-            description: 'Remove a participant from an active meeting, with an optional reason shown to them. They are not banned and can join again. Requires API_ALLOW_MEETING_PEERS=true and your own API_KEY_SECRET.'
+            description: 'Remove a participant from an active meeting, with an optional reason shown to them. They are not banned and can join again. Requires API_ALLOW_MEETING_PEERS=true.'
             parameters:
                 - in: path
                   name: room
@@ -157,7 +157,7 @@ paths:
                     schema:
                         $ref: '#/definitions/ParticipantResponse'
                 '403':
-                    description: 'Unauthorized, endpoint disabled or default API_KEY_SECRET'
+                    description: 'Unauthorized or endpoint disabled'
                 '404':
                     description: 'Room or participant not found'
     /meeting/{room}/peer/{peerId}/action:
@@ -165,7 +165,7 @@ paths:
             tags:
                 - 'meeting'
             summary: 'Mute, stop camera or screen share'
-            description: "Ask a participant's app to mute the microphone, stop the camera or stop the screen share, the same way a presenter does. The participant can turn it back on. Requires API_ALLOW_MEETING_PEERS=true and your own API_KEY_SECRET."
+            description: "Ask a participant's app to mute the microphone, stop the camera or stop the screen share, the same way a presenter does. The participant can turn it back on. Requires API_ALLOW_MEETING_PEERS=true."
             parameters:
                 - in: path
                   name: room
@@ -196,7 +196,7 @@ paths:
                 '400':
                     description: 'Invalid action'
                 '403':
-                    description: 'Unauthorized, endpoint disabled or default API_KEY_SECRET'
+                    description: 'Unauthorized or endpoint disabled'
                 '404':
                     description: 'Room or participant not found'
                 '409':
@@ -287,7 +287,7 @@ securityDefinitions:
         type: 'apiKey'
         name: 'authorization'
         in: 'header'
-        description: 'Format like this: authorization: {API_KEY_SECRET}'
+        description: 'Format like this: authorization: {API_KEY_SECRET}. Every request is refused while API_KEY_SECRET is unset or still the old published default.'
 
 definitions:
     StatsResponse:

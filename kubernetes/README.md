@@ -84,7 +84,7 @@ export KUBECONFIG=$PWD/kubernetes/local/kubeconfig.yaml && kubectl -n mirotalk g
 
 What differs from production ([local/kustomization.yaml](local/kustomization.yaml)): hosts are `*.localhost:8443` with
 Traefik's self-signed certificate, the announced IP is `127.0.0.1` (Docker publishes the media ports there), 2 workers.
-If `production/.env` doesn't exist yet, `run.sh` creates it from `.env.template` with a random `JWT_SECRET`.
+If `production/.env` doesn't exist yet, `run.sh` creates it from `.env.template` with random `JWT_SECRET` and `API_KEY_SECRET`.
 Only one node runs locally: cluster redirects between nodes need real servers (or one DNS name per node).
 
 ## Requirements
@@ -175,8 +175,8 @@ cp ../../.env.template .env
 
 - **`.env`**: your usual MiroTalk settings. It is shared by every node, so secrets are identical everywhere.
   **`JWT_SECRET` is required** (`openssl rand -hex 32`), the server won't start without it
-  (the same applies to `OIDC_SECRET` when `OIDC_ENABLED=true`). Also set `API_KEY_SECRET`,
-  `HOST_*`, `OIDC_*`, ... as you need.
+  (the same applies to `OIDC_SECRET` when `OIDC_ENABLED=true`). Also set your own `API_KEY_SECRET`
+  (the REST API is refused without it), `HOST_*`, `OIDC_*`, ... as you need.
 - **[kustomization.yaml](production/kustomization.yaml)**: `NODE_DOMAIN`, `SERVER_HOST_URL`, `SFU_NUM_WORKERS` (≤ vCPUs per node).
   These, and the per-node values in [mirotalksfu.yaml](production/mirotalksfu.yaml), **override the same keys in `.env`**.
   `TRUST_PROXY=1` counts Traefik only. With a proxy or CDN in front of it (e.g. Cloudflare proxied DNS) set `2`, and list its IP ranges in the Traefik `forwardedHeaders.trustedIPs`, otherwise Traefik drops the client IP it sends.

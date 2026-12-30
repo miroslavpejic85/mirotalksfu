@@ -4,14 +4,13 @@
 
 Create a meeting with a `HTTP request` containing the `API_KEY` sent to MiroTalk’s server. The response contains a `meeting` URL that can be `embedded` in your client within an `iframe`.
 
-The `API_KEY` is defined in the `app/src/config.js`, change it with your own.
+The `API_KEY` is `API_KEY_SECRET` in your `.env`. Set your own, every request is refused while it is empty or still the old published default:
 
-```js
-api: {
-    // app/api
-    keySecret: 'mirotalksfu_default_secret',
-}
+```bash
+API_KEY_SECRET=your_api_key_secret # generate it with: openssl rand -hex 32
 ```
+
+Then use the same value in the examples below.
 
 Some examples demonstrating how to call the API:
 

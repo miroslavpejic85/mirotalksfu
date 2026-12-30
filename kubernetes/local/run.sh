@@ -37,11 +37,13 @@ ensure_env() {
         log "Using existing $ENV_FILE"
         return
     fi
-    log "Creating $ENV_FILE from .env.template with a random JWT_SECRET"
+    log "Creating $ENV_FILE from .env.template with random JWT_SECRET and API_KEY_SECRET"
     cp "$K8S_DIR/../.env.template" "$ENV_FILE"
-    local secret
-    secret="$(openssl rand -hex 32)"
-    sed -i.bak "s/^JWT_SECRET=.*/JWT_SECRET=$secret/" "$ENV_FILE" && rm -f "$ENV_FILE.bak"
+    local jwt_secret api_key_secret
+    jwt_secret="$(openssl rand -hex 32)"
+    api_key_secret="$(openssl rand -hex 32)"
+    sed -i.bak -e "s/^JWT_SECRET=.*/JWT_SECRET=$jwt_secret/" \
+        -e "s/^API_KEY_SECRET=.*/API_KEY_SECRET=$api_key_secret/" "$ENV_FILE" && rm -f "$ENV_FILE.bak"
 }
 
 import_image() {

@@ -64,15 +64,21 @@ module.exports = class ServerApi {
         this._api_key_secret = config.api.keySecret;
     }
 
+    // False while API_KEY_SECRET is unset or still the published default: the REST API stays closed
+    static hasOwnSecret() {
+        const keySecret = config.api?.keySecret;
+        return typeof keySecret === 'string' && keySecret !== '' && keySecret !== DEFAULT_API_KEY_SECRET;
+    }
+
     isAuthorized() {
-        if (!this._api_key_secret || typeof this._api_key_secret !== 'string') return false;
+        if (!ServerApi.hasOwnSecret()) return false;
         if (!this._authorization || typeof this._authorization !== 'string') return false;
         if (this._authorization !== this._api_key_secret) return false;
         return true;
     }
 
-    usesDefaultSecret() {
-        return this._api_key_secret === DEFAULT_API_KEY_SECRET;
+    getUnauthorizedError() {
+        return ServerApi.hasOwnSecret() ? 'Unauthorized!' : 'Set your own API_KEY_SECRET to use the REST API.';
     }
 
     getStats(roomList, timestamp = new Date().toISOString()) {

@@ -1635,12 +1635,11 @@ function startServer() {
     // Dumps contain participants' network/device data: require the REST API key (never the default one)
     function checkRtcStatsApiKey(req, res, next) {
         res.set('Cache-Control', 'no-store');
-        const apiKeySecret = config?.api?.keySecret;
-        if (!apiKeySecret || typeof apiKeySecret !== 'string' || apiKeySecret === 'mirotalksfu_default_secret') {
+        if (!ServerApi.hasOwnSecret()) {
             return res.status(403).json({ error: 'Set a strong API_KEY_SECRET to use the RTCStats viewer' });
         }
         const authorization = req.headers['authorization'];
-        if (typeof authorization !== 'string' || !safeCompareSecret(authorization, apiKeySecret)) {
+        if (typeof authorization !== 'string' || !safeCompareSecret(authorization, config.api.keySecret)) {
             log.debug('RTCStats viewer - Unauthorized', { ip: getIP(req) });
             return res.status(401).json({ error: 'Unauthorized' });
         }
@@ -2391,7 +2390,7 @@ function startServer() {
                     header: req.headers,
                     body: req.body,
                 });
-                return res.status(403).json({ error: 'Unauthorized!' });
+                return res.status(403).json({ error: api.getUnauthorizedError() });
             }
 
             const stats = api.getStats(roomList);
@@ -2441,7 +2440,7 @@ function startServer() {
                 header: req.headers,
                 body: req.body,
             });
-            return res.status(403).json({ error: 'Unauthorized!' });
+            return res.status(403).json({ error: api.getUnauthorizedError() });
         }
         // Get meetings (cluster: plus the meetings hosted by the other nodes)
         const meetings = api.getMeetings(roomList);
@@ -2473,7 +2472,7 @@ function startServer() {
                 header: req.headers,
                 body: req.body,
             });
-            return res.status(403).json({ error: 'Unauthorized!' });
+            return res.status(403).json({ error: api.getUnauthorizedError() });
         }
         // setup meeting URL
         const meetingURL = api.getMeetingURL();
@@ -2502,7 +2501,7 @@ function startServer() {
                 header: req.headers,
                 body: req.body,
             });
-            return res.status(403).json({ error: 'Unauthorized!' });
+            return res.status(403).json({ error: api.getUnauthorizedError() });
         }
         const { error } = api.checkPermissions(req.body?.token);
         if (error) return res.status(400).json({ error });
@@ -2533,7 +2532,7 @@ function startServer() {
                 header: req.headers,
                 body: req.body,
             });
-            return res.status(403).json({ error: 'Unauthorized!' });
+            return res.status(403).json({ error: api.getUnauthorizedError() });
         }
         const { error } = api.checkPermissions(req.body);
         if (error) return res.status(400).json({ error });
@@ -2564,7 +2563,7 @@ function startServer() {
                 header: req.headers,
                 body: req.body,
             });
-            return res.status(403).json({ error: 'Unauthorized!' });
+            return res.status(403).json({ error: api.getUnauthorizedError() });
         }
         if (!whipServer.enabled) {
             return res.status(404).json({ error: 'WHIP is not enabled on this server' });
@@ -2606,7 +2605,7 @@ function startServer() {
                     header: req.headers,
                     body: req.body,
                 });
-                return res.status(403).json({ error: 'Unauthorized!' });
+                return res.status(403).json({ error: api.getUnauthorizedError() });
             }
             // End the meeting
             const { room } = req.params;
@@ -2646,7 +2645,6 @@ function startServer() {
             allowed: 'meetingPeers',
             type: 'removePeer',
             payload: { room: req.params.room, peerId: req.params.peerId, message: req.body?.message },
-            requireOwnSecret: true,
         })
     );
 
@@ -2656,11 +2654,10 @@ function startServer() {
             allowed: 'meetingPeers',
             type: 'peerAction',
             payload: { room: req.params.room, peerId: req.params.peerId, action: req.body?.action },
-            requireOwnSecret: true,
         })
     );
 
-    async function handleRoomRequest(req, res, { allowed, type, payload, requireOwnSecret = false }) {
+    async function handleRoomRequest(req, res, { allowed, type, payload }) {
         try {
             if (restApi.allowed && !restApi.allowed[allowed]) {
                 return res.status(403).json({
@@ -2672,13 +2669,7 @@ function startServer() {
             const api = new ServerApi(host, authorization);
             if (!api.isAuthorized()) {
                 log.debug(`MiroTalk ${type} - Unauthorized`, { header: req.headers, body: req.body });
-                return res.status(403).json({ error: 'Unauthorized!' });
-            }
-            if (requireOwnSecret && api.usesDefaultSecret()) {
-                return res.status(403).json({
-                    success: false,
-                    error: 'Set your own API_KEY_SECRET to use this endpoint.',
-                });
+                return res.status(403).json({ error: api.getUnauthorizedError() });
             }
             let result = roomHandlers[type](payload);
             // Cluster: the meeting may be hosted by another node
@@ -2977,9 +2968,11 @@ function startServer() {
             }
             log.info('Server config', getServerConfig());
 
-            // Warn if default secrets are still in use
-            if (config.api?.keySecret === 'mirotalksfu_default_secret') {
-                log.warn('WARNING: API_KEY_SECRET is set to the default value. Change it before deploying!');
+            // Warn if secrets are missing or still the published defaults
+            if (!ServerApi.hasOwnSecret()) {
+                log.warn(
+                    'WARNING: API_KEY_SECRET is unset or set to the default value. REST API requests will be rejected until you set your own (e.g. "openssl rand -hex 32")'
+                );
             }
             if (rtmpEnabled) {
                 const rtmpApiSecret = rtmpCfg?.apiSecret || '';

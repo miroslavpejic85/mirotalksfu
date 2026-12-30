@@ -38,6 +38,23 @@ describe('test-ServerAPI', () => {
             serverApi = new ServerApi(host, 'wrong-key');
             serverApi.isAuthorized().should.be.false();
         });
+
+        it('should refuse the published default secret, also when it matches', () => {
+            const publishedDefault = 'mirotalksfu_default_secret';
+            sinon.restore();
+            sinon.stub(config.api, 'keySecret').value(publishedDefault);
+            serverApi = new ServerApi(host, publishedDefault);
+            serverApi.isAuthorized().should.be.false();
+            serverApi.getUnauthorizedError().should.match(/API_KEY_SECRET/);
+        });
+
+        it('should refuse every request when the secret is not set', () => {
+            for (const unset of [undefined, '']) {
+                sinon.restore();
+                sinon.stub(config.api, 'keySecret').value(unset);
+                new ServerApi(host, unset).isAuthorized().should.be.false();
+            }
+        });
     });
 
     describe('getStats', () => {

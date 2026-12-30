@@ -852,7 +852,7 @@ module.exports = {
      * Security Settings:
      * -----------------
      * - keySecret : Authentication secret for API requests
-     *               (Always override default in production)
+     *               (openssl rand -hex 32). Unset or left to the old published default, the REST API is refused
      *
      * Endpoint Control:
      * -----------------
