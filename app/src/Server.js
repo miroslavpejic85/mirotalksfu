@@ -3553,7 +3553,6 @@ function startServer() {
             const emailPayload = {
                 room_id: room.id,
                 peer_name: peer_name,
-                domain: socket.handshake.headers.host?.split(':')[0] || '',
                 os: os_name ? `${os_name} ${os_version}` : '',
                 browser: browser_name ? `${browser_name} ${browser_version}` : '',
             };

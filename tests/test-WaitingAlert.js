@@ -26,11 +26,11 @@ function setup(email = {}) {
             },
         },
     };
-    const { sendWaitingAlert } = proxyquire('../app/src/lib/nodemailer', {
+    const mailer = proxyquire('../app/src/lib/nodemailer', {
         nodemailer: { createTransport: () => ({ sendMail }) },
         '../config': { ...config, '@noCallThru': true },
     });
-    return { sendWaitingAlert, sendMail };
+    return { ...mailer, sendMail };
 }
 
 describe('test-WaitingAlert', () => {
@@ -74,5 +74,26 @@ describe('test-WaitingAlert', () => {
         assert.doesNotMatch(html, /<img|evil\.com/);
         const href = require('he').decode(html.match(/href="([^"]+)"/)[1]);
         assert.equal(href, 'https://sfu.example.com/join/?room=my%20room');
+    });
+
+    it('escapes guest values and links to the configured host in the join, widget and notification emails', () => {
+        const { sendEmailAlert, sendEmailNotifications, sendMail } = setup();
+        const data = {
+            room_id: 'my room',
+            peer_name: '<a href="https://evil.example/phish">Click here</a>',
+            os: '<img src="https://evil.example/track.png">',
+            browser: '&lt;b&gt;Chrome',
+            domain: 'forged.example',
+        };
+        sendEmailAlert('join', data);
+        sendEmailAlert('widget', data);
+        sendEmailNotifications('join', data, PRESENTER);
+        assert.equal(sendMail.callCount, 3);
+        for (const [{ html }] of sendMail.args) {
+            assert.doesNotMatch(html, /<a |<img|<b>|&amp;lt;|forged\.example/);
+            const text = require('he').decode(html);
+            for (const value of [data.peer_name, data.os, '<b>Chrome']) assert.ok(text.includes(value));
+            assert.ok(text.includes('<td>https://sfu.example.com/join/?room=my%20room</td>'));
+        }
     });
 });
