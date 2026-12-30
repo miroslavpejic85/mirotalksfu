@@ -80,14 +80,25 @@
             return video;
         }
 
-        async play() {
+        // play() stays pending while a live track delivers no frames: do not wait for it forever
+        async play(timeoutMs = 10000) {
+            let timer;
+            const timeout = new Promise((resolve, reject) => {
+                timer = setTimeout(
+                    () => reject(new VFX.VideoEffectsError('SOURCE_TIMEOUT', 'The camera did not deliver any frame')),
+                    timeoutMs
+                );
+            });
             try {
-                await this.video.play();
+                await Promise.race([this.video.play(), timeout]);
             } catch (error) {
+                if (error?.code === 'SOURCE_TIMEOUT') throw error;
                 // AbortError happens when the source is swapped while play() is pending
                 if (error?.name !== 'AbortError') {
                     throw new VFX.VideoEffectsError('SOURCE_PLAY_FAILED', 'Unable to play the camera stream', error);
                 }
+            } finally {
+                clearTimeout(timer);
             }
         }
 

@@ -15,6 +15,28 @@ const VB_TASKS_VISION = Object.freeze({
         'https://storage.googleapis.com/mediapipe-models/image_segmenter/selfie_multiclass_256x256/float32/latest/selfie_multiclass_256x256.tflite',
 });
 
+// The main-thread engine gives up after this time, like the worker
+const MODEL_LOAD_TIMEOUT_MS = 30000;
+
+// play() stays pending while a live camera delivers no frames (busy device or browser)
+const CAMERA_PLAY_TIMEOUT_MS = 10000;
+
+// Settles like the promise, or rejects after the time limit
+function withTimeLimit(promise, timeoutMs, message, onExpired) {
+    let timer;
+    const timeout = new Promise((resolve, reject) => {
+        timer = setTimeout(() => {
+            onExpired?.();
+            reject(new Error(message));
+        }, timeoutMs);
+    });
+    return Promise.race([promise, timeout]).finally(() => clearTimeout(timer));
+}
+
+function playCamera(video) {
+    return withTimeLimit(video.play(), CAMERA_PLAY_TIMEOUT_MS, 'The camera did not deliver any frame');
+}
+
 // The worker and the shared effects are resolved from this script location
 const VB_BASE_URL =
     typeof document !== 'undefined' && document.currentScript?.src
@@ -247,7 +269,7 @@ class VirtualBackgroundWorkerEngine {
         Object.assign(session, { mode: 'frames', video, canvas, cameraTrack: videoTrack, onCameraEnded, timer: null });
         videoTrack.addEventListener('ended', onCameraEnded, { once: true });
         try {
-            await video.play();
+            await playCamera(video);
             await this.request({ type: 'start', session: session.id, mode: 'frames' });
             const renderer = canvas.getContext('bitmaprenderer');
             if (!renderer) throw new Error('bitmaprenderer canvas context is not supported');
@@ -572,26 +594,36 @@ class VirtualBackground {
         }
 
         try {
-            this.segmentation = new SelfieSegmentation({
+            const segmentation = new SelfieSegmentation({
                 locateFile: (file) =>
                     `https://cdn.jsdelivr.net/npm/@mediapipe/selfie_segmentation@${SELFIE_SEGMENTATION_VERSION}/${file}`,
             });
 
-            this.segmentation.setOptions({
+            segmentation.setOptions({
                 modelSelection: 0, // General (256x256) model: more accurate edges than landscape (1)
                 runningMode: 'video', // Smoother segmentation for streaming
                 smoothSegmentation: true, // Enables smoother edges
             });
 
-            this.segmentation.onResults(this.handleSegmentationResults.bind(this));
+            segmentation.onResults(this.handleSegmentationResults.bind(this));
 
-            await this.segmentation.initialize();
+            await this.waitForModel(segmentation);
+            this.segmentation = segmentation;
             this.initialized = true;
             console.log('✅ Segmentation initialized successfully.');
         } catch (error) {
             console.error('❌ Error initializing segmentation:', error);
             throw error;
         }
+    }
+
+    // A stalled download never fails on its own: give up, so the camera goes on without the background
+    waitForModel(segmentation) {
+        const loading = segmentation.initialize();
+        return withTimeLimit(loading, MODEL_LOAD_TIMEOUT_MS, 'Background model loading timed out', () => {
+            // Loaded too late: nobody uses it
+            loading.then(() => segmentation.close()).catch(() => {});
+        });
     }
 
     handleSegmentationResults(results) {
@@ -852,7 +884,7 @@ class VirtualBackground {
         videoTrack.addEventListener('ended', state.onEnded, { once: true });
 
         try {
-            await video.play();
+            await playCamera(video);
             if (state.signal.aborted) throw new Error('Background processing stopped');
             const settings = videoTrack.getSettings();
             const fps = Math.min(15, settings.frameRate || 30);

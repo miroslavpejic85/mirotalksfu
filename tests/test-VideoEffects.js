@@ -1117,6 +1117,27 @@ describe('Video effects engine', () => {
     });
 
     describe('video source', () => {
+        it('gives up on a live camera that delivers no frames, so later changes are not blocked', async () => {
+            const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+            try {
+                const video = { play: () => new Promise(() => {}), pause() {}, setAttribute() {}, style: {} };
+                const frozen = loadEngine({
+                    setTimeout,
+                    clearTimeout,
+                    MediaStream: class {},
+                    document: { createElement: () => video, body: { appendChild() {} } },
+                });
+                const source = new frozen.MiroTalkVFX.VideoSource();
+                const track = { kind: 'video', readyState: 'live', addEventListener() {}, removeEventListener() {} };
+                const attached = assert.rejects(source.attachTrack(track), { code: 'SOURCE_TIMEOUT' });
+                await clock.tickAsync(10000);
+                await attached;
+                assert.equal(clock.countTimers(), 0);
+            } finally {
+                clock.restore();
+            }
+        });
+
         it('renders canvas-captured tracks from their canvas (Safari WebGL video upload bug)', async () => {
             class FakeCanvas {
                 constructor(width, height) {

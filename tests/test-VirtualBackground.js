@@ -300,6 +300,48 @@ function createCanvasEnvironment({ filters = true, webgl = true } = {}) {
     return { ...environment, camera, contexts, canvases, videos, setTimeout, clearTimeout };
 }
 
+describe('Virtual background model loading', () => {
+    it('gives up on a model that never downloads, releases it if it arrives later, and can try again', async () => {
+        const clock = sinon.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        try {
+            const models = [];
+            class SelfieSegmentation {
+                constructor() {
+                    this.loading = new Promise((resolve) => (this.deliver = resolve));
+                    this.close = sinon.spy();
+                    models.push(this);
+                }
+                setOptions() {}
+                onResults() {}
+                initialize() {
+                    return this.loading;
+                }
+            }
+            const { background } = createEnvironment({ SelfieSegmentation, setTimeout, clearTimeout });
+            background.initialized = false;
+            background.segmentation = null;
+
+            const stalled = assert.rejects(background.initializeSegmentation(), /timed out/);
+            await clock.tickAsync(30000);
+            await stalled;
+            assert.equal(background.initialized, false);
+            assert.equal(background.segmentation, null);
+            models[0].deliver();
+            await clock.tickAsync(0);
+            assert.equal(models[0].close.calledOnce, true);
+
+            const retry = background.initializeSegmentation();
+            models[1].deliver();
+            await retry;
+            assert.equal(background.segmentation, models[1]);
+            assert.equal(models[1].close.called, false);
+            assert.equal(clock.countTimers(), 0);
+        } finally {
+            clock.restore();
+        }
+    });
+});
+
 describe('Virtual background canvas fallback', () => {
     it('supports canvas capture without track APIs, but rejects environments without WebGL', () => {
         assert.equal(createCanvasEnvironment().background.isSupported, true);
@@ -320,7 +362,7 @@ describe('Virtual background canvas fallback', () => {
         assert.equal(stream.getVideoTracks()[0], background.activeOutputTrack);
         assert.equal(handler.calledWith(context, canvas, sinon.match.object, video), true);
         assert.equal(context.restore.calledOnce, true);
-        assert.equal(setTimeout.firstCall.args[1], 1000 / 15);
+        assert.equal(setTimeout.lastCall.args[1], 1000 / 15);
         await background.stopCurrentProcessor();
     });
 
@@ -344,7 +386,7 @@ describe('Virtual background canvas fallback', () => {
         const context = background.activeCanvas.context;
         let finish;
         background.segmentation.send = () => new Promise((resolve) => (finish = resolve));
-        setTimeout.firstCall.args[0]();
+        setTimeout.lastCall.args[0]();
         const stopping = background.stopCurrentProcessor();
         background.handleSegmentationResults({ segmentationMask: {} });
         assert.equal(context.drawImage.calledOnce, true);
@@ -354,7 +396,8 @@ describe('Virtual background canvas fallback', () => {
         assert.equal(background.activeCanvas, null);
         assert.equal(background.isProcessing, false);
         assert.equal(contexts.includes(context), true);
-        assert.equal(setTimeout.calledOnce, true);
+        // The time limit of play(), then one frame
+        assert.equal(setTimeout.calledTwice, true);
     });
 
     it('cleans up when the source camera ends', async () => {
@@ -636,7 +679,7 @@ describe('Virtual background swapping', () => {
         background.createMaskHandler = sinon.stub().resolves(second);
 
         assert.equal(await background.applyVirtualBackgroundToWebRTCStream(camera, 'beach.jpg'), stream);
-        await setTimeout.firstCall.args[0]();
+        await setTimeout.lastCall.args[0]();
 
         assert.equal(videos.length, 1);
         assert.equal(first.calledOnce, true);
@@ -695,6 +738,22 @@ describe('Room client virtual background switching', () => {
         client.videoBackgroundSourceTrack = sourceTrack;
         return { client, context };
     }
+
+    it('sends the plain camera, and drops the selection, when the background cannot start', async () => {
+        const { client, context } = createClient();
+        context.userLog = sinon.spy();
+        context.virtualBackground.applyBlurToWebRTCStream = sinon.stub().rejects(new Error('timed out'));
+        const camera = { getVideoTracks: () => [{ readyState: 'live' }] };
+
+        assert.equal(await client.applyVideoBackgroundToStream(camera), camera);
+        assert.equal(context.virtualBackgroundBlurLevel, null);
+        assert.equal(context.userLog.calledOnce, true);
+        // The saved choice is kept for the next join
+        assert.equal(context.saveVirtualBackgroundSettings.called, false);
+
+        assert.equal(await client.applyVideoBackgroundToStream(camera), camera);
+        assert.equal(context.virtualBackground.applyBlurToWebRTCStream.calledOnce, true);
+    });
 
     it('swaps between backgrounds without re-producing the camera', async () => {
         const { client, context } = createClient();

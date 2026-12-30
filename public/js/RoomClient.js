@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.95
+ * @version 3.1.97
  *
  */
 
@@ -3406,23 +3406,7 @@ class RoomClient {
                 // Handle Virtual Background and Blur using MediaPipe
                 if (video && isMediaStreamTrackAndTransformerSupported) {
                     const videoTrack = stream.getVideoTracks()[0];
-
-                    if (virtualBackgroundBlurLevel) {
-                        // Apply blur before sending it to WebRTC stream
-                        stream = await virtualBackground.applyBlurToWebRTCStream(
-                            videoTrack,
-                            virtualBackgroundBlurLevel
-                        );
-                    } else if (virtualBackgroundSelectedImage) {
-                        // Apply virtual background to WebRTC stream
-                        stream = await virtualBackground.applyVirtualBackgroundToWebRTCStream(
-                            videoTrack,
-                            virtualBackgroundSelectedImage
-                        );
-                    } else if (virtualBackgroundTransparent) {
-                        // Apply Transparent virtual background to WebRTC stream
-                        stream = await virtualBackground.applyTransparentVirtualBackgroundToWebRTCStream(videoTrack);
-                    }
+                    stream = await this.applyVideoBackgroundToStream(stream);
                     // The producer sends the processed track: keep the camera to release it with the producer
                     if (stream.getVideoTracks()[0] !== videoTrack) this.videoBackgroundSourceTrack = videoTrack;
                 }
@@ -3983,6 +3967,35 @@ class RoomClient {
             console.warn('Virtual background swap failed, restarting the camera', error);
             return false;
         }
+    }
+
+    // The camera with the selected background. If it cannot start (e.g. its model does not download)
+    // the plain camera is sent; the saved choice is kept, so the next join tries again
+    async applyVideoBackgroundToStream(stream) {
+        const videoTrack = stream.getVideoTracks()[0];
+        try {
+            if (virtualBackgroundBlurLevel) {
+                return await virtualBackground.applyBlurToWebRTCStream(videoTrack, virtualBackgroundBlurLevel);
+            }
+            if (virtualBackgroundSelectedImage) {
+                return await virtualBackground.applyVirtualBackgroundToWebRTCStream(
+                    videoTrack,
+                    virtualBackgroundSelectedImage
+                );
+            }
+            if (virtualBackgroundTransparent) {
+                return await virtualBackground.applyTransparentVirtualBackgroundToWebRTCStream(videoTrack);
+            }
+        } catch (error) {
+            console.error('Virtual background could not be started, sending the original camera', error);
+            virtualBackgroundBlurLevel = null;
+            virtualBackgroundSelectedImage = null;
+            virtualBackgroundTransparent = null;
+            this.syncVideoBackgroundSelection();
+            if (typeof refreshVisualEffectsUi === 'function') refreshVisualEffectsUi();
+            userLog('warning', 'The background could not be changed. Please try again.', 'top-end', 6000);
+        }
+        return stream;
     }
 
     // Stop the virtual background pipeline and the camera that fed it
