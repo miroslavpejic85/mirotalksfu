@@ -96,6 +96,24 @@ describe('PresenterManager', () => {
         });
     }
 
+    it('with OIDC only promotes a logged-in user, never a guest', () => {
+        const guest = createPeer('guest', 'Guest');
+        const user = Object.assign(createPeer('user', 'Alice'), { isOidcUser: true });
+        const presenters = { room1: {} };
+
+        const promoted = assignFallbackPresenter('room1', createRoom([guest]), presenters, joinFirst, true);
+        (promoted === null).should.be.true();
+        guest.updatePeerInfo.notCalled.should.be.true();
+
+        assignFallbackPresenter('room1', createRoom([guest, user]), presenters, joinFirst, true).should.equal(user);
+    });
+
+    it('does not take an OIDC login for the host login required by host protection', () => {
+        const user = Object.assign(createPeer('user', 'Alice'), { isOidcUser: true });
+        const hostCfg = { ...joinFirst, protected: true };
+        (assignFallbackPresenter('room1', createRoom([user]), {}, hostCfg, true) === null).should.be.true();
+    });
+
     it('does not assign fallback presenters in breakout rooms', () => {
         const peer = createPeer('peer-id', 'Participant');
         const room = createRoom([peer]);

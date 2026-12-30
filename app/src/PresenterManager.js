@@ -31,21 +31,26 @@ function isOidcConfiguredPresenter(oidcUser, presenterList) {
     );
 }
 
-// Same rule as the join: with host protection or user auth, only a logged-in peer allowed in the room can be presenter.
-// authUser is server-owned, set on join only after the token and the room permission are verified.
-function canBeFallbackPresenter(peer, hostCfg) {
-    if (peer.peer_lobby || peer.isMediaOnly) return false;
-    return !(hostCfg.protected || hostCfg.user_auth) || Boolean(peer.authUser);
+// Who can be presenter without being in presenters.list (first to join, or fallback when the host leaves):
+// where a login is configured only logged-in peers, never guests. Both values are server-owned, set on join:
+// authUser once the token and the room permission are verified, isOidcUser from the OIDC session.
+function canBePresenter({ authUser, isOidcUser }, hostCfg, isOidcEnabled) {
+    if (hostCfg.protected || hostCfg.user_auth) return Boolean(authUser);
+    if (isOidcEnabled) return Boolean(authUser || isOidcUser);
+    return true;
 }
 
-function assignFallbackPresenter(roomId, room, presenters, hostCfg) {
+function assignFallbackPresenter(roomId, room, presenters, hostCfg, isOidcEnabled) {
     if (!hostCfg?.presenters?.join_first || !room || roomId.includes('_breakout_') || room.getPeersCount() === 0)
         return null;
 
     if (!(roomId in presenters)) presenters[roomId] = Object.create(null);
     if (Object.keys(presenters[roomId]).length > 0) return null;
 
-    const peer = [...room.getPeers().values()].find((candidate) => canBeFallbackPresenter(candidate, hostCfg));
+    const peer = [...room.getPeers().values()].find(
+        (candidate) =>
+            !candidate.peer_lobby && !candidate.isMediaOnly && canBePresenter(candidate, hostCfg, isOidcEnabled)
+    );
     if (!peer) return null;
 
     presenters[roomId][peer.id] = {
@@ -66,4 +71,4 @@ function assignFallbackPresenter(roomId, room, presenters, hostCfg) {
     return peer;
 }
 
-module.exports = { assignFallbackPresenter, isConfiguredPresenter, isOidcConfiguredPresenter };
+module.exports = { assignFallbackPresenter, canBePresenter, isConfiguredPresenter, isOidcConfiguredPresenter };

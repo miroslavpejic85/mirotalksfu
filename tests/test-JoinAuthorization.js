@@ -5,7 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const vm = require('vm');
 const sinon = require('sinon');
-const { isConfiguredPresenter } = require('../app/src/PresenterManager');
+const { canBePresenter, isConfiguredPresenter } = require('../app/src/PresenterManager');
 const { findHostUser } = require('../app/src/HostUsers');
 const { createIdentity } = require('../app/src/AiAccess');
 const PeerSession = require('../app/src/PeerSession');
@@ -83,6 +83,8 @@ describe('Socket.IO join authorization', () => {
             decodeToken: () => token,
             isAuthPeer: async (username, password) => username === 'alice' && password === 'alice-password',
             getAuthPeer: (username, password) => findHostUser(hostCfg.users, username, password),
+            OIDC: { enabled: false },
+            canBePresenter,
             isConfiguredPresenter,
             isOidcPresenterTokenValid: () => false,
             getOidcTokenUser: () => null,
@@ -347,6 +349,22 @@ describe('Socket.IO join authorization', () => {
         assert.equal(state.presenters['room-b'][state.socket.id].is_configured_presenter, true);
         assert.equal(state.data.oidc_presenter_token, undefined);
     });
+
+    for (const isAlone of [true, false]) {
+        it(`with OIDC gives the first presenter role to a logged-in user, never to a guest (alone: ${isAlone})`, async () => {
+            for (const oidcUser of [null, { sub: 'auth0|1' }]) {
+                const state = setup({ user_auth: false, presenters: { list: [], join_first: true } });
+                if (!isAlone) state.room.getPeers().set('other', { id: 'other', peer_name: 'Other' });
+                state.context.OIDC.enabled = true;
+                state.context.getOidcTokenUser = () => oidcUser;
+                state.data.peer_info.peer_token = '';
+                state.data.peer_info.peer_presenter = true;
+                assert.equal((await joinExistingRoom(state)).id, 'room-b');
+                assert.equal(state.room.addPeer.firstCall.args[0].isOidcUser, Boolean(oidcUser));
+                assert.equal(state.socket.id in state.presenters['room-b'], Boolean(oidcUser));
+            }
+        });
+    }
 
     it('identifies the logged-in user for the AI access, never from the client supplied name', async () => {
         const state = setup({ protected: false, user_auth: false, presenters: { list: [], join_first: false } });

@@ -109,7 +109,12 @@ const {
 const { FeaturePolicy } = require('./FeaturePolicy');
 const { resolveGeoLocationMode, getCountry, GeoLocationRequests } = require('./GeoLocation');
 const { parseGuestPermissions } = require('./GuestPermissions');
-const { assignFallbackPresenter, isConfiguredPresenter, isOidcConfiguredPresenter } = require('./PresenterManager');
+const {
+    assignFallbackPresenter,
+    canBePresenter,
+    isConfiguredPresenter,
+    isOidcConfiguredPresenter,
+} = require('./PresenterManager');
 const { BreakoutAccess, getBreakoutMainRoomId } = require('./BreakoutAccess');
 const ServerApi = require('./ServerApi');
 const { encodeRoom, getJoinRoomPath } = require('./RoomLink');
@@ -3487,12 +3492,20 @@ function startServer() {
             const configuredPresenter =
                 isConfiguredPresenter(authenticatedUsername, hostCfg?.presenters?.list) || oidcPresenter;
             const isBreakoutRoom = socket.room_id.includes('_breakout_');
-            // The host left and only guests are still in the protected room: another guest joins as a guest, never as first presenter
-            const isGuestOfHostlessRoom = (hostCfg.protected || hostCfg.user_auth) && !roomAllowedForUser && !isAlone;
+            const isHostProtected = hostCfg.protected || hostCfg.user_auth;
+            // Security: where a login is configured a guest is never the first presenter, it joins as a guest
+            // (also when the host left). With host protection a guest alone in the room is refused below.
+            const isFirstPresenterAllowed =
+                canBePresenter(
+                    { authUser: authenticatedUsername, isOidcUser: Boolean(oidcUser) },
+                    hostCfg,
+                    OIDC.enabled
+                ) ||
+                (isHostProtected && isAlone);
             const shouldRegisterPresenter =
                 configuredPresenter ||
                 (!isBreakoutRoom &&
-                    !isGuestOfHostlessRoom &&
+                    isFirstPresenterAllowed &&
                     hostCfg?.presenters?.join_first &&
                     Object.keys(presenters[socket.room_id] || {}).length === 0) ||
                 (peer_token && is_presenter);
@@ -3502,7 +3515,7 @@ function startServer() {
 
             // Security: with host protection a peer without a login can't become presenter
             // (a peer with a token already passed the room check above)
-            if ((hostCfg.protected || hostCfg.user_auth) && isPresenter && !roomAllowedForUser) {
+            if (isHostProtected && isPresenter && !roomAllowedForUser) {
                 log.warn('[Join] - Presenter not allowed for this peer', { peer_name, room_id: room.id });
                 return cb('notAllowed');
             }
@@ -3557,6 +3570,7 @@ function startServer() {
 
             const newPeer = new Peer(socket.id, data);
             newPeer.authUser = authenticatedUsername;
+            newPeer.isOidcUser = Boolean(oidcUser);
             room.addPeer(newPeer);
             if (socket.hasSession) room.enableResume(socket.id);
             room.aiAccess.setIdentity(socket.id, createAIIdentity({ username: authenticatedUsername, oidcUser }));
@@ -7546,7 +7560,7 @@ function startServer() {
                 delete presenters[socket.room_id][socket.id];
             }
 
-            const fallbackPresenter = assignFallbackPresenter(socket.room_id, room, presenters, hostCfg);
+            const fallbackPresenter = assignFallbackPresenter(socket.room_id, room, presenters, hostCfg, OIDC.enabled);
             if (fallbackPresenter) {
                 log.debug('[Disconnect] - assigned fallback presenter', {
                     room_id: socket.room_id,
@@ -7672,7 +7686,7 @@ function startServer() {
                 delete presenters[socket.room_id][socket.id];
             }
 
-            const fallbackPresenter = assignFallbackPresenter(socket.room_id, room, presenters, hostCfg);
+            const fallbackPresenter = assignFallbackPresenter(socket.room_id, room, presenters, hostCfg, OIDC.enabled);
             if (fallbackPresenter) {
                 log.debug('[REMOVE ME] - assigned fallback presenter', {
                     room_id: socket.room_id,

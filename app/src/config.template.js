@@ -798,14 +798,13 @@ module.exports = {
          *                 - LOGIN usernames (the `username` field of HOST_USERS, not the display name)
          *                   for host login (protected / user_auth) or a valid JWT token
          *                 - verified email or `sub` of the OIDC user when OIDC is enabled
-         *                 - '*' : any authenticated OIDC user (OIDC only); combine with
-         *                   join_first=false so guests never become presenter
+         *                 - '*' : any authenticated OIDC user (OIDC only)
          *                 The join-form display name is never matched, so with no auth enabled this
          *                 list has no effect: use join_first or a token with presenter=true instead.
          *                 Empty by default.
          * - join_first  : First joiner becomes presenter; when the last presenter leaves,
          *                 promote the first admitted participant (default: true).
-         *                 With protected / user_auth only logged-in participants, never guests
+         *                 With oidc / protected / user_auth only logged-in participants, never guests
          *
          * Documentation:
          * -------------

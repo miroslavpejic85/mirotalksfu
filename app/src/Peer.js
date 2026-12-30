@@ -66,6 +66,8 @@ module.exports = class Peer {
         this.isIpCamera = false;
         // Server-side only: username verified from the join token (null for anonymous peers)
         this.authUser = null;
+        // Server-side only: true for a peer logged in with OIDC
+        this.isOidcUser = false;
     }
 
     // Virtual peers without a socket (WHIP ingest, IP cameras): they only send media
