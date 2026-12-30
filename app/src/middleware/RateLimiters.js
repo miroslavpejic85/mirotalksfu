@@ -2,16 +2,13 @@
 
 const { rateLimit } = require('express-rate-limit');
 const config = require('../config');
+const { resolveTrustProxy, getForwardedIp } = require('../ClientIp');
 
 const MINUTE_MS = 60 * 1000;
+const trustProxy = resolveTrustProxy(config);
 
 // Extract client IP (only trust X-Forwarded-For when behind a trusted reverse proxy)
-const ipKeyGenerator = (req) => {
-    const forwarded = Boolean(config?.server?.trustProxy)
-        ? req.headers['x-forwarded-for'] || req.headers['X-Forwarded-For']
-        : null;
-    return (forwarded || '').split(',')[0].trim() || req.socket?.remoteAddress || req.ip;
-};
+const ipKeyGenerator = (req) => getForwardedIp(req.headers, trustProxy) || req.socket?.remoteAddress || req.ip;
 
 // Pluralize "N minute(s)" consistently across limiter messages
 const minutesLabel = (n) => `${n} minute${n === 1 ? '' : 's'}`;

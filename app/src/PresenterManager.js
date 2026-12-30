@@ -34,7 +34,7 @@ function isOidcConfiguredPresenter(oidcUser, presenterList) {
 function assignFallbackPresenter(roomId, room, presenters, joinFirst) {
     if (!joinFirst || !room || roomId.includes('_breakout_') || room.getPeersCount() === 0) return null;
 
-    if (!(roomId in presenters)) presenters[roomId] = {};
+    if (!(roomId in presenters)) presenters[roomId] = Object.create(null);
     if (Object.keys(presenters[roomId]).length > 0) return null;
 
     const peer = [...room.getPeers().values()].find((candidate) => !candidate.peer_lobby && !candidate.isMediaOnly);

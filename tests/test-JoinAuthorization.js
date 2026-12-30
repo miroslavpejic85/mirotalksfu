@@ -77,6 +77,7 @@ describe('Socket.IO join authorization', () => {
             checkCreateRoomLimit: () => true,
             roomExists: () => socket.room_id === roomId,
             getRoom: () => room,
+            getPeer: () => peers.get(socket.id),
             checkXSS: (data) => data,
             isValidToken: async () => true,
             decodeToken: () => token,
@@ -225,6 +226,50 @@ describe('Socket.IO join authorization', () => {
         const [payload, notifications] = state.context.nodemailer.sendWaitingAlert.firstCall.args;
         assert.equal(payload.room_id, 'room-a');
         assert.equal(notifications.mode.email, 'host@example.com');
+    });
+
+    it('marks a lobby guest as waiting before it is added to the room', async () => {
+        const state = setup({}, 'room-a');
+        state.room.isLobbyEnabled = () => true;
+        state.context.Peer = require('../app/src/Peer');
+        state.data.peer_info.peer_lobby = false;
+        let lobbyWhenAdded;
+        state.room.addPeer = sinon.spy((peer) => (lobbyWhenAdded = peer.peer_lobby));
+        state.room.getPeer = () => ({ updatePeerInfo() {} });
+        assert.equal(await joinExistingRoom(state), 'isLobby');
+        assert.equal(lobbyWhenAdded, true);
+    });
+
+    it('never adds a peer whose malformed info makes the join fail', async () => {
+        const state = setup({}, 'room-a');
+        state.room.isLobbyEnabled = () => true;
+        state.data.peer_info.os_name = { toString: 1 };
+        await state.handlers.createRoom({ room_id: 'room-a' }, sinon.spy());
+        await assert.rejects(state.handlers.join(state.data, sinon.spy()));
+        assert.equal(state.room.addPeer.callCount, 0);
+    });
+
+    it('accepts a handshake without a Host header', async () => {
+        const state = setup({}, 'room-a');
+        delete state.socket.handshake.headers.host;
+        assert.equal((await joinExistingRoom(state)).id, 'room-a');
+    });
+
+    it('does not let the socket change room while its join is being authorized', async () => {
+        const state = setup({}, 'room-a');
+        state.context.roomList.set('victim', {});
+        let authorize;
+        state.context.isRoomAllowedForUser = () => new Promise((resolve) => (authorize = resolve));
+        await state.handlers.createRoom({ room_id: 'room-a' }, sinon.spy());
+        const joining = state.handlers.join(state.data, sinon.spy());
+        await new Promise((resolve) => setImmediate(resolve));
+        const switched = sinon.spy();
+        await state.handlers.createRoom({ room_id: 'victim' }, switched);
+        assert.equal(switched.firstCall.args[0].error, 'already in a room');
+        authorize(true);
+        await joining;
+        assert.equal(state.socket.room_id, 'room-a');
+        assert.equal('victim' in state.presenters, false);
     });
 
     it('waits for the asynchronous authorization verdict before admission', async () => {

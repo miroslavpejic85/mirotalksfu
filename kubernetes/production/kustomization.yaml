@@ -22,7 +22,7 @@ configMapGenerator:
           - SFU_MIN_PORT=40000
           - SFU_NUM_WORKERS=4 # <= vCPUs per node, opens ports SFU_MIN_PORT..SFU_MIN_PORT+SFU_NUM_WORKERS
           - SERVER_LISTEN_PORT=3010
-          - TRUST_PROXY=true
+          - TRUST_PROXY=1 # Traefik only, see kubernetes/README.md with a proxy/CDN in front of it
           - SCALING_MULTI_WORKER_ROOMS=true
           - SCALING_CLUSTER=true
           - SCALING_REDIS_URL=redis://redis.mirotalk.svc.cluster.local:6379

@@ -143,3 +143,41 @@ describe('test-RoomTemplates', () => {
         wrapper.firstElementChild.getAttribute('data-peer-id').should.equal('peer-1');
     });
 });
+
+describe('breakout room card', () => {
+    it('never runs a room id as code when Join or Message is clicked', () => {
+        const roomHtml = fs.readFileSync(path.join(__dirname, '..', 'public', 'views', 'Room.html'), 'utf8');
+        const roomSource = fs.readFileSync(path.join(__dirname, '..', 'public', 'js', 'Room.js'), 'utf8');
+        const start = roomHtml.indexOf('<template id="breakoutRoomCardTemplate">');
+        const template = roomHtml.slice(start, roomHtml.indexOf('</template>', start) + '</template>'.length);
+        const cardStart = roomSource.indexOf("renderRoomTemplate('breakoutRoomCardTemplate'");
+        const cardCall = roomSource.slice(cardStart, roomSource.indexOf('});', cardStart) + 2);
+
+        const { window } = new JSDOM(`${template}<div id="list"></div>`, { runScripts: 'dangerously' });
+        window.eval(`${templateSource}\nwindow.renderRoomTemplate = renderRoomTemplate;`);
+        window.eval(`
+            var calls = [], hacked = false;
+            function presenterJoinBreakoutRoom(id) { calls.push(['join', id]); }
+            function broadcastToBreakoutRooms(id) { calls.push(['message', id]); }
+            function renderCard(room) {
+                const idx = 0, peerCount = 0, displayName = 'Help Room', durationDisplay = '', activeClass = '';
+                const nameId = 'n', countId = 'c', durationId = 'd';
+                document.getElementById('list').innerHTML = ${cardCall};
+            }
+        `);
+
+        const id = `main_breakout_');hacked=true;//"><img src=x onerror=hacked=true>_breakout_Help Room`;
+        window.renderCard({ id });
+        window.document.querySelector('.breakout-room-join-btn').click();
+        window.document.querySelector('.breakout-room-msg-btn').click();
+
+        window.hacked.should.be.false();
+        window.document.querySelectorAll('#list img').length.should.equal(0);
+        JSON.stringify(window.calls).should.equal(
+            JSON.stringify([
+                ['join', id],
+                ['message', id],
+            ])
+        );
+    });
+});

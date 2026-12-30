@@ -6364,7 +6364,8 @@ Note</textarea>
                         class="breakout-room-join-btn"
                         type="button"
                         aria-label="Join breakout room"
-                        data-template-attr-onclick="joinOnClick"
+                        data-template-attr-data-room-id="roomId"
+                        onclick="presenterJoinBreakoutRoom(this.dataset.roomId)"
                     >
                         <i class="fas fa-sign-in-alt"></i> Join
                     </button>
@@ -6372,7 +6373,8 @@ Note</textarea>
                         class="breakout-room-msg-btn"
                         type="button"
                         aria-label="Send message to this room"
-                        data-template-attr-onclick="messageOnClick"
+                        data-template-attr-data-room-id="roomId"
+                        onclick="broadcastToBreakoutRooms(this.dataset.roomId)"
                         title="Send message to this room"
                     >
                         <i class="fas fa-paper-plane"></i>

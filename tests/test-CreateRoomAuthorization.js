@@ -35,6 +35,8 @@ describe('Room creation authorization (Socket.IO createRoom)', () => {
             hostCfg: { protected: hostProtected },
             log: { debug() {}, warn() {}, error() {} },
             roomList,
+            roomExists: (s) => roomList.has(s.room_id),
+            getPeer: (s) => roomList.get(s.room_id)?.peers?.get(s.id),
             Validator: { isValidRoomName: () => true },
             getIpSocket: () => '127.0.0.1',
             checkCreateRoomLimit: () => true,
@@ -117,6 +119,31 @@ describe('Room creation authorization (Socket.IO createRoom)', () => {
         await handlers.createRoom({ room_id: 'new-room' }, cb);
         assert.equal(cb.firstCall.args[0].room_id, 'new-room');
         assert.equal(roomList.has('new-room'), true);
+    });
+
+    it('does not let a room member bind its socket to another room', async () => {
+        const { handlers, socket, roomList } = setupSocket({});
+        roomList.set('joined', { peers: new Map([[socket.id, {}]]) });
+        socket.room_id = 'joined';
+        for (const room_id of ['existing', 'new-room']) {
+            const cb = sinon.spy();
+            await handlers.createRoom({ room_id }, cb);
+            assert.equal(cb.firstCall.args[0].error, 'already in a room');
+        }
+        assert.equal(socket.room_id, 'joined');
+        assert.equal(roomList.has('new-room'), false);
+    });
+
+    it('never replaces a live room when two createRoom calls overlap', async () => {
+        const { handlers, roomList } = setupSocket({});
+        const liveRoom = roomList.get('existing');
+        const overlapping = sinon.spy();
+        const creating = handlers.createRoom({ room_id: 'new-room' }, sinon.spy());
+        await handlers.createRoom({ room_id: 'existing' }, overlapping);
+        await creating;
+        assert.equal(overlapping.firstCall.args[0].error, 'already in a room');
+        assert.equal(roomList.get('existing'), liveRoom);
+        assert.equal(roomList.get('new-room').id, 'new-room');
     });
 });
 

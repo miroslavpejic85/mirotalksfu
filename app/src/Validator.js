@@ -27,6 +27,10 @@ function isValidRoomName(input) {
     if (!input || typeof input !== 'string') {
         return false;
     }
+    // Room names are used as object keys: these would reach the object prototype
+    if (['__proto__', 'constructor', 'prototype'].includes(input.trim())) {
+        return false;
+    }
     const room = checkXSS(input);
 
     if (!room || ['false', 'undefined', '', null, undefined, 'favicon.ico'].includes(room.trim().toLowerCase())) {

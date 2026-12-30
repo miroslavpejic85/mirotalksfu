@@ -72,13 +72,14 @@ describe('test-ForcedExit', () => {
             io.getSocket('bob').disconnected.should.equal(0);
         });
 
-        it('does nothing when the socket now belongs to another room', async () => {
+        it('disconnects from this room a target that bound its socket to another one', async () => {
             const room = createRoom(['alice', 'bob']);
             const io = createIo(room, ['alice', 'bob']);
             io.getSocket('bob').room_id = 'other';
             scheduleForcedDisconnect(io, room, ['bob'], 'eject', null, 10);
             await new Promise((r) => setTimeout(r, 40));
-            io.getSocket('bob').disconnected.should.equal(0);
+            io.getSocket('bob').disconnected.should.equal(1);
+            io.getSocket('bob').room_id.should.equal('room1');
         });
     });
 });

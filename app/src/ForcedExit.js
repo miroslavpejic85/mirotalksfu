@@ -33,7 +33,9 @@ function scheduleForcedDisconnect(io, room, peerIds, reason, log, delayMs = FORC
             if (room.getPeer(peerId) && PeerSession.endHold(peerId)) return;
             const peer = room.getPeer(peerId);
             const socket = io.sockets.sockets.get(peerId);
-            if (!peer || !socket || socket.room_id !== room.id) return;
+            if (!peer || !socket) return;
+            // Still a member of this room: the disconnect handler must remove the peer from it
+            socket.room_id = room.id;
             log?.debug('Peer did not exit after eject/ban, closing its socket', { peer_id: peerId, reason });
             socket.disconnect(true);
         }, delayMs);

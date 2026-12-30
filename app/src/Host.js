@@ -1,7 +1,8 @@
 'use strict';
 
 const config = require('./config');
-const trustProxy = Boolean(config?.server?.trustProxy);
+const { resolveTrustProxy, getForwardedIp } = require('./ClientIp');
+const trustProxy = resolveTrustProxy(config);
 
 module.exports = class Host {
     constructor() {
@@ -15,8 +16,7 @@ module.exports = class Host {
      */
     getIP(req) {
         // Security: only trust X-Forwarded-For when behind a trusted reverse proxy.
-        const forwarded = trustProxy ? req.headers['x-forwarded-for'] || req.headers['X-Forwarded-For'] : null;
-        return (forwarded && forwarded.split(',')[0].trim()) || req.socket.remoteAddress || req.ip;
+        return getForwardedIp(req.headers, trustProxy) || req.socket.remoteAddress || req.ip;
     }
 
     /**

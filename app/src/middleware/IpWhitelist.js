@@ -2,17 +2,17 @@
 
 const config = require('../config');
 const Logger = require('../Logger');
+const { resolveTrustProxy, getForwardedIp } = require('../ClientIp');
 const log = new Logger('RestrictAccessByIP');
 
 const { enabled = false, allowedIPs = [] } = config?.security?.middleware?.IpWhitelist || {};
-const trustProxy = Boolean(config?.server?.trustProxy);
+const trustProxy = resolveTrustProxy(config);
 
 // Works for both Express requests and raw http.IncomingMessage (e.g. the Socket.IO handshake)
 const getRequestIP = (req) => {
     // Security: only honour X-Forwarded-For when behind a trusted reverse proxy;
     // otherwise the header is attacker-controlled and would bypass the allow-list.
-    const forwarded = trustProxy ? req.headers?.['x-forwarded-for'] : null;
-    return (forwarded && String(forwarded).split(',')[0].trim()) || req.socket?.remoteAddress || req.ip;
+    return getForwardedIp(req.headers, trustProxy) || req.socket?.remoteAddress || req.ip;
 };
 
 // IPv4-mapped IPv6 addresses (::ffff:1.2.3.4) also match their plain IPv4 entry
