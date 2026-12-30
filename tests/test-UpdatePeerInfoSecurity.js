@@ -16,7 +16,7 @@ describe('Socket.IO updatePeerInfo security', () => {
     function setup() {
         const handlers = {};
         const room = { broadCast: sinon.spy(), broadCastRaisedHand: sinon.spy() };
-        const peer = { updatePeerInfo: sinon.spy() };
+        const peer = { peer_name: 'Bob', peer_presenter: false, updatePeerInfo: sinon.spy() };
         const log = { warn: sinon.spy(), debug: sinon.spy() };
         const socket = {
             id: 'peer-1',
@@ -60,6 +60,30 @@ describe('Socket.IO updatePeerInfo security', () => {
 
         assert.equal(state.room.broadCast.callCount, 0);
         assert.deepEqual(state.room.broadCastRaisedHand.firstCall.args, ['peer-1', 'updatePeerInfo', payload]);
+    });
+
+    it('binds the relayed identity and role to the sender', () => {
+        const state = setup();
+
+        state.handlers.updatePeerInfo({
+            room_id: 'room-2',
+            peer_id: 'alice-id',
+            peer_name: 'Alice',
+            peer_presenter: true,
+            type: 'audio',
+            status: false,
+            broadcast: true,
+        });
+
+        assert.deepEqual(state.room.broadCast.firstCall.args[2], {
+            room_id: 'room-1',
+            peer_id: 'peer-1',
+            peer_name: 'Bob',
+            peer_presenter: false,
+            type: 'audio',
+            status: false,
+            broadcast: true,
+        });
     });
 
     it('allows safe peer info updates and broadcasts them', () => {

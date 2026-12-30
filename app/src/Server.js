@@ -191,7 +191,7 @@ const {
 const scheduleMeetingCfg = config.features?.scheduleMeeting || {};
 const scheduleMeetingAllowedDomains = scheduleMeetingCfg.allowedDomains || [];
 const scheduleMeetingMaxRecipients = scheduleMeetingCfg.maxRecipients || 20;
-const CLIENT_BLOCKED_PEER_INFO_TYPES = new Set(['lobby', 'presenter']);
+const CLIENT_BLOCKED_PEER_INFO_TYPES = new Set(['lobby', 'presenter', 'peerAudio']);
 
 // Branding configuration
 const brandHtmlInjection = config?.ui?.brand?.htmlInjection ?? true;
@@ -4321,6 +4321,10 @@ function startServer() {
 
             switch (data.type) {
                 case 'privacy':
+                    data.peer_id = socket.id;
+                    data.peer_name = peer.peer_name;
+                    data.active = data.active === true;
+                    data.broadcast = true;
                     peer.updatePeerInfo({ type: data.type, status: data.active });
                     break;
                 case 'ejectAll':
@@ -4334,10 +4338,16 @@ function startServer() {
                     else delete data.message;
                     break;
                 case 'peerAudio':
+                    // Only the owner changes the volume everyone hears, what a listener sets stays on its own device
+                    if (!peer.getProducer(data.audioProducerId) || !Number.isFinite(data.volume)) return;
+                    data.peer_id = socket.id;
+                    data.peer_name = peer.peer_name;
+                    data.volumeInputId = `${socket.id}___pVolume`;
+                    data.volume = Math.min(1, Math.max(0, data.volume));
+                    data.broadcast = true;
+                    delete data.audioConsumerId;
                     // Keep producer volume to update consumer on join room...
-                    if (data.audioProducerId) {
-                        peer.updatePeerInfo({ type: data.type, volume: data.volume * 100 });
-                    }
+                    peer.updatePeerInfo({ type: data.type, volume: data.volume * 100 });
                     break;
                 case 'remoteControl':
                 case 'remoteControlOK':
@@ -4360,13 +4370,24 @@ function startServer() {
                         if (typeof id !== 'string' || !/^[\w.@:-]{6,64}$/.test(id)) return;
                         if (typeof password !== 'string' || !/^[^\s<>&"'`]{1,64}$/.test(password)) return;
                     }
+                    data.from_peer_name = peer.peer_name;
                     break;
                 }
                 case 'roomEmoji':
                     if (!canUse('reactions_cant_send')) return;
+                    data.peer_id = socket.id;
+                    data.peer_name = peer.peer_name;
+                    data.broadcast = true;
                     break;
                 case 'transcriptionAll':
                     if (!canUse('transcription_cant_use')) return;
+                    data.data = {
+                        ...data.data,
+                        peer_id: socket.id,
+                        peer_name: peer.peer_name,
+                        peer_avatar: peer.peer_avatar || false,
+                    };
+                    data.broadcast = true;
                     break;
                 case 'transcript':
                     if (!canUse('transcription_cant_use')) return;
@@ -4988,6 +5009,12 @@ function startServer() {
             if (data.type === 'hand' && data.status && room._moderator?.hand_cant_raise) {
                 if (!room.isAllowedBy('hand_cant_raise', socket.id)) return;
             }
+
+            // Bind the update to the sending connection: never trust client supplied identity
+            data.room_id = socket.room_id;
+            data.peer_id = socket.id;
+            data.peer_name = peer.peer_name;
+            data.peer_presenter = data.peer_presenter === true && peer.peer_presenter === true;
 
             peer.updatePeerInfo(data);
 

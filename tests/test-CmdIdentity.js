@@ -19,7 +19,12 @@ describe('Socket.IO cmd sender identity', () => {
         const handlers = {};
         const room = { broadCast: sinon.spy(), sendTo: sinon.spy(), getPeer: () => ({}) };
         const geoLocationRequests = new GeoLocationRequests();
-        const peer = { peer_name: 'Bob', peer_avatar: 'https://example.com/bob.png' };
+        const peer = {
+            peer_name: 'Bob',
+            peer_avatar: 'https://example.com/bob.png',
+            getProducer: (id) => (id === 'bob-mic' ? { id } : undefined),
+            updatePeerInfo: sinon.spy(),
+        };
         const socket = {
             id: 'bob-id',
             room_id: 'room-1',
@@ -36,7 +41,7 @@ describe('Socket.IO cmd sender identity', () => {
                 isValidData: (data) => Boolean(data && typeof data === 'object'),
                 isValidRoomGifUrl: Validator.isValidRoomGifUrl,
             },
-            config: {},
+            config: { features: { remoteControl: { enabled: true } } },
             gifSearchClientConfig,
             isRoomPresenter: () => isPresenter,
             geoLocationMode,
@@ -48,7 +53,7 @@ describe('Socket.IO cmd sender identity', () => {
 
         vm.runInContext(cmdSource, context);
 
-        return { handlers, room, geoLocationRequests };
+        return { handlers, room, peer, geoLocationRequests };
     }
 
     it('binds roomGif reactions to the sender and broadcasts them', async () => {
@@ -101,6 +106,109 @@ describe('Socket.IO cmd sender identity', () => {
         assert.equal(data.peer_name, 'Bob');
         assert.equal(data.peer_avatar, 'https://example.com/bob.png');
         assert.equal(data.text_data, 'hello');
+    });
+
+    it('drops peerAudio for media the sender does not own or without a valid volume', async () => {
+        const { handlers, room, peer } = setup();
+
+        for (const forged of [
+            { audioProducerId: 'alice-mic', volume: 0 },
+            { audioConsumerId: 'alice-consumer', volume: 0 },
+            { audioProducerId: 'bob-mic', volume: '0' },
+            { audioProducerId: 'bob-mic', volume: NaN },
+            { audioProducerId: 'bob-mic' },
+        ]) {
+            for (const broadcast of [true, false]) {
+                await handlers.cmd({
+                    type: 'peerAudio',
+                    peer_id: 'alice-id',
+                    volumeInputId: 'alice-id___pVolume',
+                    broadcast,
+                    ...forged,
+                });
+            }
+        }
+
+        assert.equal(room.broadCast.callCount, 0);
+        assert.equal(room.sendTo.callCount, 0);
+        assert.equal(peer.updatePeerInfo.callCount, 0);
+    });
+
+    it('binds peerAudio to the sender volume control and clamps the volume', async () => {
+        const { handlers, room, peer } = setup();
+
+        for (const volume of [0.4, 7, -1]) {
+            await handlers.cmd({
+                type: 'peerAudio',
+                peer_id: 'alice-id',
+                peer_name: 'Alice',
+                audioProducerId: 'bob-mic',
+                audioConsumerId: 'alice-consumer',
+                volumeInputId: 'alice-id___pVolume',
+                volume,
+                broadcast: false,
+            });
+        }
+
+        assert.equal(room.sendTo.callCount, 0);
+        const relayed = room.broadCast.getCalls().map((call) => call.args[2]);
+        assert.deepEqual(
+            relayed.map((data) => data.volume),
+            [0.4, 1, 0]
+        );
+        assert.deepEqual(relayed[0], {
+            type: 'peerAudio',
+            peer_id: 'bob-id',
+            peer_name: 'Bob',
+            audioProducerId: 'bob-mic',
+            volumeInputId: 'bob-id___pVolume',
+            volume: 0.4,
+            broadcast: true,
+        });
+        assert.deepEqual(
+            peer.updatePeerInfo.getCalls().map((call) => call.args[0].volume),
+            [40, 100, 0]
+        );
+    });
+
+    for (const type of ['privacy', 'roomEmoji']) {
+        it(`binds ${type} to the sender and broadcasts it`, async () => {
+            const { handlers, room } = setup();
+
+            await handlers.cmd({ type, peer_id: 'alice-id', peer_name: 'Alice', active: true, broadcast: false });
+
+            assert.equal(room.sendTo.callCount, 0);
+            const data = room.broadCast.firstCall.args[2];
+            assert.equal(data.peer_id, 'bob-id');
+            assert.equal(data.peer_name, 'Bob');
+            assert.equal(data.active, true);
+        });
+    }
+
+    it('binds the transcriptionAll invitation to the sender', async () => {
+        const { handlers, room } = setup();
+
+        await handlers.cmd({
+            type: 'transcriptionAll',
+            data: { peer_id: 'alice-id', peer_name: 'Alice', transcriptionLanguageIndex: 3 },
+            broadcast: true,
+        });
+
+        const { data } = room.broadCast.firstCall.args[2];
+        assert.equal(data.peer_id, 'bob-id');
+        assert.equal(data.peer_name, 'Bob');
+        assert.equal(data.transcriptionLanguageIndex, 3);
+    });
+
+    it('binds the remote control answer to the sender', async () => {
+        const { handlers, room } = setup();
+
+        await handlers.cmd({ type: 'remoteControlKO', peer_id: 'carol-id', from_peer_name: 'Alice', data: 'no' });
+
+        const [target, , data] = room.sendTo.firstCall.args;
+        assert.equal(target, 'carol-id');
+        assert.equal(data.from_peer_id, 'bob-id');
+        assert.equal(data.from_peer_name, 'Bob');
     });
 
     for (const type of ['geoLocation', 'geoLocationOK', 'geoLocationKO']) {

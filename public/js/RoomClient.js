@@ -16420,8 +16420,11 @@ class RoomClient {
                 const volume = inputElement.value / 100;
                 this.setAudioVolume(audioPlayer, volume);
 
+                // The volume a listener sets for a participant is local, only the producer shares its own
+                if (isConsumer) return;
+
                 // Update producer audio volume
-                if (!isConsumer) this.peer_info.peer_audio_volume = inputElement.value;
+                this.peer_info.peer_audio_volume = inputElement.value;
 
                 // Clear any existing timeout to prevent sending too frequently
                 if (volumeUpdateTimeout) {
@@ -16434,9 +16437,7 @@ class RoomClient {
                     const cmd = {
                         type: 'peerAudio',
                         peer_name: this.peer_name,
-                        [isConsumer ? 'audioConsumerId' : 'audioProducerId']: isConsumer
-                            ? this.audioConsumers.get(volumeInputId)
-                            : this.audioProducerId,
+                        audioProducerId: this.audioProducerId,
                         volumeInputId: volumeInputId,
                         volume: volume,
                         broadcast: true,
@@ -16558,20 +16559,16 @@ class RoomClient {
     handlePeerAudio(cmd) {
         console.log('handlePeerAudio', { cmd });
 
-        const { volumeInputId, audioProducerId, audioConsumerId, volume } = cmd;
+        const { volumeInputId, audioProducerId, volume } = cmd;
 
         const volumeInput = this.getId(volumeInputId);
 
-        if (!volumeInput) return;
+        if (!volumeInput || !audioProducerId) return;
 
         volumeInput.value = volume * 100;
 
-        if (audioProducerId) {
-            this.handleConsumerAudio(audioProducerId, volume);
-            this.toggleVolumeInput(volumeInput, volumeInput.value);
-        }
-
-        if (audioConsumerId) this.handleProducerAudio(audioConsumerId, volume);
+        this.handleConsumerAudio(audioProducerId, volume);
+        this.toggleVolumeInput(volumeInput, volumeInput.value);
     }
 
     handleConsumerAudio(audioProducerId, volume) {
@@ -16584,18 +16581,6 @@ class RoomClient {
         this.setAudioVolume(consumerAudioPlayer, volume);
 
         console.log('handleConsumerPeerAudio', { consumerAudioId, consumerAudioPlayer });
-    }
-
-    handleProducerAudio(audioConsumerId, volume) {
-        const producerAudioId = this.getProducerIdByConsumerId(audioConsumerId);
-        if (!producerAudioId) return;
-
-        const producerAudioPlayer = this.getId(producerAudioId);
-        if (!producerAudioPlayer) return;
-
-        this.setAudioVolume(producerAudioPlayer, volume);
-
-        console.log('handleProducerPeerAudio', { producerAudioId, producerAudioPlayer });
     }
 
     addVolumeEventListeners(inputElement, updateVolumeCallback) {
