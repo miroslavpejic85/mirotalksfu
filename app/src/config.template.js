@@ -140,7 +140,7 @@ module.exports = {
          * Security Settings
          * -----------------
          * - trustProxy: Number of reverse proxies in front of the server (X-Forwarded-For is read from the right),
-         *   false to ignore the header, true to use its first entry (only if the proxy overwrites it)
+         *   false to ignore the header, true is the same as 1
          * - ssl: SSL certificate paths
          * - cors: Cross-origin resource sharing
          */

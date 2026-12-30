@@ -264,10 +264,10 @@ const io = socketIo(server, {
 
 const host = config?.server?.hostUrl || `http://localhost:${config?.server?.listen?.port || 3010}`;
 const trustProxy = resolveTrustProxy(config);
-if (trustProxy === true) {
+if (config?.server?.trustProxy === true) {
     log.warn(
-        'TRUST_PROXY=true uses the first X-Forwarded-For entry, which a client can forge unless the proxy overwrites the header. ' +
-            'Set the number of proxies in front of the server instead (e.g. TRUST_PROXY=1).'
+        'TRUST_PROXY=true counts as 1 proxy. With more proxies in front of the server (e.g. Cloudflare + nginx) set their number ' +
+            '(TRUST_PROXY=2), or clients share the IP of a proxy.'
     );
 }
 
