@@ -3509,9 +3509,10 @@ function startServer() {
                     hostCfg?.presenters?.join_first &&
                     Object.keys(presenters[socket.room_id] || {}).length === 0) ||
                 (peer_token && is_presenter);
-            const isPresenter = peer_token
-                ? is_presenter || oidcPresenter
-                : shouldRegisterPresenter || isPeerPresenter(socket.room_id, socket.id, peer_name, peer_uuid);
+            // Same role told to the room and enforced by the server, whatever the token asks for
+            const isPresenter = Boolean(
+                shouldRegisterPresenter || isPeerPresenter(socket.room_id, socket.id, peer_name, peer_uuid)
+            );
 
             // Security: with host protection a peer without a login can't become presenter
             // (a peer with a token already passed the room check above)

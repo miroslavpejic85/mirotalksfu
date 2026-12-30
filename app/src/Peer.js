@@ -64,10 +64,13 @@ module.exports = class Peer {
         this.isWhip = false;
         // Server-side only: true for RTSP IP camera peers (see IpCamera.js)
         this.isIpCamera = false;
-        // Server-side only: username verified from the join token (null for anonymous peers)
-        this.authUser = null;
-        // Server-side only: true for a peer logged in with OIDC
-        this.isOidcUser = false;
+        // Server-side only: peers are sent to the room as JSON, not enumerable so the login never leaves the server
+        Object.defineProperties(this, {
+            // Username verified from the join token (null for anonymous peers)
+            authUser: { value: null, writable: true, enumerable: false },
+            // True for a peer logged in with OIDC
+            isOidcUser: { value: false, writable: true, enumerable: false },
+        });
     }
 
     // Virtual peers without a socket (WHIP ingest, IP cameras): they only send media

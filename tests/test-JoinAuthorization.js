@@ -322,6 +322,30 @@ describe('Socket.IO join authorization', () => {
         assert.equal(state.presenters['room-a'][state.socket.id].is_presenter, true);
     });
 
+    for (const [reason, presenters] of [
+        ['first in a room without presenter', { list: [], join_first: true }],
+        ['listed in PRESENTERS', { list: ['alice'], join_first: false }],
+    ]) {
+        it(`shows as presenter a token user the server made presenter: ${reason}`, async () => {
+            const state = setup({ presenters }, 'room-a');
+            state.room.getPeers().set('other', { id: 'other', peer_name: 'Other' });
+            state.context.Peer = require('../app/src/Peer');
+            await joinExistingRoom(state);
+            assert.equal(state.presenters['room-a'][state.socket.id].is_presenter, true);
+            assert.equal(state.room.addPeer.firstCall.args[0].peer_info.peer_presenter, true);
+        });
+    }
+
+    it('keeps a token user without the presenter role a participant while a presenter is in the room', async () => {
+        const state = setup({ presenters: { list: [], join_first: true } }, 'room-a');
+        state.room.getPeers().set('host', { id: 'host', peer_name: 'Host' });
+        state.presenters['room-a'] = { host: { is_presenter: true } };
+        state.context.Peer = require('../app/src/Peer');
+        await joinExistingRoom(state);
+        assert.equal(state.socket.id in state.presenters['room-a'], false);
+        assert.equal(state.room.addPeer.firstCall.args[0].peer_info.peer_presenter, false);
+    });
+
     it('preserves tokenless guest access when only host protection is enabled', async () => {
         const state = setup({ protected: true, user_auth: false });
         state.data.peer_info.peer_token = '';

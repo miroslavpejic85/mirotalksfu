@@ -5,6 +5,7 @@ const sinon = require('sinon');
 const { EventEmitter } = require('events');
 
 const Room = require('../app/src/Room');
+const Peer = require('../app/src/Peer');
 const { FeaturePolicy } = require('../app/src/FeaturePolicy');
 
 describe('test-Room', () => {
@@ -33,6 +34,19 @@ describe('test-Room', () => {
             room.sendTo('waiting', 'roomLobby', {});
             room.sent.map((s) => s.peer_id).should.deepEqual(['waiting']);
         });
+    });
+
+    it('never sends the login of a peer to the room', () => {
+        for (const peer_hand of [false, true]) {
+            const peer = new Peer('member', { peer_info: { peer_name: 'Alice', peer_hand } });
+            peer.authUser = 'alice@example.com';
+            peer.isOidcUser = true;
+            const room = Object.create(Room.prototype);
+            room.canSeeRaisedHand = () => false;
+            const sent = JSON.stringify(room.getPeerForViewer('guest', 'member', peer));
+            sent.should.containEql('Alice');
+            sent.should.not.match(/alice@example\.com|authUser|isOidcUser/);
+        }
     });
 
     describe('raised hands', () => {
