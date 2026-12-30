@@ -309,11 +309,6 @@
                         class="fas fa-stop-circle orange hidden"
                         aria-label="Toggle screen sharing"
                     ></button>
-                    <button
-                        id="initUsernameEmojiButton"
-                        class="fas fa-smile"
-                        aria-label="Toggle username emoji"
-                    ></button>
                     <button id="initExitButton" class="fas fa-sign-out-alt red" aria-label="Leave meeting"></button>
                     <select
                         id="initVideoSelect"
@@ -337,6 +332,13 @@
                         aria-label="Visual effects"
                     ></div>
                 </div>
+                <!-- Moved inside the username input when the dialog opens -->
+                <button
+                    id="initUsernameEmojiButton"
+                    class="fas fa-smile"
+                    type="button"
+                    aria-label="Toggle username emoji"
+                ></button>
             </div>
             <div id="usernameEmoji" class="usernameEmoji fadein center hidden"></div>
             <div id="initImageUrlModal" class="imageUrlModal">

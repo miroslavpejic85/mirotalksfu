@@ -753,6 +753,11 @@ body {
         transform var(--motion-fast) ease;
 }
 
+/* Up to 7 of them, always on one row: narrower when the card is tight */
+.init-user .initComands > button {
+    width: min(var(--init-btn-width, 46px), calc((100% - 6 * 6px - 1px) / 7));
+}
+
 .init-user button:hover {
     border-color: var(--room-border-strong);
     background: var(--room-control-hover);
@@ -893,6 +898,48 @@ body {
     transition: border-color var(--motion-base) ease;
 }
 
+/* Inside the username input, at its start: pulled over it from the next grid row */
+.init-modal-size:has(#initUsernameEmojiButton) #usernameInput {
+    padding-inline: 52px;
+}
+
+#initUsernameEmojiButton {
+    position: relative;
+    z-index: 1;
+    justify-self: start;
+    width: 40px;
+    height: 40px;
+    margin: -47px 0 7px; /* input height 48px + its 3px bottom margin, centered */
+    margin-inline-start: 38px;
+    padding: 0;
+    color: var(--fg-3);
+    font-size: 1.2rem;
+    line-height: 1;
+    border: none;
+    border-radius: 8px;
+    background: transparent;
+    cursor: pointer;
+    transition:
+        color var(--motion-base) ease,
+        background-color var(--motion-base) ease;
+}
+
+/* Phones: less room around the text, so the placeholder is not cut */
+@media screen and (max-width: 600px) {
+    .init-modal-size:has(#initUsernameEmojiButton) #usernameInput {
+        padding-inline: 44px 8px;
+        text-overflow: ellipsis;
+    }
+    .init-modal-size #usernameInput::placeholder {
+        font-size: min(0.875em, 3.3vw);
+    }
+}
+
+#initUsernameEmojiButton:hover {
+    color: var(--ink);
+    background: var(--surface-2);
+}
+
 .init-modal-size #usernameInput:focus {
     border-color: var(--room-switch-accent) !important;
     box-shadow: 0 0 0 3px color-mix(in srgb, var(--room-switch-accent) 28%, transparent) !important;
@@ -924,15 +971,6 @@ body {
 
 /* Pre-join: background images sit next to the devices, so give them room instead of an inner scrollbar */
 @media screen and (min-width: 1025px) {
-    /* Keep device buttons the same size regardless of available space or camera state. */
-    .init-user:not(.no-camera) .initComands > button {
-        flex: 0 0 46px;
-        width: 46px;
-    }
-    .init-user.no-camera .initComands > button {
-        flex: 0 0 46px;
-        width: 46px;
-    }
     .initComands > #imageGrid {
         flex: 1 1 100%;
         grid-template-columns: repeat(auto-fill, minmax(64px, 1fr));
@@ -961,21 +999,11 @@ body {
         gap: var(--space-3);
     }
     .initComands {
+        --init-btn-width: 42px;
         justify-content: center;
     }
     .init-user .initComands > button {
-        width: 42px !important;
-        height: 42px !important;
-    }
-}
-
-/* Stacked card wide enough for one row: device buttons share it instead of wrapping a lonely button */
-@media screen and (min-width: 480px) and (max-width: 1024px) {
-    .init-user .initComands > button {
-        flex: 1 1 0;
-        width: auto !important;
-        min-width: 34px;
-        max-width: 42px;
+        height: 42px;
     }
 }
 
@@ -989,10 +1017,6 @@ body {
     }
     .init-user.no-camera .initComands {
         justify-content: center;
-    }
-    .init-user.no-camera .initComands > button {
-        width: 46px;
-        height: 46px;
     }
 }
 

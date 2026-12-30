@@ -370,6 +370,13 @@
     display: inline-block;
 }
 
+/* Stacked pre-join card: only the active tab shows its label, so every tab fits */
+@media screen and (max-width: 1024px) {
+    .vfx-compact .vfx-tab:not(.active) span:not(.vfx-tab-dot) {
+        display: none;
+    }
+}
+
 .vfx-tabpanel {
     display: flex;
     flex-direction: column;

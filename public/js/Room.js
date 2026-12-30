@@ -1416,11 +1416,7 @@ function setupInitButtons() {
     initVideoEffectsButton.onclick = () => {
         toggleInitVideoEffects();
     };
-    initUsernameEmojiButton.onclick = () => {
-        getId('usernameInput').value = '';
-        updateInitVideoOffAvatar();
-        toggleUsernameEmoji();
-    };
+    initUsernameEmojiButton.onclick = toggleUsernameEmoji;
     initExitButton.onclick = () => {
         initLeaveMeeting();
     };
@@ -2340,6 +2336,8 @@ async function whoAreYou() {
             if (usernameInput) {
                 usernameInput.id = 'usernameInput';
                 usernameInput.addEventListener('input', updateInitVideoOffAvatar);
+                // Next to the input, not around it: SweetAlert2 looks for it among the popup children
+                usernameInput.after(initUsernameEmojiButton);
                 const label = popup.querySelector('.swal2-input-label');
                 if (label) label.htmlFor = 'usernameInput';
             }
@@ -6209,9 +6207,12 @@ function handleUsernameEmojiPicker() {
     getId('usernameEmoji').appendChild(emojiUsernamePicker);
 
     function addEmojiToUsername(data) {
-        getId('usernameInput').value += data.native;
+        const input = getId('usernameInput');
+        input.setRangeText(data.native, input.selectionStart, input.selectionEnd, 'end');
         updateInitVideoOffAvatar();
         toggleUsernameEmoji();
+        // On phones it would open the keyboard
+        if (!isMobileDevice) input.focus();
     }
 
     const initUsernameEmojiButton = getId('initUsernameEmojiButton');
