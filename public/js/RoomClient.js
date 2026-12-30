@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.94
+ * @version 3.1.95
  *
  */
 
@@ -11189,19 +11189,13 @@ class RoomClient {
 
         if (!this.canDeleteChatMessage(msgEl)) return;
 
-        Swal.fire({
-            background: swalBackground,
-            position: 'center',
-            title: this.isChatMessageOnlyMine(msgEl) ? 'Delete this Message?' : 'Delete this message for everyone?',
-            imageUrl: image.delete,
-            ...swalDestructiveOptions(),
+        ConfirmPopover.ask(msgEl.querySelector('button[id^="msg-delete-"]'), {
+            text: this.isChatMessageOnlyMine(msgEl) ? 'Delete this Message?' : 'Delete this message for everyone?',
             confirmButtonText: 'Delete',
             cancelButtonText: 'Cancel',
-            showClass: { popup: 'animate__animated animate__fadeInDown' },
-            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-        }).then((result) => {
-            // Checked again: my role can change, or the message be delivered, while the dialog is open
-            if (!result.isConfirmed || !msgEl.isConnected || !this.canDeleteChatMessage(msgEl)) return;
+        }).then((confirmed) => {
+            // Checked again: my role can change, or the message be delivered, while the question is open
+            if (!confirmed || !msgEl.isConnected || !this.canDeleteChatMessage(msgEl)) return;
 
             if (!this.isChatMessageOnlyMine(msgEl)) {
                 const toId = msgEl.getAttribute('data-to-id');

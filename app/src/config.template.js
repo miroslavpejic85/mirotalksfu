@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.1.94 - Configuration File
+ * MiroTalk SFU v3.1.95 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
