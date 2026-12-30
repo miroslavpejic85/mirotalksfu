@@ -3494,9 +3494,12 @@ function startServer() {
             const configuredPresenter =
                 isConfiguredPresenter(authenticatedUsername, hostCfg?.presenters?.list) || oidcPresenter;
             const isBreakoutRoom = socket.room_id.includes('_breakout_');
+            // The host left and only guests are still in the protected room: another guest joins as a guest, never as first presenter
+            const isGuestOfHostlessRoom = (hostCfg.protected || hostCfg.user_auth) && !roomAllowedForUser && !isAlone;
             const shouldRegisterPresenter =
                 configuredPresenter ||
                 (!isBreakoutRoom &&
+                    !isGuestOfHostlessRoom &&
                     hostCfg?.presenters?.join_first &&
                     Object.keys(presenters[socket.room_id] || {}).length === 0) ||
                 (peer_token && is_presenter);
@@ -7523,12 +7526,7 @@ function startServer() {
                 delete presenters[socket.room_id][socket.id];
             }
 
-            const fallbackPresenter = assignFallbackPresenter(
-                socket.room_id,
-                room,
-                presenters,
-                hostCfg?.presenters?.join_first
-            );
+            const fallbackPresenter = assignFallbackPresenter(socket.room_id, room, presenters, hostCfg);
             if (fallbackPresenter) {
                 log.debug('[Disconnect] - assigned fallback presenter', {
                     room_id: socket.room_id,
@@ -7654,12 +7652,7 @@ function startServer() {
                 delete presenters[socket.room_id][socket.id];
             }
 
-            const fallbackPresenter = assignFallbackPresenter(
-                socket.room_id,
-                room,
-                presenters,
-                hostCfg?.presenters?.join_first
-            );
+            const fallbackPresenter = assignFallbackPresenter(socket.room_id, room, presenters, hostCfg);
             if (fallbackPresenter) {
                 log.debug('[REMOVE ME] - assigned fallback presenter', {
                     room_id: socket.room_id,

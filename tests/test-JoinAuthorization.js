@@ -103,7 +103,7 @@ describe('Socket.IO join authorization', () => {
             getActiveRooms: () => [],
             getRTMPActiveStreams: () => [],
             widget: { alert: { enabled: false }, enabled: false },
-            nodemailer: { sendEmailAlert() {}, sendWaitingAlert: sinon.spy() },
+            nodemailer: { sendEmailAlert() {}, sendEmailNotifications() {}, sendWaitingAlert: sinon.spy() },
             handleJoinWebHook: sinon.spy(),
             serverRecordingEnabled: true,
             createRecUploadToken: sinon.stub().returns('recording-token'),
@@ -296,6 +296,28 @@ describe('Socket.IO join authorization', () => {
         state.data.peer_info.peer_name = 'admin';
         state.data.peer_info.peer_token = '';
         assertDenied(state, await joinExistingRoom(state));
+    });
+
+    it('admits a guest as a guest, never as presenter, in a protected room the host left', async () => {
+        const state = setup({ protected: true, user_auth: false, presenters: { list: [], join_first: true } });
+        state.room.getPeers().set('other-guest', { id: 'other-guest', peer_name: 'Other' });
+        state.data.peer_info.peer_token = '';
+        state.data.peer_info.peer_presenter = true;
+        const result = await joinExistingRoom(state);
+        assert.equal(result.id, 'room-b');
+        assert.equal(Object.keys(state.presenters['room-b']).length, 0);
+    });
+
+    it('gives the role back to the host returning to a protected room with only guests', async () => {
+        const state = setup(
+            { protected: true, user_auth: false, presenters: { list: [], join_first: true } },
+            'room-a'
+        );
+        state.room.getPeers().set('other-guest', { id: 'other-guest', peer_name: 'Other' });
+        state.token.presenter = 'true';
+        const result = await joinExistingRoom(state);
+        assert.equal(result.id, 'room-a');
+        assert.equal(state.presenters['room-a'][state.socket.id].is_presenter, true);
     });
 
     it('preserves tokenless guest access when only host protection is enabled', async () => {

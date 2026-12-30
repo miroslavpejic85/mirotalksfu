@@ -767,7 +767,10 @@ describe('test-IpCamera', function () {
 
             const presenters = {};
             room.getPeer('socket-1').peer_lobby = true;
-            assert.equal(assignFallbackPresenter('ipcam-room', room, presenters, true), null);
+            assert.equal(
+                assignFallbackPresenter('ipcam-room', room, presenters, { presenters: { join_first: true } }),
+                null
+            );
             room.getPeer('socket-1').peer_lobby = false;
 
             const router = room.router;

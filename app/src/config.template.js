@@ -804,7 +804,8 @@ module.exports = {
          *                 list has no effect: use join_first or a token with presenter=true instead.
          *                 Empty by default.
          * - join_first  : First joiner becomes presenter; when the last presenter leaves,
-         *                 promote the first admitted participant (default: true)
+         *                 promote the first admitted participant (default: true).
+         *                 With protected / user_auth only logged-in participants, never guests
          *
          * Documentation:
          * -------------

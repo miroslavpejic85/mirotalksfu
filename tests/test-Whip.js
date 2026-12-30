@@ -616,7 +616,9 @@ describe('test-Whip', function () {
             room.peers = new Map([[session.peerId, room.getPeer(session.peerId)], ...room.peers]);
             room.getPeer('socket-1').updatePeerInfo = () => {};
             room.sendToAll = () => {};
-            assignFallbackPresenter(ROOM_ID, room, {}, true).id.should.equal('socket-1');
+            assignFallbackPresenter(ROOM_ID, room, {}, { presenters: { join_first: true } }).id.should.equal(
+                'socket-1'
+            );
         });
 
         describe('authorization', () => {

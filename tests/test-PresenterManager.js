@@ -10,6 +10,8 @@ const {
 } = require('../app/src/PresenterManager');
 
 describe('PresenterManager', () => {
+    const joinFirst = { presenters: { join_first: true } };
+
     function createPeer(id, name, lobby = false) {
         return {
             id,
@@ -35,7 +37,7 @@ describe('PresenterManager', () => {
         const room = createRoom([lobbyPeer, admittedPeer]);
         const presenters = { room1: {} };
 
-        const promotedPeer = assignFallbackPresenter('room1', room, presenters, true);
+        const promotedPeer = assignFallbackPresenter('room1', room, presenters, joinFirst);
 
         promotedPeer.should.equal(admittedPeer);
         admittedPeer.updatePeerInfo.calledOnceWithExactly({ type: 'presenter', status: true }).should.be.true();
@@ -55,18 +57,50 @@ describe('PresenterManager', () => {
         const peer = createPeer('peer-id', 'Participant');
         const room = createRoom([peer]);
 
-        const promotedPeer = assignFallbackPresenter('room1', room, { room1: {} }, false);
+        const promotedPeer = assignFallbackPresenter(
+            'room1',
+            room,
+            { room1: {} },
+            { presenters: { join_first: false } }
+        );
 
         (promotedPeer === null).should.be.true();
         peer.updatePeerInfo.notCalled.should.be.true();
         room.sendToAll.notCalled.should.be.true();
     });
 
+    for (const flags of [
+        { protected: true, user_auth: false },
+        { protected: false, user_auth: true },
+    ]) {
+        it(`never promotes a guest without a login when the host leaves with ${JSON.stringify(flags)}`, () => {
+            const guest = createPeer('guest', 'Guest');
+            const room = createRoom([guest]);
+            const presenters = { room1: {} };
+
+            (assignFallbackPresenter('room1', room, presenters, { ...joinFirst, ...flags }) === null).should.be.true();
+            Object.keys(presenters.room1).should.be.empty();
+            guest.updatePeerInfo.notCalled.should.be.true();
+            room.sendToAll.notCalled.should.be.true();
+        });
+
+        it(`skips guests and promotes a logged-in peer with ${JSON.stringify(flags)}`, () => {
+            const guest = createPeer('guest', 'Guest');
+            const waitingUser = Object.assign(createPeer('waiting', 'Waiting', true), { authUser: 'bob' });
+            const user = Object.assign(createPeer('user', 'Alice'), { authUser: 'alice' });
+            const room = createRoom([guest, waitingUser, user]);
+            const presenters = { room1: {} };
+
+            assignFallbackPresenter('room1', room, presenters, { ...joinFirst, ...flags }).should.equal(user);
+            Object.keys(presenters.room1).should.deepEqual(['user']);
+        });
+    }
+
     it('does not assign fallback presenters in breakout rooms', () => {
         const peer = createPeer('peer-id', 'Participant');
         const room = createRoom([peer]);
 
-        const promotedPeer = assignFallbackPresenter('room1_breakout_1', room, { room1_breakout_1: {} }, true);
+        const promotedPeer = assignFallbackPresenter('room1_breakout_1', room, { room1_breakout_1: {} }, joinFirst);
 
         (promotedPeer === null).should.be.true();
         peer.updatePeerInfo.notCalled.should.be.true();
