@@ -285,13 +285,12 @@ describe('GET /createRoomToken', () => {
 });
 
 describe('isJoinTokenAuthorized', () => {
-    function load({ valid, creds, authOk, roomOk = true, usersFromDb = false }) {
+    function load({ valid, creds, authOk, roomOk = true }) {
         const context = vm.createContext({
             isValidToken: async () => valid,
             decodeToken: () => creds,
             checkXSS: (d) => d,
             isAuthPeer: async () => authOk,
-            hostCfg: { users_from_db: usersFromDb },
             isRoomAllowedForUser: async () => roomOk,
         });
         vm.runInContext(`${joinTokenSource}\nthis.isJoinTokenAuthorized = isJoinTokenAuthorized;`, context);
@@ -306,13 +305,11 @@ describe('isJoinTokenAuthorized', () => {
         assert.equal(await load({ valid: true, creds, authOk: true })(''), false);
     });
 
-    it('requires presenter tokens to be allowed for the room unless users come from the DB', async () => {
+    it('requires presenter tokens to be allowed for the room', async () => {
         const presenter = { username: 'alice', password: 'pw', presenter: 'true' };
         assert.equal(await load({ valid: true, creds: presenter, authOk: true, roomOk: false })('t', 'r'), false);
         assert.equal(await load({ valid: true, creds: presenter, authOk: true, roomOk: true })('t', 'r'), true);
         const guest = { username: 'alice', password: 'pw', presenter: 'false' };
         assert.equal(await load({ valid: true, creds: guest, authOk: true, roomOk: false })('t', 'r'), true);
-        const dbUsers = { valid: true, creds: presenter, authOk: true, roomOk: false, usersFromDb: true };
-        assert.equal(await load(dbUsers)('t', 'r'), true);
     });
 });

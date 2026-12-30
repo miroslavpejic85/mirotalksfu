@@ -448,6 +448,97 @@ describe('Socket.IO join authorization', () => {
         assert.equal(state.room.addPeer.callCount, 0);
     });
 
+    describe('accounts from the external user API (users_from_db)', () => {
+        // alice may only use room-a
+        function dbState(overrides = {}, roomId = 'room-b') {
+            const state = setup(
+                {
+                    users_from_db: true,
+                    users_api_room_allowed: 'http://users-api/isRoomAllowed',
+                    users: [],
+                    ...overrides,
+                },
+                roomId
+            );
+            state.context.notifyMainRoomBreakoutCountChanged = () => {};
+            state.context.axios = {
+                post: sinon.spy(async (url, { username, room }) => ({
+                    data: { message: username === 'alice' && room === 'room-a' },
+                })),
+            };
+            return state;
+        }
+
+        for (const isProtected of [true, false]) {
+            it(`rejects a peer without a token when user_auth is on (protected: ${isProtected})`, async () => {
+                const state = dbState({ protected: isProtected }, 'room-a');
+                delete state.data.peer_info.peer_token;
+                assert.equal(await joinExistingRoom(state), 'unauthorized');
+                assert.equal(state.room.addPeer.callCount, 0);
+                assert.equal(state.room.toJson.callCount, 0);
+            });
+        }
+
+        for (const presenter of ['false', 'true']) {
+            it(`denies a logged-in user in a room they are not allowed in (presenter: ${presenter})`, async () => {
+                const state = dbState();
+                state.token.presenter = presenter;
+                assertDenied(state, await joinExistingRoom(state));
+            });
+        }
+
+        it('denies the join when the room permission API fails', async () => {
+            const state = dbState({}, 'room-a');
+            state.context.axios.post = async () => {
+                throw new Error('timeout');
+            };
+            assertDenied(state, await joinExistingRoom(state));
+        });
+
+        it('admits a presenter in an allowed room, asking the API only once', async () => {
+            const state = dbState({ protected: true }, 'room-a');
+            state.token.presenter = 'true';
+            assert.equal((await joinExistingRoom(state)).id, 'room-a');
+            assert.equal(state.presenters['room-a'][state.socket.id].is_presenter, true);
+            assert.equal(state.context.axios.post.callCount, 1);
+        });
+
+        it('keeps tokenless guests with host protection only, but never as presenter', async () => {
+            const hostOnly = { protected: true, user_auth: false };
+            const guest = dbState(hostOnly);
+            guest.data.peer_info.peer_token = '';
+            assert.equal((await joinExistingRoom(guest)).id, 'room-b');
+
+            const first = dbState({ ...hostOnly, presenters: { list: [], join_first: true } });
+            first.data.peer_info.peer_token = '';
+            assertDenied(first, await joinExistingRoom(first));
+        });
+
+        it('checks the main room permission for a breakout room', async () => {
+            const allowed = dbState({}, 'room-a_breakout_1');
+            assert.equal((await joinExistingRoom(allowed)).id, 'room-a_breakout_1');
+            assert.equal(allowed.context.axios.post.firstCall.args[1].room, 'room-a');
+
+            const denied = dbState({}, 'room-b_breakout_1');
+            assertDenied(denied, await joinExistingRoom(denied));
+        });
+
+        it('reveals no names in use to a peer that join would reject', async () => {
+            const check = async (state, peer_token) => {
+                state.room.getPeers().set('other-socket', { id: 'other-socket', peer_name: 'Alex' });
+                const callback = sinon.spy();
+                await state.handlers.checkPeerName(
+                    { room_id: state.room.id, peer_name: 'Alex', peer_uuid: 'alex-uuid', peer_token },
+                    callback
+                );
+                return callback.firstCall.args[0].inUse;
+            };
+            assert.equal(await check(dbState({}, 'room-a'), ''), false);
+            assert.equal(await check(dbState(), 'signed-alice-token'), false);
+            assert.equal(await check(dbState({}, 'room-a'), 'signed-alice-token'), true);
+        });
+    });
+
     describe('Socket.IO pre-join display name check', () => {
         function guestState(overrides = {}) {
             return setup({ protected: false, user_auth: false, ...overrides });

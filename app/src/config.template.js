@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.1.92 - Configuration File
+ * MiroTalk SFU v3.1.93 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -762,7 +762,7 @@ module.exports = {
          * Core Settings:
          * --------------
          * - protected      : Enable/disable host protection globally
-         * - user_auth      : Require user authentication for host access
+         * - user_auth      : Require every participant to log in before joining (also with users_from_db=true)
          * - users_from_db  : Fetch users from API/database instead of local config
          * - maxAttempts    : Maximum login attempts before temporary block
          * - minBlockTime   : Block duration in minutes after max attempts exceeded

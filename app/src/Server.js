@@ -59,7 +59,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.1.92
+ * @version 3.1.93
  *
  */
 
@@ -1467,7 +1467,7 @@ function startServer() {
                     isPeerValid = await isAuthPeer(username, password);
                     isPeerPresenter = presenter === '1' || presenter === 'true';
 
-                    if (isPeerPresenter && !hostCfg.users_from_db) {
+                    if (isPeerPresenter) {
                         const roomAllowedForUser = await isRoomAllowedForUser('Direct Join with token', username, room);
                         if (!roomAllowedForUser) {
                             log.warn('Direct Room Join for this User is Unauthorized', {
@@ -3344,6 +3344,7 @@ function startServer() {
             let authenticatedUsername = null;
             let authenticatedHostUser = null;
             let guestPermissions = null;
+            let roomAllowedForUser = false;
 
             // User Auth required or detect token, we check if peer valid
             if (hostCfg.user_auth || peer_token) {
@@ -3399,15 +3400,15 @@ function startServer() {
                         return cb('unauthorized');
                     }
                 } else {
-                    if (!hostCfg.users_from_db) return cb('unauthorized');
+                    // Security: a login is required wherever the accounts are stored (HOST_USERS or users_from_db)
+                    log.warn('[Join] - Missing token, user authentication required', { room_id: room.id });
+                    return cb('unauthorized');
                 }
 
-                if (!hostCfg.users_from_db) {
-                    const roomAllowedForUser = await isRoomAllowedForUser('[Join]', authenticatedUsername, room.id);
-                    if (!roomAllowedForUser) {
-                        log.warn('[Join] - Room not allowed for this peer', { peer_name, room_id: room.id });
-                        return cb('notAllowed');
-                    }
+                roomAllowedForUser = await isRoomAllowedForUser('[Join]', authenticatedUsername, room.id);
+                if (!roomAllowedForUser) {
+                    log.warn('[Join] - Room not allowed for this peer', { peer_name, room_id: room.id });
+                    return cb('notAllowed');
                 }
             }
 
@@ -3462,12 +3463,11 @@ function startServer() {
                 ? is_presenter || oidcPresenter
                 : shouldRegisterPresenter || isPeerPresenter(socket.room_id, socket.id, peer_name, peer_uuid);
 
-            if ((hostCfg.protected || hostCfg.user_auth) && isPresenter && !hostCfg.users_from_db) {
-                const roomAllowedForUser = await isRoomAllowedForUser('[Join]', authenticatedUsername, room.id);
-                if (!roomAllowedForUser) {
-                    log.warn('[Join] - Room not allowed for this peer', { peer_name, room_id: room.id });
-                    return cb('notAllowed');
-                }
+            // Security: with host protection a peer without a login can't become presenter
+            // (a peer with a token already passed the room check above)
+            if ((hostCfg.protected || hostCfg.user_auth) && isPresenter && !roomAllowedForUser) {
+                log.warn('[Join] - Presenter not allowed for this peer', { peer_name, room_id: room.id });
+                return cb('notAllowed');
             }
 
             // Security: admission checks must run BEFORE the peer is added to the room, otherwise a
@@ -8013,7 +8013,7 @@ function startServer() {
             const { username, password, presenter } = checkXSS(decodeToken(token));
             if (!(await isAuthPeer(username, password))) return false;
             const isPeerPresenter = presenter === '1' || presenter === 'true';
-            if (isPeerPresenter && !hostCfg.users_from_db) {
+            if (isPeerPresenter) {
                 return await isRoomAllowedForUser('Create room with token', username, room);
             }
             return true;
@@ -8141,7 +8141,7 @@ function startServer() {
 
     async function getUserAllowedRooms(username, password) {
         // Gel user allowed rooms from db...
-        if (hostCfg.protected && hostCfg.users_from_db && hostCfg.users_api_rooms_allowed) {
+        if ((hostCfg.protected || hostCfg.user_auth) && hostCfg.users_from_db && hostCfg.users_api_rooms_allowed) {
             try {
                 // Using either email or username, as the username can also be an email here.
                 const response = await axios.post(
@@ -8183,7 +8183,10 @@ function startServer() {
         return ['*'];
     }
 
-    async function isRoomAllowedForUser(message, username, room) {
+    async function isRoomAllowedForUser(message, username, roomId) {
+        // Permissions are set on the main room, its breakout rooms inherit them
+        const room = getBreakoutMainRoomId(roomId) || roomId;
+
         if (!username || !room) {
             log.debug('isRoomAllowedForUser - missing username or room', { username, room });
             return false;
@@ -8281,11 +8284,11 @@ function startServer() {
             } catch (error) {
                 return { allowed: false };
             }
-        } else if (!hostCfg.users_from_db) {
+        } else {
             return { allowed: false };
         }
 
-        if (!hostCfg.users_from_db && !(await isRoomAllowedForUser('[checkPeerName]', username, room_id))) {
+        if (!(await isRoomAllowedForUser('[checkPeerName]', username, room_id))) {
             return { allowed: false };
         }
 
