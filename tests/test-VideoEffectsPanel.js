@@ -489,6 +489,19 @@ describe('Visual effects panel', () => {
         assert.equal(opened, 'avatar');
     });
 
+    it('hides the standalone chips while the camera is off, and keeps the effect', async () => {
+        const chips = document.getElementById('chips');
+        panel.mountActiveBar(chips);
+        await panel.selectEffect('avatar-cat');
+        panel.camera.isOn = () => false;
+        panel.sync();
+        assert.ok(chips.classList.contains('hidden'));
+        assert.equal(engine.state.effect, 'avatar-cat');
+        panel.camera.isOn = () => true;
+        panel.sync();
+        assert.ok(!chips.classList.contains('hidden'));
+    });
+
     it('saves and restores the selection, including adjustments', async () => {
         await panel.selectEffect('glasses');
         await panel.setAdjustment('touchUp', 0.3);

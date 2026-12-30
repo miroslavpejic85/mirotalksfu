@@ -2504,6 +2504,7 @@ function handleVideo() {
         ? show(initVirtualBackgroundButton)
         : hide(initVirtualBackgroundButton);
     isVideoAllowed && isVideoEffectsAvailable() ? show(initVideoEffectsButton) : hide(initVideoEffectsButton);
+    refreshVisualEffectsUi();
 }
 
 async function checkInitVideo(isVideoAllowed) {
@@ -13100,6 +13101,7 @@ function setPreviewStream(videoElement, stream) {
 function setInitVideoStream(stream) {
     initVideoBaseStream = stream;
     if (!isInitVideoEffectsRunning) initVideo.srcObject = stream;
+    refreshVisualEffectsUi();
     return applyInitVideoEffects();
 }
 
