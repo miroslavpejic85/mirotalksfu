@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.2.15 - Configuration File
+ * MiroTalk SFU v3.2.20 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.

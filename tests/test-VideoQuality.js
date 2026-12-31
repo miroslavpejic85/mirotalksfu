@@ -14,7 +14,7 @@ describe('video quality options', () => {
 
     beforeEach(() => {
         select = new JSDOM(
-            read('views/Room.html').match(/<select id="videoQuality"[\s\S]*?<\/select>/)[0]
+            read('views/Room.html').match(/<select\s+id="videoQuality"[\s\S]*?<\/select>/)[0]
         ).window.document.querySelector('select');
         const context = vm.createContext({
             console: { log() {}, warn() {} },

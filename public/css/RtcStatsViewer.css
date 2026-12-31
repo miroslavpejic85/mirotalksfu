@@ -107,12 +107,13 @@ body.busy {
 }
 
 .btn.primary {
-    background: var(--accent);
-    border-color: var(--accent);
+    background: var(--accent-hover);
+    border-color: var(--accent-hover);
+    color: #fff;
 }
 
 .btn.primary:hover {
-    background: var(--accent-hover);
+    background: #1d4ed8;
 }
 
 .btn.icon {
@@ -1886,5 +1887,12 @@ details.prop-group[open] > summary.prop-group-title {
     .loading-bar::after {
         left: 0;
         width: 100%;
+    }
+}
+
+/* 16px avoids the iOS zoom on focus */
+@media (hover: none) and (pointer: coarse) {
+    input:is([type='text'], [type='password'], [type='search']) {
+        font-size: 16px;
     }
 }

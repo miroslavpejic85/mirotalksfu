@@ -492,13 +492,13 @@
                 </div>
             </div>
             <!-- On compact screens these move into the settings extra menu (see setupToolbarOverflow) -->
-            <button id="swapCameraButton" class="hidden">
+            <button id="swapCameraButton" class="hidden" aria-label="Switch camera">
                 <i class="fas fa-camera-rotate"></i><span class="toolbar-overflow-label">Switch camera</span>
             </button>
-            <button id="startScreenButton" class="hidden">
+            <button id="startScreenButton" class="hidden" aria-label="Share screen">
                 <i class="fas fa-desktop"></i><span class="toolbar-overflow-label">Share screen</span>
             </button>
-            <button id="stopScreenButton" class="orange hidden">
+            <button id="stopScreenButton" class="orange hidden" aria-label="Stop sharing">
                 <i class="fas fa-stop-circle"></i><span class="toolbar-overflow-label">Stop sharing</span>
             </button>
             <div id="raiseHandSplit" class="split-btn no-toggle hidden">
@@ -545,7 +545,12 @@
                 <span id="chatUnreadBadge" class="unread-badge hidden" aria-live="polite" aria-atomic="true"></span>
             </button>
             <div id="participantsSplit" class="split-btn hidden">
-                <button id="participantsButton" aria-label="Participants" aria-pressed="false">
+                <button
+                    id="participantsButton"
+                    aria-label="Participants"
+                    aria-labelledby="participantsButton participantsCountBadge"
+                    aria-pressed="false"
+                >
                     <i class="fas fa-users" aria-hidden="true"></i>
                     <span id="participantsCountBadge"></span>
                 </button>
@@ -796,7 +801,7 @@
                     type="button"
                     aria-label="Close settings navigation"
                 ></button>
-                <div id="mySettingsNav" class="tab" role="tablist" aria-orientation="vertical" aria-label="Settings">
+                <div id="mySettingsNav" class="tab">
                     <div class="settings-nav-search">
                         <i class="fas fa-magnifying-glass" aria-hidden="true"></i>
                         <input
@@ -809,73 +814,75 @@
                         />
                     </div>
                     <span id="settingsNavEmpty" class="settings-nav-empty hidden" role="status">No settings found</span>
-                    <span class="settings-nav-label">Meeting</span>
-                    <button id="tabRoomBtn" class="fas fa-home tablinks active">
-                        <p class="tabButtonText">Room</p>
-                    </button>
-                    <button id="tabModeratorBtn" class="fas fa-user-shield tablinks">
-                        <p class="tabButtonText">Moderator</p>
-                    </button>
-                    <button id="tabNotificationsBtn" class="fas fa-bell tablinks hidden">
-                        <p class="tabButtonText">Notifications</p>
-                    </button>
-                    <button id="tabRecordingBtn" class="fas fa-record-vinyl tablinks">
-                        <p class="tabButtonText">Recording</p>
-                    </button>
-                    <span id="settingsNavDevicesLabel" class="settings-nav-label">Devices</span>
-                    <button id="tabVideoDevicesBtn" class="fas fa-video tablinks">
-                        <p class="tabButtonText">Video</p>
-                    </button>
-                    <button id="tabVirtualBackgroundBtn" class="fa-solid fa-image tablinks hidden">
-                        <p class="tabButtonText">Background</p>
-                    </button>
-                    <button id="tabVideoEffectsBtn" class="fa-solid fa-wand-magic-sparkles tablinks hidden">
-                        <p class="tabButtonText">Visual effects</p>
-                    </button>
-                    <button id="tabAudioDevicesBtn" class="fas fa-microphone tablinks">
-                        <p class="tabButtonText">Audio</p>
-                    </button>
-                    <span class="settings-nav-label">Share and stream</span>
-                    <button id="tabVideoAIBtn" class="fas fa-robot tablinks">
-                        <p class="tabButtonText">AI avatar</p>
-                    </button>
-                    <button id="tabVideoShareBtn" class="fab fa-youtube tablinks">
-                        <p class="tabButtonText">Share media</p>
-                    </button>
-                    <button id="tabRTMPStreamingBtn" class="fa-solid fa-satellite-dish tablinks">
-                        <p class="tabButtonText">Live stream</p>
-                    </button>
-                    <button id="tabWhipBtn" class="fa-solid fa-tower-cell tablinks hidden">
-                        <p class="tabButtonText">WHIP publish</p>
-                    </button>
-                    <button id="tabIpCameraBtn" class="fa-solid fa-video tablinks hidden">
-                        <p class="tabButtonText">IP cameras</p>
-                    </button>
-                    <button id="tabSipPhoneBtn" class="fa-solid fa-phone tablinks hidden">
-                        <p class="tabButtonText">SIP phone</p>
-                    </button>
-                    <span class="settings-nav-label">Personal</span>
-                    <button id="tabProfileBtn" class="fas fa-user tablinks">
-                        <p class="tabButtonText">Profile</p>
-                    </button>
-                    <button id="tabSoundsBtn" class="fas fa-music tablinks">
-                        <p class="tabButtonText">Sounds</p>
-                    </button>
-                    <button id="tabShortcutsBtn" class="fas fa-keyboard tablinks">
-                        <p class="tabButtonText">Shortcuts</p>
-                    </button>
-                    <button id="tabNetworkBtn" class="fa-solid fa-network-wired tablinks hidden">
-                        <p class="tabButtonText">Network</p>
-                    </button>
-                    <button id="tabAspectBtn" class="fas fa-screwdriver-wrench tablinks">
-                        <p class="tabButtonText">Layout</p>
-                    </button>
-                    <button id="tabStylingBtn" class="fas fa-palette tablinks">
-                        <p class="tabButtonText">Appearance</p>
-                    </button>
-                    <button id="tabLanguagesBtn" class="fas fa-globe tablinks">
-                        <p class="tabButtonText">Language</p>
-                    </button>
+                    <div class="settings-nav-tabs" role="tablist" aria-orientation="vertical" aria-label="Settings">
+                        <span class="settings-nav-label">Meeting</span>
+                        <button id="tabRoomBtn" class="fas fa-home tablinks active">
+                            <p class="tabButtonText">Room</p>
+                        </button>
+                        <button id="tabModeratorBtn" class="fas fa-user-shield tablinks">
+                            <p class="tabButtonText">Moderator</p>
+                        </button>
+                        <button id="tabNotificationsBtn" class="fas fa-bell tablinks hidden">
+                            <p class="tabButtonText">Notifications</p>
+                        </button>
+                        <button id="tabRecordingBtn" class="fas fa-record-vinyl tablinks">
+                            <p class="tabButtonText">Recording</p>
+                        </button>
+                        <span id="settingsNavDevicesLabel" class="settings-nav-label">Devices</span>
+                        <button id="tabVideoDevicesBtn" class="fas fa-video tablinks">
+                            <p class="tabButtonText">Video</p>
+                        </button>
+                        <button id="tabVirtualBackgroundBtn" class="fa-solid fa-image tablinks hidden">
+                            <p class="tabButtonText">Background</p>
+                        </button>
+                        <button id="tabVideoEffectsBtn" class="fa-solid fa-wand-magic-sparkles tablinks hidden">
+                            <p class="tabButtonText">Visual effects</p>
+                        </button>
+                        <button id="tabAudioDevicesBtn" class="fas fa-microphone tablinks">
+                            <p class="tabButtonText">Audio</p>
+                        </button>
+                        <span class="settings-nav-label">Share and stream</span>
+                        <button id="tabVideoAIBtn" class="fas fa-robot tablinks">
+                            <p class="tabButtonText">AI avatar</p>
+                        </button>
+                        <button id="tabVideoShareBtn" class="fab fa-youtube tablinks">
+                            <p class="tabButtonText">Share media</p>
+                        </button>
+                        <button id="tabRTMPStreamingBtn" class="fa-solid fa-satellite-dish tablinks">
+                            <p class="tabButtonText">Live stream</p>
+                        </button>
+                        <button id="tabWhipBtn" class="fa-solid fa-tower-cell tablinks hidden">
+                            <p class="tabButtonText">WHIP publish</p>
+                        </button>
+                        <button id="tabIpCameraBtn" class="fa-solid fa-video tablinks hidden">
+                            <p class="tabButtonText">IP cameras</p>
+                        </button>
+                        <button id="tabSipPhoneBtn" class="fa-solid fa-phone tablinks hidden">
+                            <p class="tabButtonText">SIP phone</p>
+                        </button>
+                        <span class="settings-nav-label">Personal</span>
+                        <button id="tabProfileBtn" class="fas fa-user tablinks">
+                            <p class="tabButtonText">Profile</p>
+                        </button>
+                        <button id="tabSoundsBtn" class="fas fa-music tablinks">
+                            <p class="tabButtonText">Sounds</p>
+                        </button>
+                        <button id="tabShortcutsBtn" class="fas fa-keyboard tablinks">
+                            <p class="tabButtonText">Shortcuts</p>
+                        </button>
+                        <button id="tabNetworkBtn" class="fa-solid fa-network-wired tablinks hidden">
+                            <p class="tabButtonText">Network</p>
+                        </button>
+                        <button id="tabAspectBtn" class="fas fa-screwdriver-wrench tablinks">
+                            <p class="tabButtonText">Layout</p>
+                        </button>
+                        <button id="tabStylingBtn" class="fas fa-palette tablinks">
+                            <p class="tabButtonText">Appearance</p>
+                        </button>
+                        <button id="tabLanguagesBtn" class="fas fa-globe tablinks">
+                            <p class="tabButtonText">Language</p>
+                        </button>
+                    </div>
                 </div>
 
                 <div class="tabActions">
@@ -967,6 +974,7 @@
                                                     id="switchBroadcasting"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Broadcast mode"
                                                 />
                                             </div>
                                         </td>
@@ -983,7 +991,12 @@
                                         </td>
                                         <td>
                                             <div class="form-check form-switch form-switch-md title">
-                                                <input id="switchLobby" class="form-check-input" type="checkbox" />
+                                                <input
+                                                    id="switchLobby"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    aria-label="Waiting room"
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -1009,7 +1022,12 @@
                                         </td>
                                         <td>
                                             <div class="form-check form-switch form-switch-md">
-                                                <input id="switchPitchBar" class="form-check-input" type="checkbox" />
+                                                <input
+                                                    id="switchPitchBar"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    aria-label="Microphone level"
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -1030,6 +1048,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Highlight active speaker"
                                                 />
                                             </div>
                                         </td>
@@ -1051,6 +1070,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Room link on join"
                                                 />
                                             </div>
                                         </td>
@@ -1072,6 +1092,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Camera-off participants"
                                                 />
                                             </div>
                                         </td>
@@ -1092,6 +1113,7 @@
                                                     id="switchKeepButtonsVisible"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Keep controls visible"
                                                 />
                                             </div>
                                         </td>
@@ -1114,6 +1136,7 @@
                                                     id="switchKeepVideoButtonsVisible"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Always show video controls"
                                                 />
                                             </div>
                                         </td>
@@ -1133,7 +1156,12 @@
                                         </td>
                                         <td>
                                             <div class="form-check form-switch form-switch-md">
-                                                <input id="switchKeepAwake" class="form-check-input" type="checkbox" />
+                                                <input
+                                                    id="switchKeepAwake"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    aria-label="Keep device awake"
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -1154,6 +1182,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Pin chat when opened"
                                                 />
                                             </div>
                                         </td>
@@ -1222,14 +1251,22 @@
                                     <i class="fas fa-video"></i>
                                     <p>Video Source:</p>
                                 </div>
-                                <select id="videoSelect" class="form-select text-light bg-dark"></select>
+                                <select
+                                    id="videoSelect"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Video Source"
+                                ></select>
                             </div>
                             <div class="settings-field">
                                 <div class="title">
                                     <i class="fas fa-palette"></i>
                                     <p>Camera Quality:</p>
                                 </div>
-                                <select id="videoQuality" class="form-select text-light bg-dark">
+                                <select
+                                    id="videoQuality"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Camera Quality"
+                                >
                                     <option value="default">Default</option>
                                     <option value="qvga">Low (320×240)</option>
                                     <option value="vga">Standard (640×480)</option>
@@ -1246,7 +1283,11 @@
                                     <i class="fa-solid fa-camera"></i>
                                     <p>Camera frame rate:</p>
                                 </div>
-                                <select id="videoFps" class="form-select text-light bg-dark">
+                                <select
+                                    id="videoFps"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Camera frame rate"
+                                >
                                     <option value="max">Maximum</option>
                                     <option value="60">60</option>
                                     <option value="30">30</option>
@@ -1275,6 +1316,7 @@
                                                     id="switchGestureHandRaise"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Hand raise gesture"
                                                 />
                                             </div>
                                         </td>
@@ -1293,7 +1335,11 @@
                                     <i class="fas fa-palette"></i>
                                     <p>Screen Quality:</p>
                                 </div>
-                                <select id="screenQuality" class="form-select text-light bg-dark">
+                                <select
+                                    id="screenQuality"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Screen Quality"
+                                >
                                     <option value="default">Default</option>
                                     <option value="hd">HD</option>
                                     <option value="fhd">FULL HD</option>
@@ -1308,7 +1354,11 @@
                                     <i class="fa-solid fa-desktop"></i>
                                     <p>Screen frame rate:</p>
                                 </div>
-                                <select id="screenFps" class="form-select text-light bg-dark">
+                                <select
+                                    id="screenFps"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Screen frame rate"
+                                >
                                     <option value="max">Maximum</option>
                                     <option value="60">60</option>
                                     <option value="30">30</option>
@@ -1321,7 +1371,11 @@
                                     <i class="fa-solid fa-rocket"></i>
                                     <p id="screenOptimizationLabel">Screen Optimization:</p>
                                 </div>
-                                <select id="screenOptimization" class="form-select text-light bg-dark">
+                                <select
+                                    id="screenOptimization"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Screen Optimization"
+                                >
                                     <option value="default">None</option>
                                     <option value="detail">Text and detail</option>
                                     <option value="motion">Motion and video</option>
@@ -1366,7 +1420,11 @@
                                     <i class="fas fa-microphone"></i>
                                     <p>Microphone:</p>
                                 </div>
-                                <select id="microphoneSelect" class="form-select text-light bg-dark"></select>
+                                <select
+                                    id="microphoneSelect"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Microphone"
+                                ></select>
                                 <div class="volume-container">
                                     <div class="volume-bar"></div>
                                     <div class="volume-bar"></div>
@@ -1395,6 +1453,7 @@
                                                     id="switchNoiseSuppression"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Noise Suppression"
                                                 />
                                             </div>
                                         </td>
@@ -1413,7 +1472,11 @@
                                     <p>Speaker:</p>
                                 </div>
                                 <div class="speaker-select-row">
-                                    <select id="speakerSelect" class="form-select text-light bg-dark"></select>
+                                    <select
+                                        id="speakerSelect"
+                                        class="form-select text-light bg-dark"
+                                        aria-label="Speaker"
+                                    ></select>
                                     <button id="speakerTestBtn" class="btn-custom">
                                         <i class="fa-solid fa-circle-play"></i>
                                         <p>Test</p>
@@ -1434,6 +1497,7 @@
                                         max="100"
                                         step="1"
                                         value="100"
+                                        aria-label="Output volume"
                                     />
                                     <span id="speakerVolumeValue" class="output-volume-value">100%</span>
                                 </div>
@@ -1459,6 +1523,7 @@
                                                     id="switchDominantSpeakerFocus"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Speaker Focus"
                                                 />
                                             </div>
                                         </td>
@@ -1472,7 +1537,12 @@
                                         </td>
                                         <td>
                                             <div class="form-check form-switch form-switch-md title">
-                                                <input id="switchPushToTalk" class="form-check-input" type="checkbox" />
+                                                <input
+                                                    id="switchPushToTalk"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    aria-label="Push to talk"
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -1522,6 +1592,7 @@
                                                     id="switchNotifyUserJoin"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="First User Join"
                                                 />
                                             </div>
                                         </td>
@@ -1896,6 +1967,7 @@
                                                     id="switchEveryoneFollowMe"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Everyone follows me"
                                                 />
                                             </div>
                                         </td>
@@ -1920,6 +1992,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Start in privacy mode"
                                                 />
                                             </div>
                                         </td>
@@ -1943,6 +2016,7 @@
                                                     id="switchEveryoneMute"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Join muted"
                                                 />
                                             </div>
                                         </td>
@@ -1967,6 +2041,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Join with camera off"
                                                 />
                                             </div>
                                         </td>
@@ -1990,6 +2065,7 @@
                                                     id="switchEveryoneNoiseSuppressionOff"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Join without noise suppression"
                                                 />
                                             </div>
                                         </td>
@@ -2024,6 +2100,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Block unmuting"
                                                 />
                                             </div>
                                         </td>
@@ -2048,6 +2125,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Block turning on the camera"
                                                 />
                                             </div>
                                         </td>
@@ -2068,6 +2146,7 @@
                                                     id="switchEveryoneCantDrawScreenAnnotations"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Presenter-only screen annotations"
                                                 />
                                             </div>
                                         </td>
@@ -2101,6 +2180,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Block public chat"
                                                 />
                                             </div>
                                         </td>
@@ -2122,6 +2202,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Block private chat"
                                                 />
                                             </div>
                                         </td>
@@ -2142,6 +2223,7 @@
                                                     id="switchEveryoneCantSaveChat"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Presenter-only chat saving"
                                                 />
                                             </div>
                                         </td>
@@ -2225,6 +2307,7 @@
                                                     id="switchEveryoneCantMediaControl"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Presenter-only media controls"
                                                 />
                                             </div>
                                         </td>
@@ -2249,6 +2332,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Presenter-only polls and quizzes"
                                                 />
                                             </div>
                                         </td>
@@ -2272,6 +2356,7 @@
                                                     id="switchEveryoneCantSaveEditor"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Presenter-only editor saving"
                                                 />
                                             </div>
                                         </td>
@@ -2292,6 +2377,7 @@
                                                     id="switchEveryoneCantSaveWhiteboard"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Presenter-only whiteboard saving"
                                                 />
                                             </div>
                                         </td>
@@ -2314,6 +2400,7 @@
                                                     id="switchDisconnectAllOnLeave"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Disconnect all on exit"
                                                 />
                                             </div>
                                         </td>
@@ -2338,7 +2425,11 @@
                                     <i class="fa-solid fa-film"></i>
                                     <p>Capture options</p>
                                 </div>
-                                <select id="recordingTypeSelect" class="form-select text-light bg-dark">
+                                <select
+                                    id="recordingTypeSelect"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Capture options"
+                                >
                                     <option value="camera">Camera</option>
                                     <option id="recordingScreenOption" value="screen">Screen/Window</option>
                                 </select>
@@ -2370,6 +2461,7 @@
                                                     id="switchHostOnlyRecording"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Only the presenter can record"
                                                 />
                                             </div>
                                         </td>
@@ -2387,6 +2479,7 @@
                                                     id="switchServerRecording"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Save recording on server"
                                                 />
                                             </div>
                                         </td>
@@ -2583,6 +2676,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Contact IP compatibility hack"
                                                 />
                                             </div>
                                         </div>
@@ -2659,6 +2753,7 @@
                                                 min="60"
                                                 max="86400"
                                                 value="600"
+                                                aria-label="Register expires (s)"
                                             />
                                         </td>
                                     </tr>
@@ -2797,6 +2892,7 @@
                                         <select
                                             id="avatarProvider"
                                             class="form-select text-light bg-dark select-with-icon select-icon-provider"
+                                            aria-label="Provider"
                                         >
                                             <option value="liveavatar">Provider - LiveAvatar</option>
                                             <option value="anam">Provider - Anam</option>
@@ -2804,6 +2900,7 @@
                                         <select
                                             id="avatarQuality"
                                             class="form-select text-light bg-dark select-with-icon select-icon-quality"
+                                            aria-label="Avatar Quality"
                                         >
                                             <option value="low">Avatar Quality - Low (360p)</option>
                                             <option value="medium">Avatar Quality - Medium (480p)</option>
@@ -2814,6 +2911,7 @@
                                             id="avatarVoiceIDs"
                                             name="avatarVoiceIDs"
                                             class="form-select text-light bg-dark select-with-icon select-icon-mic"
+                                            aria-label="Select Avatar Voice"
                                         >
                                             <option value="">Select Avatar Voice</option>
                                         </select>
@@ -3496,6 +3594,7 @@
                                                     class="form-check-input"
                                                     type="checkbox"
                                                     checked
+                                                    aria-label="Meeting sounds"
                                                 />
                                             </div>
                                         </td>
@@ -3755,7 +3854,12 @@
                                         </td>
                                         <td>
                                             <div class="form-check form-switch form-switch-md">
-                                                <input id="switchShortcuts" class="form-check-input" type="checkbox" />
+                                                <input
+                                                    id="switchShortcuts"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    aria-label="Keyboard shortcuts"
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -4103,7 +4207,11 @@
                                 </div>
                                 <div class="select-with-icon">
                                     <i class="pv-icon select-value-icon" aria-hidden="true"></i>
-                                    <select id="participantViewMode" class="form-select text-light bg-dark">
+                                    <select
+                                        id="participantViewMode"
+                                        class="form-select text-light bg-dark"
+                                        aria-label="Participant view"
+                                    >
                                         <option value="grid" data-icon="grid">Grid</option>
                                         <option value="speaker-top" data-icon="speaker-top">Speaker top</option>
                                         <option value="speaker-bottom" data-icon="speaker-bottom">
@@ -4123,7 +4231,11 @@
                                 </div>
                                 <div class="select-with-icon">
                                     <i class="pv-icon select-value-icon" aria-hidden="true"></i>
-                                    <select id="pinVideoPosition" class="form-select text-light bg-dark">
+                                    <select
+                                        id="pinVideoPosition"
+                                        class="form-select text-light bg-dark"
+                                        aria-label="Pin video position"
+                                    >
                                         <option value="speaker-left" data-icon="speaker-left">Left</option>
                                         <option value="speaker-top" data-icon="speaker-top">Top</option>
                                         <option value="speaker-bottom" data-icon="speaker-bottom">Bottom</option>
@@ -4139,7 +4251,11 @@
                                 </div>
                                 <div class="select-with-icon">
                                     <i class="pv-icon select-value-icon" aria-hidden="true"></i>
-                                    <select id="screenCamLayoutSelect" class="form-select text-light bg-dark">
+                                    <select
+                                        id="screenCamLayoutSelect"
+                                        class="form-select text-light bg-dark"
+                                        aria-label="Camera while screen sharing"
+                                    >
                                         <option value="separate" data-icon="separate">Separate tiles</option>
                                         <option value="pip" data-icon="pip">Picture in Picture</option>
                                         <option value="split" data-icon="split">Split screen</option>
@@ -4157,7 +4273,11 @@
                                     <i class="fa-solid fa-tv"></i>
                                     <p>Aspect ratio:</p>
                                 </div>
-                                <select id="BtnAspectRatio" class="form-select text-light bg-dark">
+                                <select
+                                    id="BtnAspectRatio"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Aspect ratio"
+                                >
                                     <option value="0">default</option>
                                     <option value="1">4:3</option>
                                     <option value="2">16:9</option>
@@ -4170,7 +4290,11 @@
                                     <i class="fa-solid fa-film"></i>
                                     <p>Video scaling:</p>
                                 </div>
-                                <select id="BtnVideoObjectFit" class="form-select text-light bg-dark">
+                                <select
+                                    id="BtnVideoObjectFit"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Video scaling"
+                                >
                                     <option value="fill">Stretch to fill</option>
                                     <option value="contain">Fit entire video</option>
                                     <option value="cover">Fill and crop</option>
@@ -4183,7 +4307,11 @@
                                     <i class="fa-solid fa-circle-play"></i>
                                     <p>Video Controls:</p>
                                 </div>
-                                <select id="BtnVideoControls" class="form-select text-light bg-dark">
+                                <select
+                                    id="BtnVideoControls"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Video Controls"
+                                >
                                     <option value="off">Hidden</option>
                                     <option value="on">Visible</option>
                                 </select>
@@ -4199,7 +4327,11 @@
                                     <i class="fa-solid fa-up-down-left-right"></i>
                                     <p>Buttons bar:</p>
                                 </div>
-                                <select id="BtnsBarPosition" class="form-select text-light bg-dark">
+                                <select
+                                    id="BtnsBarPosition"
+                                    class="form-select text-light bg-dark"
+                                    aria-label="Buttons bar"
+                                >
                                     <option value="horizontal">Horizontal</option>
                                     <option value="vertical">Vertical</option>
                                 </select>
@@ -4222,7 +4354,7 @@
                                     <i class="fa-solid fa-palette"></i>
                                     <p>Theme:</p>
                                 </div>
-                                <select id="selectTheme" class="form-select text-light bg-dark">
+                                <select id="selectTheme" class="form-select text-light bg-dark" aria-label="Theme">
                                     <option value="default">Default</option>
                                     <option value="dark">Dark</option>
                                     <option value="grey">Grey</option>
@@ -4287,7 +4419,12 @@
                                     <i class="fas fa-fill-drip"></i>
                                     <p>Custom theme:</p>
                                 </div>
-                                <input id="themeColorPicker" class="theme-color-picker" type="text" />
+                                <input
+                                    id="themeColorPicker"
+                                    class="theme-color-picker"
+                                    type="text"
+                                    aria-label="Custom theme"
+                                />
                             </div>
                             <div class="settings-field">
                                 <table class="settingsTable">
@@ -4300,7 +4437,12 @@
                                         </td>
                                         <td>
                                             <div class="form-check form-switch form-switch-md title">
-                                                <input id="keepCustomTheme" class="form-check-input" type="checkbox" />
+                                                <input
+                                                    id="keepCustomTheme"
+                                                    class="form-check-input"
+                                                    type="checkbox"
+                                                    aria-label="Keep custom color"
+                                                />
                                             </div>
                                         </td>
                                     </tr>
@@ -4342,9 +4484,16 @@
                                         type="button"
                                         class="room-bg-card room-bg-thumb hidden"
                                         data-bg-type="custom"
+                                        aria-label="Background image"
                                     ></button>
                                 </div>
-                                <input id="roomBackgroundFile" type="file" accept="image/*" hidden />
+                                <input
+                                    id="roomBackgroundFile"
+                                    type="file"
+                                    accept="image/*"
+                                    hidden
+                                    aria-label="Room background"
+                                />
                             </div>
                             <div class="settings-field">
                                 <div class="title">
@@ -4360,6 +4509,7 @@
                                         max="80"
                                         step="5"
                                         value="35"
+                                        aria-label="Background dim"
                                     />
                                     <span id="roomBackgroundDimValue" class="output-volume-value">35%</span>
                                 </div>
@@ -4379,6 +4529,7 @@
                                                     id="roomBackgroundAllRooms"
                                                     class="form-check-input"
                                                     type="checkbox"
+                                                    aria-label="Use in all my rooms"
                                                 />
                                             </div>
                                         </td>
@@ -4511,7 +4662,11 @@
                     ></button>
                 </div>
                 <div id="whiteboardOptions" class="whiteboard-header-options">
-                    <div class="whiteboard-tool-group whiteboard-canvas-tools" aria-label="Canvas appearance">
+                    <div
+                        class="whiteboard-tool-group whiteboard-canvas-tools"
+                        role="group"
+                        aria-label="Canvas appearance"
+                    >
                         <label class="whiteboard-color-control" aria-label="Background color">
                             <span>Canvas</span>
                             <input
@@ -4540,7 +4695,7 @@
                             <span>Grid</span>
                         </button>
                     </div>
-                    <div class="whiteboard-tool-group whiteboard-drawing-tools" aria-label="Drawing tools">
+                    <div class="whiteboard-tool-group whiteboard-drawing-tools" role="group" aria-label="Drawing tools">
                         <label class="whiteboard-color-control" aria-label="Drawing color">
                             <span>Ink</span>
                             <input id="wbDrawingColorEl" class="whiteboardColorPicker" type="color" value="#FFFFFF" />
@@ -4576,7 +4731,7 @@
                             <span>Eraser</span>
                         </button>
                     </div>
-                    <div class="whiteboard-tool-group whiteboard-history-tools" aria-label="Edit history">
+                    <div class="whiteboard-tool-group whiteboard-history-tools" role="group" aria-label="Edit history">
                         <button id="whiteboardUndoBtn" class="whiteboard-responsive-action" aria-label="Undo">
                             <i class="fas fa-undo"></i>
                             <span>Undo</span>
@@ -4593,6 +4748,7 @@
                             id="whiteboardDropDownMenu"
                             data-bs-toggle="dropdown"
                             aria-expanded="false"
+                            aria-label="Whiteboard menu"
                         >
                             <i class="fas fa-ellipsis-vertical"></i>
                         </button>
@@ -4887,7 +5043,7 @@
 
                             <!-- CHAT OPTIONS -->
                             <div class="chat-option-buttons">
-                                <div class="chat-tool-group chat-layout-tools" aria-label="Panel layout">
+                                <div class="chat-tool-group chat-layout-tools" role="group" aria-label="Panel layout">
                                     <button
                                         id="chatShowParticipantsListBtn"
                                         class="hidden"
@@ -4912,7 +5068,7 @@
                                         <i class="far fa-window-restore"></i>
                                     </button>
                                 </div>
-                                <div class="chat-tool-group chat-menu-tools" aria-label="Chat actions">
+                                <div class="chat-tool-group chat-menu-tools" role="group" aria-label="Chat actions">
                                     <!-- CHAT MORE OPTIONS -->
                                     <div class="dropdown">
                                         <button
@@ -5137,7 +5293,7 @@
                             <span id="chatCharCount" class="chat-char-count" aria-live="polite"></span>
                             <div class="chat-toolbar">
                                 <div class="chat-toolbar-left">
-                                    <div class="chat-compose-tool-group" aria-label="Message tools">
+                                    <div class="chat-compose-tool-group" role="group" aria-label="Message tools">
                                         <button
                                             id="chatEmojiButton"
                                             class="chat-toolbar-btn hidden"
@@ -5231,7 +5387,7 @@
                     <span class="poll-title-text">Polls</span>
                 </div>
                 <div class="poll-header-btns">
-                    <div class="poll-tool-group poll-layout-tools" aria-label="Panel layout">
+                    <div class="poll-tool-group poll-layout-tools" role="group" aria-label="Panel layout">
                         <button id="pollTogglePin" class="hidden" aria-label="Pin polls" aria-pressed="false">
                             <i class="fas fa-map-pin"></i>
                         </button>
@@ -5242,7 +5398,7 @@
                             <i class="far fa-window-restore"></i>
                         </button>
                     </div>
-                    <div class="poll-tool-group poll-document-tools" aria-label="Poll actions">
+                    <div class="poll-tool-group poll-document-tools" role="group" aria-label="Poll actions">
                         <button id="pollSaveButton" aria-label="Save poll results">
                             <i class="fas fa-floppy-disk"></i>
                         </button>
@@ -5293,7 +5449,7 @@
                         <div class="form-group">
                             <div class="poll-options-heading">
                                 <span class="poll-field-label">Options</span>
-                                <div class="poll-option-actions" aria-label="Manage poll options">
+                                <div class="poll-option-actions" role="group" aria-label="Manage poll options">
                                     <button type="button" id="pollAddOptionBtn" aria-label="Add option">
                                         <i class="fas fa-plus"></i>
                                     </button>
@@ -5408,7 +5564,7 @@
                     <span class="editor-title-text">Editor</span>
                 </div>
                 <div class="editor-header-btns">
-                    <div class="editor-tool-group editor-session-tools" aria-label="Editor mode">
+                    <div class="editor-tool-group editor-session-tools" role="group" aria-label="Editor mode">
                         <button
                             id="editorRoom__pin"
                             class="fas fa-map-pin hidden"
@@ -5434,11 +5590,11 @@
                             aria-pressed="true"
                         ></button>
                     </div>
-                    <div class="editor-tool-group editor-history-tools" aria-label="Edit history">
+                    <div class="editor-tool-group editor-history-tools" role="group" aria-label="Edit history">
                         <button id="editorUndoBtn" class="fas fa-undo" aria-label="Undo"></button>
                         <button id="editorRedoBtn" class="fas fa-redo" aria-label="Redo"></button>
                     </div>
-                    <div class="editor-tool-group editor-document-tools" aria-label="Document actions">
+                    <div class="editor-tool-group editor-document-tools" role="group" aria-label="Document actions">
                         <button id="editorCopyBtn" class="fas fa-paste" aria-label="Copy"></button>
                         <button id="editorSaveBtn" class="fas fa-floppy-disk" aria-label="Save"></button>
                         <button id="editorCleanBtn" class="fas fa-trash" aria-label="Clear"></button>
@@ -5486,7 +5642,7 @@
                         <span class="transcription-title-text">Transcription</span>
                     </div>
                     <div class="transcription-header-options">
-                        <div class="transcription-tool-group" aria-label="Panel layout">
+                        <div class="transcription-tool-group" role="group" aria-label="Panel layout">
                             <button
                                 id="transcriptionTogglePinBtn"
                                 class="fas fa-map-pin"
@@ -5502,6 +5658,7 @@
                         </div>
                         <div
                             class="transcription-tool-group transcription-menu-tools"
+                            role="group"
                             aria-label="Transcription actions"
                         >
                             <div class="dropdown title">
@@ -5617,7 +5774,7 @@
                             ></select>
                         </label>
                     </div>
-                    <div class="transcription-speech-actions" aria-label="Transcription controls">
+                    <div class="transcription-speech-actions" role="group" aria-label="Transcription controls">
                         <button
                             id="transcriptionSpeechStart"
                             class="transcription-speech-btn transcription-speech-start"
@@ -5651,7 +5808,7 @@
                     <span class="breakout-title-text">Breakout Rooms</span>
                 </div>
                 <div class="breakout-panel-header-actions">
-                    <div class="breakout-tool-group" aria-label="Breakout room controls">
+                    <div class="breakout-tool-group" role="group" aria-label="Breakout room controls">
                         <button
                             id="breakoutTogglePin"
                             class="fas fa-map-pin hidden"
@@ -6404,6 +6561,7 @@ Note</textarea>
                     class="breakout-room-select"
                     data-template-attr-data-peer-id="peerId"
                     data-template-attr-data-peer-name="peerNameAttr"
+                    data-template-attr-aria-label="peerNameAttr"
                     data-template-html="roomOptions"
                 ></select>
             </div>

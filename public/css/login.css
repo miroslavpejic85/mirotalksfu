@@ -419,8 +419,11 @@
 }
 @media (max-width: 640px) {
     .login-card {
-        margin: 0 16px;
-        padding: 44px 28px 36px;
+        padding: 36px 24px;
+    }
+    #joinRoomForm {
+        margin: -36px -24px;
+        padding: 36px 24px;
     }
     .login-title,
     .join-room-title {
@@ -432,5 +435,11 @@
     }
     .login-icon i {
         font-size: 26px;
+    }
+}
+/* 16px avoids the iOS zoom on focus */
+@media (hover: none) and (pointer: coarse) {
+    .login-input-group .form-input {
+        font-size: 16px;
     }
 }

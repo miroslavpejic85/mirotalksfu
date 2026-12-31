@@ -95,7 +95,7 @@ body {
 .eyebrow {
     margin: 0 0 7px;
     color: var(--streamer-accent);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     letter-spacing: 0;
     text-transform: uppercase;
@@ -205,7 +205,7 @@ video {
     border: 1px solid var(--streamer-border);
     border-radius: 50%;
     color: var(--streamer-muted);
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 700;
 }
 
@@ -219,7 +219,7 @@ video {
 .control-intro p {
     margin-bottom: 0;
     color: var(--streamer-muted);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.5;
 }
 
@@ -233,7 +233,7 @@ video {
 
 .field-group label {
     color: rgba(255, 255, 255, 0.76);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
 }
 
@@ -370,7 +370,7 @@ button {
 .source-button small {
     overflow: hidden;
     color: var(--streamer-muted);
-    font-size: 10px;
+    font-size: 12px;
     text-overflow: ellipsis;
     white-space: nowrap;
 }
@@ -388,7 +388,7 @@ button {
     border-radius: 6px;
     color: #fff;
     background: rgba(255, 75, 85, 0.16);
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     transition: background-color 160ms ease;
 }
@@ -490,7 +490,7 @@ button:disabled {
 #popupMessage {
     overflow-wrap: anywhere;
     color: var(--streamer-muted);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.45;
 }
 
@@ -534,7 +534,7 @@ footer {
     padding: 18px 24px 24px;
     color: var(--streamer-muted);
     text-align: center;
-    font-size: 10px;
+    font-size: 12px;
 }
 
 @media (max-width: 1024px) {
@@ -663,4 +663,11 @@ footer {
 .VIpgJd-ZVi9od-aZ2wEe-wOHMyf,
 .VIpgJd-ZVi9od-aZ2wEe-OiiCO {
     display: none !important;
+}
+
+/* 16px avoids the iOS zoom on focus */
+@media (hover: none) and (pointer: coarse) {
+    .input-shell input {
+        font-size: 16px;
+    }
 }

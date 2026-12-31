@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.15
+ * @version 3.2.20
  *
  */
 
@@ -5041,18 +5041,16 @@ class RoomClient {
                 this.popupPeerInfo(p.id, this.peer_info);
                 this.checkPeerInfoStatus(this.peer_info);
 
-                if (!this.isMobileDevice) {
-                    this.setTippy(pn.id, 'Toggle Pin', 'bottom');
-                    this.setTippy(ha.id, 'Toggle Focus mode', 'bottom');
-                    this.setTippy(pip.id, 'Toggle picture in picture', 'bottom');
-                    this.setTippy(ts.id, 'Snapshot', 'bottom');
-                    BUTTONS.producerVideo.drawingButton &&
-                        isScreen &&
-                        this.setTippy(dw.id, 'Enable screen drawing', 'bottom');
-                    isScreen && this.setTippy(cl.id, 'Toggle camera layout', 'bottom');
-                    this.setTippy(vp.id, 'Toggle video privacy', 'bottom');
-                    this.setTippy(au.id, 'Audio status', 'bottom');
-                }
+                this.setTippy(pn.id, 'Toggle Pin', 'bottom');
+                this.setTippy(ha.id, 'Toggle Focus mode', 'bottom');
+                this.setTippy(pip.id, 'Toggle picture in picture', 'bottom');
+                this.setTippy(ts.id, 'Snapshot', 'bottom');
+                BUTTONS.producerVideo.drawingButton &&
+                    isScreen &&
+                    this.setTippy(dw.id, 'Enable screen drawing', 'bottom');
+                isScreen && this.setTippy(cl.id, 'Toggle camera layout', 'bottom');
+                this.setTippy(vp.id, 'Toggle video privacy', 'bottom');
+                this.setTippy(au.id, 'Audio status', 'bottom');
 
                 handleAspectRatio();
                 console.log('[addProducer] Video-element-count', this.videoMediaContainer.childElementCount);
@@ -6021,20 +6019,18 @@ class RoomClient {
 
                 if (typeof applyParticipantGridVisibility === 'function') applyParticipantGridVisibility();
 
-                if (!this.isMobileDevice) {
-                    this.setTippy(pn.id, 'Toggle Pin', 'bottom');
-                    this.setTippy(ha.id, 'Toggle Focus mode', 'bottom');
-                    this.setTippy(pip.id, 'Toggle picture in picture', 'bottom');
-                    this.setTippy(ts.id, 'Snapshot', 'bottom');
-                    BUTTONS.consumerVideo.drawingButton &&
-                        remoteIsScreen &&
-                        this.setTippy(dw.id, 'Enable screen drawing', 'bottom');
-                    remoteIsScreen && this.setTippy(cl.id, 'Toggle camera layout', 'bottom');
-                    this.setTippy(cm.id, 'Hide', 'bottom');
-                    this.setTippy(au.id, 'Mute', 'bottom');
-                    this.setTippy(pv.id, 'Volume', 'bottom');
-                    sav && this.setTippy(sav.id, 'Screen audio volume', 'bottom');
-                }
+                this.setTippy(pn.id, 'Toggle Pin', 'bottom');
+                this.setTippy(ha.id, 'Toggle Focus mode', 'bottom');
+                this.setTippy(pip.id, 'Toggle picture in picture', 'bottom');
+                this.setTippy(ts.id, 'Snapshot', 'bottom');
+                BUTTONS.consumerVideo.drawingButton &&
+                    remoteIsScreen &&
+                    this.setTippy(dw.id, 'Enable screen drawing', 'bottom');
+                remoteIsScreen && this.setTippy(cl.id, 'Toggle camera layout', 'bottom');
+                this.setTippy(cm.id, 'Hide', 'bottom');
+                this.setTippy(au.id, 'Mute', 'bottom');
+                this.setTippy(pv.id, 'Volume', 'bottom');
+                sav && this.setTippy(sav.id, 'Screen audio volume', 'bottom');
 
                 // Use helper function to set audio volume
                 this.setAV(
@@ -6425,7 +6421,7 @@ class RoomClient {
 
         if (isParticipantsListOpen) getRoomParticipants();
 
-        if (!this.isMobileDevice && remotePeer) {
+        if (remotePeer) {
             this.setTippy(sm.id, 'Send message', 'bottom');
             this.setTippy(sf.id, 'Send file', 'bottom');
             this.setTippy(sv.id, 'Send video', 'bottom');
@@ -9158,6 +9154,7 @@ class RoomClient {
         if (!this.isChatPinned) elemDisplay(chat.id, true, 'flex');
         this.toggleChatHistorySize(isParticipantsListHidden && (this.isChatPinned || this.isChatMaximized));
         plist.style.width = this.isChatPinned || this.isMobileDevice ? '100%' : 'var(--plist-width)';
+        plist.classList.toggle('is-full-screen', this.isMobileDevice);
         plist.style.position = this.isMobileDevice ? 'fixed' : 'absolute';
         this.updateChatFooterVisibility();
     }
@@ -10838,13 +10835,11 @@ class RoomClient {
 
         if (!this.isRestoringChat) chatHistory.scrollTop += 500;
 
-        if (!this.isMobileDevice) {
-            this.setTippy('msg-delete-' + chatMessagesId, 'Delete', 'top');
-            this.setTippy('msg-edit-' + chatMessagesId, 'Edit', 'top');
-            this.setTippy('msg-copy-' + chatMessagesId, 'Copy', 'top');
-            this.setTippy('msg-speech-' + chatMessagesId, 'Speech', 'top');
-            this.setTippy('msg-react-' + chatMessagesId, 'React', 'top');
-        }
+        this.setTippy('msg-delete-' + chatMessagesId, 'Delete', 'top');
+        this.setTippy('msg-edit-' + chatMessagesId, 'Edit', 'top');
+        this.setTippy('msg-copy-' + chatMessagesId, 'Copy', 'top');
+        this.setTippy('msg-speech-' + chatMessagesId, 'Speech', 'top');
+        this.setTippy('msg-react-' + chatMessagesId, 'React', 'top');
 
         chatMessagesId++;
         // Update empty chat notice after adding a message
@@ -12306,11 +12301,9 @@ class RoomClient {
 
             pollsContainer.appendChild(pollDiv);
 
-            if (!this.isMobileDevice) {
-                setTippy(toggleButton.id, 'Toggle voters', 'top');
-                setTippy(deletePollButton.id, 'Delete poll', 'top');
-                setTippy(editPollButton.id, 'Edit poll', 'top');
-            }
+            setTippy(toggleButton.id, 'Toggle voters', 'top');
+            setTippy(deletePollButton.id, 'Delete poll', 'top');
+            setTippy(editPollButton.id, 'Edit poll', 'top');
         });
     }
 
@@ -14902,11 +14895,9 @@ class RoomClient {
         this.handlePN(video.id, pn.id, d.id);
         // Shared media takes the main stage, like a screen share
         if (BUTTONS.videoShare.pinVideoButton && !isHideALLVideosActive) pn.click();
-        if (!this.isMobileDevice) {
-            this.setTippy(pn.id, 'Toggle Pin video player', 'bottom');
-            this.setTippy(e.id, 'Close video player', 'bottom');
-            this.setTippy(fsBtn.id, 'Full screen', 'bottom');
-        }
+        this.setTippy(pn.id, 'Toggle Pin video player', 'bottom');
+        this.setTippy(e.id, 'Close video player', 'bottom');
+        this.setTippy(fsBtn.id, 'Full screen', 'bottom');
 
         handleAspectRatio();
         this.updateShareMediaControls();
@@ -15320,11 +15311,9 @@ class RoomClient {
         share.ui = { bar, play, seek, time, mute };
         this.updateLocalFileShareControls();
 
-        if (!this.isMobileDevice) {
-            this.setTippy(play.id, 'Play / Pause', 'top');
-            this.setTippy(mute.id, 'Mute local playback (viewers still hear it)', 'top');
-            this.setTippy(stop.id, 'Stop sharing file', 'top');
-        }
+        this.setTippy(play.id, 'Play / Pause', 'top');
+        this.setTippy(mute.id, 'Mute local playback (viewers still hear it)', 'top');
+        this.setTippy(stop.id, 'Stop sharing file', 'top');
     }
 
     // Tooltips are destroyed too, or they would linger after the tile is gone
@@ -20012,16 +20001,14 @@ class RoomClient {
             };
         }
 
-        if (!this.isMobileDevice) {
-            this.setTippy(pin.id, 'Toggle Pin', 'bottom');
-            this.setTippy(muteAvatarAudioBtn.id, 'Mute avatar audio (local only)', 'bottom');
-            this.setTippy(interrupt.id, 'Interrupt avatar speaking', 'bottom');
-            this.setTippy(mic.id, 'Speech to avatar', 'bottom');
-            this.setTippy(shareBtn.id, 'Share avatar to room', 'bottom');
-            chatGPTToggleBtn && this.setTippy(chatGPTToggleBtn.id, 'Toggle ChatGPT interaction', 'bottom');
-            this.setTippy(fs.id, 'Toggle full screen', 'bottom');
-            this.setTippy(ss.id, 'Stop VideoAI session', 'bottom');
-        }
+        this.setTippy(pin.id, 'Toggle Pin', 'bottom');
+        this.setTippy(muteAvatarAudioBtn.id, 'Mute avatar audio (local only)', 'bottom');
+        this.setTippy(interrupt.id, 'Interrupt avatar speaking', 'bottom');
+        this.setTippy(mic.id, 'Speech to avatar', 'bottom');
+        this.setTippy(shareBtn.id, 'Share avatar to room', 'bottom');
+        chatGPTToggleBtn && this.setTippy(chatGPTToggleBtn.id, 'Toggle ChatGPT interaction', 'bottom');
+        this.setTippy(fs.id, 'Toggle full screen', 'bottom');
+        this.setTippy(ss.id, 'Stop VideoAI session', 'bottom');
 
         handleAspectRatio();
 

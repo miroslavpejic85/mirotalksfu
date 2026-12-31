@@ -1195,7 +1195,7 @@ label {
     position: relative;
     z-index: 1;
 }
-.hero-copy h3 {
+.hero-copy :is(h3, .h3) {
     color: #fff;
 }
 .hero-cta {
@@ -2100,16 +2100,6 @@ main {
 }
 
 /*--------------------------------------------------------------
-# Login
---------------------------------------------------------------*/
-
-#loginForm {
-    padding: 40px;
-    border: 1px solid rgba(255, 255, 255, 0.2);
-    border-radius: 14px;
-}
-
-/*--------------------------------------------------------------
 # Top Sponsors Section (Featured)
 --------------------------------------------------------------*/
 
@@ -2895,7 +2885,7 @@ main {
     border-radius: 999px;
     background: rgba(53, 208, 160, 0.14);
     color: #b5ffe8;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 700;
     line-height: 1;
     letter-spacing: 0.05em;
@@ -3556,6 +3546,24 @@ a:focus-visible {
 
     .hero-figure {
         width: 42%;
+    }
+}
+
+/* Tablets: the room form needs the full width, side by side it squeezes the title into one word per line */
+@media (min-width: 641px) and (max-width: 900px) {
+    .cta:not(#supportUs) .cta-inner {
+        flex-direction: column;
+        align-items: stretch;
+        gap: 20px;
+    }
+
+    .cta:not(#supportUs) .section-title {
+        max-width: none;
+        padding-right: 0;
+    }
+
+    .cta:not(#supportUs) .cta-inner > div:last-child {
+        width: 100%;
     }
 }
 
@@ -4330,4 +4338,22 @@ html:has(.sticky-header) {
     .landing-page .faq-more .landing-resource-link {
         font-size: 16px;
     }
+}
+
+/*--------------------------------------------------------------
+# Privacy, 50X
+--------------------------------------------------------------*/
+
+/* Long text: easier to read left aligned, also on phones */
+.legal-copy {
+    text-align: left;
+}
+
+.legal-copy .h3 {
+    margin-top: 32px;
+}
+
+.maintenance-image {
+    margin-top: 24px;
+    border-radius: 14px;
 }

@@ -57,6 +57,11 @@
     box-sizing: border-box;
 }
 
+/* It covers the whole chat (phones and tablets): above the chat header too */
+.chat-app .people-list.is-full-screen {
+    z-index: 8;
+}
+
 /* Keep header elements pinned at top */
 .chat-app .people-list > *:not(.chat-list) {
     flex-shrink: 0;
@@ -86,7 +91,7 @@
 /* Assistant badge in participant list */
 .chat-peer-badge {
     display: inline-block;
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     padding: 2px 8px;
     border-radius: 6px;
@@ -361,6 +366,13 @@
     margin: 0;
 }
 
+@media (pointer: coarse) {
+    .about-buttons > button {
+        min-width: 36px;
+        min-height: 36px;
+    }
+}
+
 .people-list .dropdown {
     position: relative;
     z-index: 31;
@@ -611,7 +623,7 @@
     margin: 0 6px;
     padding: 0 6px;
     border-radius: 8px;
-    font-size: 10px;
+    font-size: 11px;
     font-style: italic;
     line-height: 16px;
     color: rgba(var(--ink-rgb), 0.8);
@@ -707,7 +719,7 @@
 
 /* Chat header category label */
 .chat-header-category {
-    font-size: 10px;
+    font-size: 11px;
     font-weight: 600;
     letter-spacing: 1px;
     text-transform: uppercase;

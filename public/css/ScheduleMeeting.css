@@ -111,3 +111,10 @@
 .schedule-meeting-btn i {
     margin-right: 6px;
 }
+
+/* 16px avoids the iOS zoom on focus */
+@media (hover: none) and (pointer: coarse) {
+    .sch-input {
+        font-size: 16px;
+    }
+}

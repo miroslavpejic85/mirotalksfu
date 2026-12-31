@@ -74,6 +74,7 @@ function setup() {
         isSpeechSynthesisSupported: true,
         speechUtterances: new Map(),
         isMobileDevice: true,
+        setTippy() {},
         waitingMessages: new Map(),
         getId: (id) => window.document.getElementById(id),
         isValidAvatarURL: () => false,

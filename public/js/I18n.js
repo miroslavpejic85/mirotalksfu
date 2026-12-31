@@ -350,6 +350,11 @@
     }
 
     // Live language switch (no reload): load the dict, then re-translate the page from stored originals.
+    // Screen reader voice, hyphenation and :lang() rules follow the language on screen
+    function syncDocumentLang() {
+        document.documentElement.lang = state.native ? state.lang : 'en';
+    }
+
     async function applyLanguage(lang) {
         state.lang = lang;
         try {
@@ -380,6 +385,7 @@
             }
         }
 
+        syncDocumentLang();
         translateTree(document.body);
         refreshTooltips();
         for (const menu of document.querySelectorAll('.navbar-dropdown-content.show')) {
@@ -501,6 +507,7 @@
         const titleIcon = document.createElement('i');
         titleIcon.className = 'fa-solid fa-language';
         const titleText = document.createElement('p');
+        titleText.id = 'i18nModeLabel';
         titleText.textContent = window.i18n?.t('Translation mode:', 'labels') || 'Translation mode:';
         title.appendChild(titleIcon);
         title.appendChild(titleText);
@@ -508,6 +515,7 @@
 
         const modeSelect = document.createElement('select');
         modeSelect.id = 'i18nModeSelect';
+        modeSelect.setAttribute('aria-labelledby', titleText.id);
         modeSelect.className = 'form-select text-light bg-dark notranslate';
         const autoOption = document.createElement('option');
         autoOption.value = 'auto';
@@ -602,8 +610,11 @@
 
         // Place the select right under the "Language:" title (avoids the empty <br> gap below it).
         const title = container.querySelector('.title');
-        if (title) title.insertAdjacentElement('afterend', select);
-        else container.appendChild(select);
+        if (title) {
+            title.id = 'i18nLanguageLabel';
+            select.setAttribute('aria-labelledby', title.id);
+            title.insertAdjacentElement('afterend', select);
+        } else container.appendChild(select);
     }
 
     // In 'google' mode the Google combo is the switcher, so reveal it in the Language tab
@@ -675,6 +686,7 @@
 
         if (state.native) {
             // Native human translation: hooks, static pass, picker, observer.
+            syncDocumentLang();
             installHooks();
             applyStatic();
             renderLanguageSelect(lang);

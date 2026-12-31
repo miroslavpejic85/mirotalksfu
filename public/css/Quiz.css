@@ -323,7 +323,7 @@
 .quiz-pane .poll-badge {
     flex: 0 0 auto;
     padding: 2px 8px;
-    font-size: 0.68rem;
+    font-size: 0.74rem;
     font-weight: 600;
     border-radius: 10px;
 }
@@ -426,7 +426,7 @@
 
 .quiz-pane .poll-voters {
     padding: 3px 10px 0;
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     color: rgba(var(--ink-rgb), 0.55);
     overflow-wrap: anywhere;
 }
@@ -514,7 +514,7 @@
 }
 
 .quiz-pane .quiz-mode-text small {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     color: rgba(var(--ink-rgb), 0.6);
 }
 
@@ -543,7 +543,7 @@
 }
 
 .quiz-pane .quiz-form-hint {
-    font-size: 0.7rem;
+    font-size: 0.78rem;
     color: rgba(var(--ink-rgb), 0.55);
 }
 
@@ -604,7 +604,7 @@
     flex-wrap: wrap;
     align-items: center;
     gap: 6px;
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     color: rgba(var(--ink-rgb), 0.6);
 }
 
@@ -701,7 +701,7 @@
     height: 24px;
     padding: 0 10px 0 2px;
     box-sizing: border-box;
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     line-height: 1;
     border-radius: 12px;
     color: rgba(var(--ink-rgb), 0.88);
@@ -796,7 +796,7 @@
     flex: 0 0 auto;
     width: 22px;
     height: 22px;
-    font-size: 0.7rem;
+    font-size: 0.76rem;
     font-weight: 700;
     border-radius: 50%;
     background: rgba(var(--ink-rgb), 0.1);

@@ -33,7 +33,7 @@ function extractConst(src, name) {
 
 function setup(isMobile) {
     const select = html.match(
-        /<div class="select-with-icon">\s*<i class="pv-icon select-value-icon"[^>]*><\/i>\s*<select id="participantViewMode"[\s\S]*?<\/select>\s*<\/div>/
+        /<div class="select-with-icon">\s*<i class="pv-icon select-value-icon"[^>]*><\/i>\s*<select\s+id="participantViewMode"[\s\S]*?<\/select>\s*<\/div>/
     )[0];
     const menu = html.match(/<div id="participantViewMenu"[\s\S]*?<\/button>\s*<\/div>/)[0];
     const dom = new JSDOM(

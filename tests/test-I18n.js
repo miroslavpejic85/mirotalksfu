@@ -271,6 +271,16 @@ describe('dynamic native dropdown translations', () => {
         assert.equal(clicks(), 2);
     });
 
+    it('keeps the page language in sync with the translation', async () => {
+        const { documentElement } = dom.window.document;
+        await initialize('it');
+        assert.equal(documentElement.lang, 'it');
+        await switchLanguage('de');
+        assert.equal(documentElement.lang, 'de');
+        await switchLanguage('en');
+        assert.equal(documentElement.lang, 'en');
+    });
+
     it('translates a text wrapped over several HTML lines', async () => {
         const key = 'When off, guests can watch the whiteboard but not draw on it';
         const small = dom.window.document.createElement('small');

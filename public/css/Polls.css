@@ -185,7 +185,7 @@
     display: block;
     margin-bottom: 7px;
     color: var(--ink);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 600;
 }
 
@@ -225,7 +225,7 @@
 .poll-field-label {
     margin: 0;
     color: var(--ink);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
     font-weight: 600;
 }
 
@@ -261,7 +261,7 @@
 .poll-option-actions button {
     width: 28px;
     height: 28px;
-    font-size: 0.72rem;
+    font-size: 0.78rem;
 }
 
 .poll-option-actions button:hover,
@@ -440,7 +440,7 @@
     padding: 7px 10px;
     border-bottom: 1px solid rgba(var(--ink-rgb), 0.06);
     color: rgba(var(--ink-rgb), 0.72);
-    font-size: 0.72rem;
+    font-size: 0.78rem;
 }
 
 .poll ul li:last-child {

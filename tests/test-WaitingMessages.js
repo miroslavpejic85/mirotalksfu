@@ -139,6 +139,7 @@ function createClient({ room, members, connect }, id, name, storage = {}, lobby 
         chatMessageSpamCount: 0,
         chatMessageSpamCountToBan: 10,
         isMobileDevice: true,
+        setTippy() {},
         socket: { emit: connect(id, name) },
         getId: (elId) => window.document.getElementById(elId),
         getTimeNow: () => '12:00',

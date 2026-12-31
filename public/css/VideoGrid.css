@@ -946,7 +946,7 @@ input[type='range'] {
     margin: 6px;
     padding: 4px 8px;
     height: auto;
-    font-size: 10px;
+    font-size: 11px;
     max-width: calc(100% - 12px);
     box-sizing: border-box;
     overflow: hidden;

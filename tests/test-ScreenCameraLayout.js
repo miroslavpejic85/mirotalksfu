@@ -417,7 +417,7 @@ describe('screen share camera layout', () => {
 
     it('is wired into the room', () => {
         assert.match(html, /<script defer src="\.\.\/js\/ScreenCameraLayout\.js"><\/script>[\s\S]*RoomClient\.js/);
-        assert.match(html, /<select id="screenCamLayoutSelect" class="form-select text-light bg-dark">/);
+        assert.match(html, /<select\s+id="screenCamLayoutSelect"\s+class="form-select text-light bg-dark"/);
         assert.match(storageSource, /screen_cam_layout: 'separate'/);
         assert.match(roomSource, /function handleAspectRatio\(\) \{\n\s+syncScreenCameraLayout\(\);/);
         assert.match(

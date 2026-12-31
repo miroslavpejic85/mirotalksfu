@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.15
+ * @version 3.2.20
  *
  */
 
@@ -773,147 +773,141 @@ async function initClient() {
     transcription = new Transcription();
     transcription.init();
 
-    if (!isMobileDevice) {
-        refreshMainButtonsToolTipPlacement();
-        setTippy('mySettingsCloseBtn', 'Close', 'bottom');
-        setTippy('shareCardCopy', 'Copy meeting link', 'top');
-        setTippy('shareCardQrToggle', 'Show QR code', 'top');
-        setTippy('mySettingsNavToggleBtn', 'Settings navigation', 'bottom');
-        setTippy(
-            'switchDominantSpeakerFocus',
-            'If Active, When a participant speaks, their video will be focused and enlarged',
-            'right'
-        );
-        setTippy(
-            'switchNoiseSuppression',
-            'If Active, the audio will be processed to reduce background noise, making the voice clearer',
-            'right'
-        );
-        setTippy(
-            'switchPushToTalk',
-            'If Active, When SpaceBar keydown the microphone will be resumed, on keyup will be paused, like a walkie-talkie',
-            'right'
-        );
-        setTippy('lobbyAcceptAllBtn', 'Accept', 'top');
-        setTippy('lobbyRejectAllBtn', 'Reject', 'top');
-        setTippy(
-            'switchBroadcasting',
-            'Broadcasting is the dissemination of audio or video content to a large audience (one to many)',
-            'right'
-        );
-        setTippy(
-            'switchLobby',
-            'Lobby mode lets you protect your meeting by only allowing people to enter after a formal approval by a moderator',
-            'right'
-        );
-        setTippy('initVideoAudioRefreshButton', 'Refresh audio/video devices', 'top');
-        setTippy(
-            'screenOptimizationLabel',
-            'Detail: For high fidelity (screen sharing with text/graphics)<br />Motion: For high frame rate (video playback, game streaming',
-            'right',
-            true
-        );
-        setTippy('switchPitchBar', 'Toggle audio pitch bar', 'right');
-        setTippy('switchSpeakingHighlight', 'Toggle the active speaker highlight', 'right');
-        setTippy('switchSounds', 'Toggle the sounds notifications', 'right');
-        setTippy('switchShowCameraOffParticipants', 'Show participants with the camera off in the grid', 'right');
-        setTippy('switchShare', "Show 'Share Room' popup on join", 'right');
-        setTippy('switchKeepButtonsVisible', 'Keep buttons always visible', 'right');
-        setTippy('switchKeepVideoButtonsVisible', 'Always show video controls', 'right');
-        setTippy('switchKeepAwake', 'Prevent sleep while the meeting is visible, even with the camera on', 'right');
-        setTippy('switchChatPin', 'Auto pin chat when opened', 'right');
-        setTippy('copyRoomUrlBtn', 'Share room link', 'left');
-        setTippy('sessionTime', 'Session time', 'right');
-        setTippy(
-            'switchHostOnlyRecording',
-            'Only the host (presenter) has the capability to record the meeting',
-            'right'
-        );
-        setTippy('refreshVideoFiles', 'Refresh', 'left');
-        setTippy('switchServerRecording', 'The recording will be stored on the server rather than locally', 'right');
-        setTippy('whiteboardGhostButton', 'Toggle transparent background', 'bottom');
-        setTippy('whiteboardGridBtn', 'Toggle whiteboard grid', 'bottom');
-        setTippy('wbBackgroundColorEl', 'Background color', 'bottom');
-        setTippy('wbDrawingColorEl', 'Drawing color', 'bottom');
-        setTippy('whiteboardPencilBtn', 'Drawing mode', 'bottom');
-        setTippy('whiteboardVanishingBtn', 'Vanishing pen (disappears in 5s)', 'bottom');
-        setTippy('whiteboardEraserBtn', 'Eraser', 'bottom');
-        setTippy('whiteboardObjectBtn', 'Object mode', 'bottom');
-        setTippy('whiteboardUndoBtn', 'Undo', 'bottom');
-        setTippy('whiteboardRedoBtn', 'Redo', 'bottom');
-        setTippy('whiteboardLockBtn', 'Toggle Lock whiteboard', 'right');
-        setTippy('whiteboardUnlockBtn', 'Toggle Lock whiteboard', 'right');
-        setTippy('whiteboardParticipantNamesSwitch', 'Show participant names on the whiteboard', 'left');
-        setTippy('whiteboardCloseBtn', 'Close', 'bottom');
-        setTippy('whiteboard__pin', 'Toggle pin', 'bottom');
-        setTippy('whiteboardZoomOutBtn', 'Zoom out', 'top');
-        setTippy('whiteboardZoomResetBtn', 'Reset zoom', 'top');
-        setTippy('whiteboardZoomInBtn', 'Zoom in', 'top');
-        setTippy('whiteboardZoomFitBtn', 'Zoom to fit content', 'top');
-        setTippy('chatCleanTextButton', 'Clear', 'top');
-        setTippy('chatPasteButton', 'Paste', 'top');
-        setTippy('chatSendButton', 'Send', 'top');
-        setTippy('showChatOnMsg', 'Open chat on new messages', 'bottom');
-        setTippy('chatOnVideoRow', 'Show new messages over the video instead of opening the chat', 'bottom');
-        setTippy('speechIncomingMsg', 'Read incoming messages aloud', 'bottom');
-        setTippy('chatTime12h', 'Use 12-hour AM/PM time', 'bottom');
-        setTippy('chatSpeechStartButton', 'Start speech recognition', 'top');
-        setTippy('chatSpeechStopButton', 'Stop speech recognition', 'top');
-        setTippy('chatEmojiButton', 'Emoji', 'top');
-        setTippy('chatGifButton', 'GIF', 'top');
-        setTippy('chatTranslateButton', 'Translate my messages', 'top');
-        setTippy('chatShowParticipantsListBtn', 'Toggle participants list', 'bottom');
-        setTippy('chatBackBtn', 'Back to everyone', 'bottom');
-        setTippy('chatMarkdownButton', 'Markdown', 'top');
-        setTippy('fileShareChatButton', 'Share file', 'top');
-        setTippy('chatCloseButton', 'Close', 'bottom');
-        setTippy('chatTogglePin', 'Toggle pin', 'bottom');
-        setTippy('chatHideParticipantsList', 'Hide', 'bottom');
-        setTippy('chatMaxButton', 'Maximize', 'bottom');
-        setTippy('chatMinButton', 'Minimize', 'bottom');
-        setTippy('pollTogglePin', 'Toggle pin', 'bottom');
-        setTippy('breakoutTogglePin', 'Toggle pin', 'bottom');
-        setTippy('breakoutMaxButton', 'Maximize', 'bottom');
-        setTippy('breakoutMinButton', 'Minimize', 'bottom');
-        setTippy('breakoutRefreshBtn', 'Refresh rooms', 'bottom');
-        setTippy('breakoutDeleteAllBtn', 'Delete all rooms', 'bottom');
-        setTippy('breakoutPanelCloseBtn', 'Close', 'bottom');
-        setTippy('pollMaxButton', 'Maximize', 'bottom');
-        setTippy('pollMinButton', 'Minimize', 'bottom');
-        setTippy('pollSaveButton', 'Save results', 'bottom');
-        setTippy('pollCloseBtn', 'Close', 'bottom');
-        setTippy('editorLockBtn', 'Toggle Lock editor', 'bottom');
-        setTippy('editorUnlockBtn', 'Toggle Lock editor', 'bottom');
-        setTippy('editorCollabBtn', 'Switch to Private Note (your notes will NOT be shared)', 'bottom');
-        setTippy('editorPrivateBtn', 'Switch back to Collaborative editor', 'bottom');
-        setTippy('editorRoom__pin', 'Toggle pin', 'bottom');
-        setTippy('editorUndoBtn', 'Undo', 'bottom');
-        setTippy('editorRedoBtn', 'Redo', 'bottom');
-        setTippy('editorCopyBtn', 'Copy', 'bottom');
-        setTippy('editorSaveBtn', 'Save', 'bottom');
-        setTippy('editorCloseBtn', 'Close', 'bottom');
-        setTippy('editorCleanBtn', 'Clear', 'bottom');
-        setTippy('pollAddOptionBtn', 'Add option', 'top');
-        setTippy('pollDelOptionBtn', 'Delete option', 'top');
-        setTippy('participantsSaveBtn', 'Save participants info', 'bottom');
-        setTippy('participantsRaiseHandBtn', 'Toggle raise hands', 'bottom');
-        setTippy('participantsUnreadMessagesBtn', 'Toggle unread messages', 'bottom');
-        setTippy('participantsHiddenBtn', 'Hidden participants', 'bottom');
-        setTippy('transcriptionCloseBtn', 'Close', 'bottom');
-        setTippy('transcriptionTogglePinBtn', 'Toggle pin', 'bottom');
-        setTippy('transcriptionMaxBtn', 'Maximize', 'bottom');
-        setTippy('transcriptionMinBtn', 'Minimize', 'bottom');
-        setTippy('transcriptionSpeechStatus', 'Status', 'bottom');
-        setTippy('transcriptShowOnMsg', 'Open transcript on new messages', 'bottom');
-        setTippy('transcriptSendToAll', 'When enabled, your transcription will be sent to all participants', 'bottom');
-        setTippy(
-            'transcriptWhisperMode',
-            'When enabled, uses server-side Whisper for higher accuracy transcription',
-            'bottom'
-        );
-        setTippy('transcriptionSpeechStart', 'Start transcription', 'top');
-        setTippy('transcriptionSpeechStop', 'Stop transcription', 'top');
-    }
+    refreshMainButtonsToolTipPlacement();
+    setTippy('mySettingsCloseBtn', 'Close', 'bottom');
+    setTippy('shareCardCopy', 'Copy meeting link', 'top');
+    setTippy('shareCardQrToggle', 'Show QR code', 'top');
+    setTippy('mySettingsNavToggleBtn', 'Settings navigation', 'bottom');
+    setTippy(
+        'switchDominantSpeakerFocus',
+        'If Active, When a participant speaks, their video will be focused and enlarged',
+        'right'
+    );
+    setTippy(
+        'switchNoiseSuppression',
+        'If Active, the audio will be processed to reduce background noise, making the voice clearer',
+        'right'
+    );
+    setTippy(
+        'switchPushToTalk',
+        'If Active, When SpaceBar keydown the microphone will be resumed, on keyup will be paused, like a walkie-talkie',
+        'right'
+    );
+    setTippy('lobbyAcceptAllBtn', 'Accept', 'top');
+    setTippy('lobbyRejectAllBtn', 'Reject', 'top');
+    setTippy(
+        'switchBroadcasting',
+        'Broadcasting is the dissemination of audio or video content to a large audience (one to many)',
+        'right'
+    );
+    setTippy(
+        'switchLobby',
+        'Lobby mode lets you protect your meeting by only allowing people to enter after a formal approval by a moderator',
+        'right'
+    );
+    setTippy('initVideoAudioRefreshButton', 'Refresh audio/video devices', 'top');
+    setTippy(
+        'screenOptimizationLabel',
+        'Detail: For high fidelity (screen sharing with text/graphics)<br />Motion: For high frame rate (video playback, game streaming',
+        'right',
+        true
+    );
+    setTippy('switchPitchBar', 'Toggle audio pitch bar', 'right');
+    setTippy('switchSpeakingHighlight', 'Toggle the active speaker highlight', 'right');
+    setTippy('switchSounds', 'Toggle the sounds notifications', 'right');
+    setTippy('switchShowCameraOffParticipants', 'Show participants with the camera off in the grid', 'right');
+    setTippy('switchShare', "Show 'Share Room' popup on join", 'right');
+    setTippy('switchKeepButtonsVisible', 'Keep buttons always visible', 'right');
+    setTippy('switchKeepVideoButtonsVisible', 'Always show video controls', 'right');
+    setTippy('switchKeepAwake', 'Prevent sleep while the meeting is visible, even with the camera on', 'right');
+    setTippy('switchChatPin', 'Auto pin chat when opened', 'right');
+    setTippy('copyRoomUrlBtn', 'Share room link', 'left');
+    setTippy('sessionTime', 'Session time', 'right');
+    setTippy('switchHostOnlyRecording', 'Only the host (presenter) has the capability to record the meeting', 'right');
+    setTippy('refreshVideoFiles', 'Refresh', 'left');
+    setTippy('switchServerRecording', 'The recording will be stored on the server rather than locally', 'right');
+    setTippy('whiteboardGhostButton', 'Toggle transparent background', 'bottom');
+    setTippy('whiteboardGridBtn', 'Toggle whiteboard grid', 'bottom');
+    setTippy('wbBackgroundColorEl', 'Background color', 'bottom');
+    setTippy('wbDrawingColorEl', 'Drawing color', 'bottom');
+    setTippy('whiteboardPencilBtn', 'Drawing mode', 'bottom');
+    setTippy('whiteboardVanishingBtn', 'Vanishing pen (disappears in 5s)', 'bottom');
+    setTippy('whiteboardEraserBtn', 'Eraser', 'bottom');
+    setTippy('whiteboardObjectBtn', 'Object mode', 'bottom');
+    setTippy('whiteboardUndoBtn', 'Undo', 'bottom');
+    setTippy('whiteboardRedoBtn', 'Redo', 'bottom');
+    setTippy('whiteboardLockBtn', 'Toggle Lock whiteboard', 'right');
+    setTippy('whiteboardUnlockBtn', 'Toggle Lock whiteboard', 'right');
+    setTippy('whiteboardParticipantNamesSwitch', 'Show participant names on the whiteboard', 'left');
+    setTippy('whiteboardCloseBtn', 'Close', 'bottom');
+    setTippy('whiteboard__pin', 'Toggle pin', 'bottom');
+    setTippy('whiteboardZoomOutBtn', 'Zoom out', 'top');
+    setTippy('whiteboardZoomResetBtn', 'Reset zoom', 'top');
+    setTippy('whiteboardZoomInBtn', 'Zoom in', 'top');
+    setTippy('whiteboardZoomFitBtn', 'Zoom to fit content', 'top');
+    setTippy('chatCleanTextButton', 'Clear', 'top');
+    setTippy('chatPasteButton', 'Paste', 'top');
+    setTippy('chatSendButton', 'Send', 'top');
+    setTippy('showChatOnMsg', 'Open chat on new messages', 'bottom');
+    setTippy('chatOnVideoRow', 'Show new messages over the video instead of opening the chat', 'bottom');
+    setTippy('speechIncomingMsg', 'Read incoming messages aloud', 'bottom');
+    setTippy('chatTime12h', 'Use 12-hour AM/PM time', 'bottom');
+    setTippy('chatSpeechStartButton', 'Start speech recognition', 'top');
+    setTippy('chatSpeechStopButton', 'Stop speech recognition', 'top');
+    setTippy('chatEmojiButton', 'Emoji', 'top');
+    setTippy('chatGifButton', 'GIF', 'top');
+    setTippy('chatTranslateButton', 'Translate my messages', 'top');
+    setTippy('chatShowParticipantsListBtn', 'Toggle participants list', 'bottom');
+    setTippy('chatBackBtn', 'Back to everyone', 'bottom');
+    setTippy('chatMarkdownButton', 'Markdown', 'top');
+    setTippy('fileShareChatButton', 'Share file', 'top');
+    setTippy('chatCloseButton', 'Close', 'bottom');
+    setTippy('chatTogglePin', 'Toggle pin', 'bottom');
+    setTippy('chatHideParticipantsList', 'Hide', 'bottom');
+    setTippy('chatMaxButton', 'Maximize', 'bottom');
+    setTippy('chatMinButton', 'Minimize', 'bottom');
+    setTippy('pollTogglePin', 'Toggle pin', 'bottom');
+    setTippy('breakoutTogglePin', 'Toggle pin', 'bottom');
+    setTippy('breakoutMaxButton', 'Maximize', 'bottom');
+    setTippy('breakoutMinButton', 'Minimize', 'bottom');
+    setTippy('breakoutRefreshBtn', 'Refresh rooms', 'bottom');
+    setTippy('breakoutDeleteAllBtn', 'Delete all rooms', 'bottom');
+    setTippy('breakoutPanelCloseBtn', 'Close', 'bottom');
+    setTippy('pollMaxButton', 'Maximize', 'bottom');
+    setTippy('pollMinButton', 'Minimize', 'bottom');
+    setTippy('pollSaveButton', 'Save results', 'bottom');
+    setTippy('pollCloseBtn', 'Close', 'bottom');
+    setTippy('editorLockBtn', 'Toggle Lock editor', 'bottom');
+    setTippy('editorUnlockBtn', 'Toggle Lock editor', 'bottom');
+    setTippy('editorCollabBtn', 'Switch to Private Note (your notes will NOT be shared)', 'bottom');
+    setTippy('editorPrivateBtn', 'Switch back to Collaborative editor', 'bottom');
+    setTippy('editorRoom__pin', 'Toggle pin', 'bottom');
+    setTippy('editorUndoBtn', 'Undo', 'bottom');
+    setTippy('editorRedoBtn', 'Redo', 'bottom');
+    setTippy('editorCopyBtn', 'Copy', 'bottom');
+    setTippy('editorSaveBtn', 'Save', 'bottom');
+    setTippy('editorCloseBtn', 'Close', 'bottom');
+    setTippy('editorCleanBtn', 'Clear', 'bottom');
+    setTippy('pollAddOptionBtn', 'Add option', 'top');
+    setTippy('pollDelOptionBtn', 'Delete option', 'top');
+    setTippy('participantsSaveBtn', 'Save participants info', 'bottom');
+    setTippy('participantsRaiseHandBtn', 'Toggle raise hands', 'bottom');
+    setTippy('participantsUnreadMessagesBtn', 'Toggle unread messages', 'bottom');
+    setTippy('participantsHiddenBtn', 'Hidden participants', 'bottom');
+    setTippy('transcriptionCloseBtn', 'Close', 'bottom');
+    setTippy('transcriptionTogglePinBtn', 'Toggle pin', 'bottom');
+    setTippy('transcriptionMaxBtn', 'Maximize', 'bottom');
+    setTippy('transcriptionMinBtn', 'Minimize', 'bottom');
+    setTippy('transcriptionSpeechStatus', 'Status', 'bottom');
+    setTippy('transcriptShowOnMsg', 'Open transcript on new messages', 'bottom');
+    setTippy('transcriptSendToAll', 'When enabled, your transcription will be sent to all participants', 'bottom');
+    setTippy(
+        'transcriptWhisperMode',
+        'When enabled, uses server-side Whisper for higher accuracy transcription',
+        'bottom'
+    );
+    setTippy('transcriptionSpeechStart', 'Start transcription', 'top');
+    setTippy('transcriptionSpeechStop', 'Stop transcription', 'top');
     setupWhiteboard();
     initEnumerateDevices();
     initSipPhoneControls();
@@ -927,39 +921,32 @@ async function initClient() {
 // ####################################################
 
 function refreshMainButtonsToolTipPlacement() {
-    if (!isMobileDevice) {
-        //
-        const position = BtnsBarPosition.options[BtnsBarPosition.selectedIndex].value;
-        const bPlacement = position == 'horizontal' ? 'top' : 'right';
+    const position = BtnsBarPosition.options[BtnsBarPosition.selectedIndex].value;
+    const bPlacement = position == 'horizontal' ? 'top' : 'right';
 
-        // Bottom buttons
-        setTippy(
-            'startAudioButton',
-            isMediaUnavailable('audio') ? 'Microphone unavailable' : 'Start the audio',
-            bPlacement
-        );
-        setTippy('stopAudioButton', 'Stop the audio', bPlacement);
-        setTippy(
-            'startVideoButton',
-            isMediaUnavailable('video') ? 'Camera unavailable' : 'Start the video',
-            bPlacement
-        );
-        setTippy('stopVideoButton', 'Stop the video', bPlacement);
-        setTippy('swapCameraButton', 'Swap the camera', bPlacement);
-        setTippy('startScreenButton', 'Start screen share', bPlacement);
-        setTippy('stopScreenButton', 'Stop screen share', bPlacement);
-        setTippy('raiseHandButton', 'Raise your hand', bPlacement);
-        setTippy('lowerHandButton', 'Lower your hand', bPlacement);
-        setTippy('chatButton', 'Toggle the chat', bPlacement);
-        setTippy('participantsButton', 'Toggle participants list', bPlacement);
-        setTippy('participantViewButton', 'Change participant view', bPlacement);
-        setTippy('settingsButton', 'Toggle the settings', bPlacement);
-        refreshExitButtonTooltip(bPlacement);
-    }
+    // Bottom buttons
+    setTippy(
+        'startAudioButton',
+        isMediaUnavailable('audio') ? 'Microphone unavailable' : 'Start the audio',
+        bPlacement
+    );
+    setTippy('stopAudioButton', 'Stop the audio', bPlacement);
+    setTippy('startVideoButton', isMediaUnavailable('video') ? 'Camera unavailable' : 'Start the video', bPlacement);
+    setTippy('stopVideoButton', 'Stop the video', bPlacement);
+    setTippy('swapCameraButton', 'Swap the camera', bPlacement);
+    setTippy('startScreenButton', 'Start screen share', bPlacement);
+    setTippy('stopScreenButton', 'Stop screen share', bPlacement);
+    setTippy('raiseHandButton', 'Raise your hand', bPlacement);
+    setTippy('lowerHandButton', 'Lower your hand', bPlacement);
+    setTippy('chatButton', 'Toggle the chat', bPlacement);
+    setTippy('participantsButton', 'Toggle participants list', bPlacement);
+    setTippy('participantViewButton', 'Change participant view', bPlacement);
+    setTippy('settingsButton', 'Toggle the settings', bPlacement);
+    refreshExitButtonTooltip(bPlacement);
 }
 
 function refreshExitButtonTooltip(placement) {
-    if (!exitButton || isMobileDevice) return;
+    if (!exitButton) return;
     if (isPresenter && participantsCount > 1) {
         exitButton._tippy?.destroy();
         return;
@@ -973,9 +960,12 @@ function refreshExitButtonTooltip(placement) {
 // HANDLE TOOLTIP
 // ####################################################
 
+// On mobile there is no tooltip to show, but the control still needs its accessible name.
 function setTippy(elem, content, placement, allowHTML = false) {
     const element = document.getElementById(elem);
     if (element) {
+        syncTooltipAriaLabel(element, content, allowHTML);
+        if (isMobileDevice) return;
         if (element._tippy) {
             element._tippy.destroy();
         }
@@ -988,8 +978,7 @@ function setTippy(elem, content, placement, allowHTML = false) {
         } catch (err) {
             console.error('setTippy error', err.message);
         }
-        syncTooltipAriaLabel(element, content, allowHTML);
-    } else {
+    } else if (!isMobileDevice) {
         console.warn('setTippy element not found with content', content);
     }
 }
@@ -1480,17 +1469,11 @@ function updateMediaUnavailableUI() {
             }
         });
     });
-    if (!isMobileDevice) {
-        if (getId('initAudioButton')) {
-            setTippy(
-                'initAudioButton',
-                isMediaUnavailable('audio') ? 'Microphone unavailable' : 'Toggle the audio',
-                'top'
-            );
-            setTippy('initVideoButton', isMediaUnavailable('video') ? 'Camera unavailable' : 'Toggle the video', 'top');
-        }
-        refreshMainButtonsToolTipPlacement();
+    if (getId('initAudioButton')) {
+        setTippy('initAudioButton', isMediaUnavailable('audio') ? 'Microphone unavailable' : 'Toggle the audio', 'top');
+        setTippy('initVideoButton', isMediaUnavailable('video') ? 'Camera unavailable' : 'Toggle the video', 'top');
     }
+    refreshMainButtonsToolTipPlacement();
     updateInitMediaNotice();
 }
 
@@ -4827,17 +4810,15 @@ function handleButtons() {
 // ####################################################
 
 function setButtonsInit() {
-    if (!isMobileDevice) {
-        setTippy('initAudioButton', 'Toggle the audio', 'top');
-        setTippy('initVideoButton', 'Toggle the video', 'top');
-        setTippy('initStartScreenButton', 'Toggle screen sharing', 'top');
-        setTippy('initStopScreenButton', 'Toggle screen sharing', 'top');
-        setTippy('initVideoMirrorButton', 'Toggle video mirror', 'top');
-        setTippy('initVirtualBackgroundButton', 'Set Virtual Background or Blur', 'top');
-        setTippy('initVideoEffectsButton', 'Visual effects', 'top');
-        setTippy('initUsernameEmojiButton', 'Toggle username emoji', 'top');
-        setTippy('initExitButton', 'Leave meeting', 'top');
-    }
+    setTippy('initAudioButton', 'Toggle the audio', 'top');
+    setTippy('initVideoButton', 'Toggle the video', 'top');
+    setTippy('initStartScreenButton', 'Toggle screen sharing', 'top');
+    setTippy('initStopScreenButton', 'Toggle screen sharing', 'top');
+    setTippy('initVideoMirrorButton', 'Toggle video mirror', 'top');
+    setTippy('initVirtualBackgroundButton', 'Set Virtual Background or Blur', 'top');
+    setTippy('initVideoEffectsButton', 'Visual effects', 'top');
+    setTippy('initUsernameEmojiButton', 'Toggle username emoji', 'top');
+    setTippy('initExitButton', 'Leave meeting', 'top');
     if (!isAudioAllowed && !isMediaUnavailable('audio')) hide(initAudioButton);
     if (!isVideoAllowed && !isMediaUnavailable('video')) hide(initVideoButton);
     if ((!isAudioAllowed && !isVideoAllowed) || isMobileDevice) hide(initVideoAudioRefreshButton);
@@ -11486,36 +11467,33 @@ function getParticipantsList(peers) {
 }
 
 function setParticipantsTippy(peers) {
+    setTippy('muteAllButton', 'Mute all participants', 'top');
+    setTippy('hideAllButton', 'Hide all participants', 'top');
+    setTippy('stopAllButton', 'Stop screen share to all participants', 'top');
     //
-    if (!isMobileDevice) {
-        setTippy('muteAllButton', 'Mute all participants', 'top');
-        setTippy('hideAllButton', 'Hide all participants', 'top');
-        setTippy('stopAllButton', 'Stop screen share to all participants', 'top');
-        //
-        for (let peer of Array.from(peers.keys())) {
-            const peer_info = peers.get(peer).peer_info;
-            const peer_id = peer_info.peer_id;
+    for (let peer of Array.from(peers.keys())) {
+        const peer_info = peers.get(peer).peer_info;
+        const peer_id = peer_info.peer_id;
 
-            const peerAudioBtn = rc.getId(peer_id + '___pAudio');
-            const peerVideoBtn = rc.getId(peer_id + '___pVideo');
-            const peerScreenBtn = rc.getId(peer_id + '___pScreen');
+        const peerAudioBtn = rc.getId(peer_id + '___pAudio');
+        const peerVideoBtn = rc.getId(peer_id + '___pVideo');
+        const peerScreenBtn = rc.getId(peer_id + '___pScreen');
 
-            if (peerAudioBtn) setTippy(peerAudioBtn.id, 'Mute', 'top');
-            if (peerVideoBtn) setTippy(peerVideoBtn.id, 'Hide', 'top');
-            if (peerScreenBtn) setTippy(peerScreenBtn.id, 'Stop', 'top');
+        if (peerAudioBtn) setTippy(peerAudioBtn.id, 'Mute', 'top');
+        if (peerVideoBtn) setTippy(peerVideoBtn.id, 'Hide', 'top');
+        if (peerScreenBtn) setTippy(peerScreenBtn.id, 'Stop', 'top');
 
-            const peerHiddenBadge = rc.getId(peer_id + '___pHiddenBadge');
-            if (peerHiddenBadge) setTippy(peerHiddenBadge.id, 'Show in grid', 'top');
+        const peerHiddenBadge = rc.getId(peer_id + '___pHiddenBadge');
+        if (peerHiddenBadge) setTippy(peerHiddenBadge.id, 'Show in grid', 'top');
 
-            const peerPresenterBadge = rc.getId(peer_id + '___pPresenterBadge');
-            if (peerPresenterBadge) {
-                setTippy(peerPresenterBadge.id, isPresenter ? 'Remove presenter role' : 'Presenter', 'top');
-            }
+        const peerPresenterBadge = rc.getId(peer_id + '___pPresenterBadge');
+        if (peerPresenterBadge) {
+            setTippy(peerPresenterBadge.id, isPresenter ? 'Remove presenter role' : 'Presenter', 'top');
+        }
 
-            const peerAIBadge = rc.getId(peer_id + '___pAIBadge');
-            if (peerAIBadge) {
-                setTippy(peerAIBadge.id, rc.getAIBadgeLabel(peer_id, !!peer_info.peer_presenter), 'top');
-            }
+        const peerAIBadge = rc.getId(peer_id + '___pAIBadge');
+        if (peerAIBadge) {
+            setTippy(peerAIBadge.id, rc.getAIBadgeLabel(peer_id, !!peer_info.peer_presenter), 'top');
         }
     }
 }
@@ -13018,7 +12996,7 @@ function updateVideoEffectsIndicators(active = isAnyVisualEffectOn()) {
             getVideoEffectsPanel()?.turnOffAll();
         });
         videoSplit.appendChild(toolbarOff);
-        if (!isMobileDevice) setTippy(toolbarOff.id, 'Turn off all effects', 'top');
+        setTippy(toolbarOff.id, 'Turn off all effects', 'top');
     }
     toolbarOff?.classList.toggle('hidden', !(active && cameraOn));
     const tile = cameraOn ? getId(`${rc.videoProducerId}__video`) : null;
@@ -13561,7 +13539,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.2.15',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.2.20',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,
