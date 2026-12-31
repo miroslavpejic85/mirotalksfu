@@ -19,31 +19,45 @@ Thanks in advance for your support to make our products safer!
 
 ## 🙏 Acknowledgements
 
-We would like to extend our gratitude to the following individuals for their responsible disclosure of security vulnerabilities:
+We would like to extend our gratitude to the following individuals for their responsible disclosure of security vulnerabilities, grouped by year of acknowledgement (most recent first):
 
-| Name                                                 | Contact                                                                                                  |
-| ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------- |
-| `Hendrik Siewert`                                    | [Email](mailto:hendrik.siewert@upb.de)                                                                   |
-| `Caio Fook`                                          | [GitHub](https://github.com/caiofook)                                                                    |
-| `Nishant Jain`                                       | [X](https://twitter.com/realArcherL)                                                                     |
-| `Florian LELEU`                                      | [Website](https://hosting.cognix-systems.com)                                                            |
-| `Nozomu Sasaki (Paul)`                               | [GitHub](https://github.com/morimori-dev) \| [LinkedIn](https://www.linkedin.com/in/nozomu-sasaki/)      |
-| `Vishal Shukla (@shukla304) and sechub.dev AI Agent` | [GitHub](https://github.com/shukla304)                                                                   |
-| `Tyler Boykin`                                       | [GitHub](https://github.com/CaptBoykin)                                                                  |
-| `tonghuaroot`                                        | [GitHub](https://github.com/tonghuaroot)                                                                 |
-| `Kevin Sanchez`                                      | [GitHub](https://github.com/kevinsocute)                                                                 |
-| `28Hus`                                              | [GitHub](https://github.com/28Hus)                                                                       |
-| `Hama1cco`                                           | [GitHub](https://github.com/Hama1cco) \| [Email](mailto:limiecco@gmail.com)                              |
-| `Azzzzzqz`                                           | [GitHub](https://github.com/Azzzzzqz)                                                                    |
-| `kats1123`                                           | [GitHub](https://github.com/kats1123)                                                                    |
-| `oe2735`                                             | [GitHub](https://github.com/oe2735)                                                                      |
-| `Liam-G`                                             | [GitHub](https://github.com/Liam-G)                                                                      |
-| `Xiangpu Song`                                       | [GitHub](https://github.com/songxpu)                                                                     |
-| `Marc Schneider`                                     | [GitHub](https://github.com/snrmwg)                                                                      |
-| `Muhammad Saad`                                      | [GitHub](https://github.com/msaadraj) \ [LinkedIn](https://www.linkedin.com/in/muhammad-saad-9818502b3/) |
-| `jkeila-vc`                                          | [GitHub](https://github.com/jkeila-vc)                                                                   |
-| `Бат-Орших`                                          | [GitHub](https://github.com/orshih6)                                                                     |
-| `Furkan Arslan`                                      | [GitHub](https://github.com/furkan-arslan-sec)                                                           |
-|                                                      |
+### 2026
+
+- [Arunachaleswaran M S](https://github.com/arunachaleswaranms) · [LinkedIn](https://www.linkedin.com/in/arunachaleswaranms/)
+- [Furkan Arslan](https://github.com/furkan-arslan-sec)
+- [Бат-Орших](https://github.com/orshih6)
+- [jkeila-vc](https://github.com/jkeila-vc)
+- [Muhammad Saad](https://github.com/msaadraj) · [LinkedIn](https://www.linkedin.com/in/muhammad-saad-9818502b3/)
+- [Marc Schneider](https://github.com/snrmwg)
+- [Xiangpu Song](https://github.com/songxpu)
+- [Liam-G](https://github.com/Liam-G)
+- [oe2735](https://github.com/oe2735)
+- [kats1123](https://github.com/kats1123)
+- [Azzzzzqz](https://github.com/Azzzzzqz)
+- [Hama1cco](https://github.com/Hama1cco) · [Email](mailto:limiecco@gmail.com)
+- [28Hus](https://github.com/28Hus)
+- [Kevin Sanchez](https://github.com/kevinsocute)
+- [tonghuaroot](https://github.com/tonghuaroot)
+- [Tyler Boykin](https://github.com/CaptBoykin)
+- [Vishal Shukla (@shukla304) and sechub.dev AI Agent](https://github.com/shukla304)
+- [Nozomu Sasaki (Paul)](https://github.com/morimori-dev) · [LinkedIn](https://www.linkedin.com/in/nozomu-sasaki/)
+
+<details>
+<summary><strong>2025</strong></summary>
+
+- [Florian LELEU](https://hosting.cognix-systems.com)
+
+</details>
+
+<details>
+<summary><strong>2024</strong></summary>
+
+- [Nishant Jain](https://twitter.com/realArcherL)
+- [Caio Fook](https://github.com/caiofook)
+- [Hendrik Siewert](mailto:hendrik.siewert@upb.de)
+
+</details>
+
+<br/>
 
 Their dedication to security has contributed to the continuous improvement of our systems, ensuring the safety and privacy of our users and data.
