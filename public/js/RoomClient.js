@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.20
+ * @version 3.2.21
  *
  */
 
@@ -537,6 +537,7 @@ class RoomClient {
         this.isApplyingParticipantViewMode = false;
         this.isPinSoundMuted = false;
         this.participantViewRestoreTimer = null;
+        this.autoPinnedSelfId = null; // my own tile, on the stage only because nobody else was there
         this.isFollowMeActive = false;
         this.isChatPinned = false;
         this.autoUnpinnedPanel = null; // panel switched to full size because the window got too narrow
@@ -4801,8 +4802,10 @@ class RoomClient {
             myScreenPinBtn: myScreenPinBtn ? myScreenPinBtn.id : null,
         });
         if (myScreenWrap) myScreenWrap.style.display = isHideMeActive ? 'none' : 'block';
-        if (isHideMeActive && this.isVideoPinned && myVideoPinBtn) myVideoPinBtn.click();
-        if (isHideMeActive && this.isVideoPinned && myScreenPinBtn) myScreenPinBtn.click();
+        // Unpin only my own tiles: with someone else on the stage the click would pin me instead
+        const isPinned = (id) => this.isVideoPinned && this.pinnedVideoPlayerId === id;
+        if (isHideMeActive && myVideoPinBtn && isPinned(this.videoProducerId)) myVideoPinBtn.click();
+        if (isHideMeActive && myScreenPinBtn && isPinned(this.screenProducerId)) myScreenPinBtn.click();
         if (myVideoWrap) myVideoWrap.style.display = isHideMeActive ? 'none' : 'block';
         if (myVideoWrapOff) myVideoWrapOff.style.display = isHideMeActive ? 'none' : 'block';
         hideMeIcon.className = isHideMeActive ? html.hideMeOn : html.hideMeOff;
@@ -8119,6 +8122,7 @@ class RoomClient {
             };
             btnPn.addEventListener('click', () => {
                 if (!this.isPinSoundMuted) this.sound('click');
+                if (!this.isApplyingFocusMode) this.autoPinnedSelfId = null;
                 // Switch pin: move the currently pinned tile back to the grid and pin this one instead
                 if (this.isVideoPinned && this.pinnedVideoPlayerId && this.pinnedVideoPlayerId !== videoPlayer.id) {
                     if (typeof this.restorePinnedVideoToGrid === 'function') this.restorePinnedVideoToGrid();
@@ -8206,14 +8210,14 @@ class RoomClient {
 
     scheduleParticipantViewRestore() {
         // Focus mode brings back its own speaker view on unfocus
-        if (this.isVideoPinned || isHideALLVideosActive) return;
+        if (!this.isStageAvailable() || isHideALLVideosActive) return;
         const mode = localStorageSettings?.participant_view;
         if (!mode?.startsWith('speaker-') && mode !== 'livestream') return;
 
         clearTimeout(this.participantViewRestoreTimer);
         this.participantViewRestoreTimer = setTimeout(() => {
             this.participantViewRestoreTimer = null;
-            if (!this.isVideoPinned && !isHideALLVideosActive && typeof setParticipantViewMode === 'function') {
+            if (this.isStageAvailable() && !isHideALLVideosActive && typeof setParticipantViewMode === 'function') {
                 setParticipantViewMode(mode, false, false);
             }
         }, 250);
@@ -16673,6 +16677,8 @@ class RoomClient {
         console.log('Dominant Speaker', data);
         const { peer_id } = data;
         this.markSpeaking(peer_id);
+        // I don't need to see myself when I talk: the last remote speaker stays on my stage
+        if (peer_id === this.peer_id) return;
         if (this.dominantSpeaker && switchDominantSpeakerFocus.checked) {
             const viewMode = participantViewMode.value;
             viewMode.startsWith('speaker-') || viewMode === 'livestream'
@@ -17195,6 +17201,8 @@ class RoomClient {
                 setParticipantViewMode(restore.mode, false, false);
             }
         });
+        // Someone may have joined while I was focused on myself
+        this.scheduleParticipantViewRestore();
     }
 
     handleHFG(uid, peerId) {
@@ -19021,37 +19029,70 @@ class RoomClient {
         return this.getVideoElementByPeerId(peerId) || this.getId(peerId + '__img');
     }
 
+    isMyMediaElement(mediaElement) {
+        return mediaElement.getAttribute('name') === this.peer_id || mediaElement.id === `${this.peer_id}__img`;
+    }
+
+    // What a Follow me leader or the Livestream host has on the stage is what everyone watches: it can be themselves
+    isMyStageShared() {
+        return participantViewMode.value === 'livestream' || (this.isFollowMeActive && isPresenter);
+    }
+
+    // Nothing is pinned, or only myself while waiting for someone else
+    isStageAvailable() {
+        if (!this.isVideoPinned) return true;
+        return !!this.autoPinnedSelfId && this.autoPinnedSelfId === this.pinnedVideoPlayerId && !this.isMyStageShared();
+    }
+
     getAutoPinVideoElement() {
-        if (this.isVideoPinned && this.pinnedVideoPlayerId) {
-            return this.getId(this.pinnedVideoPlayerId);
-        }
+        const canPin = (mediaElement) => {
+            if (!mediaElement || !this.getId(`${mediaElement.id}__pin`)) return false;
+            // Hidden tiles would leave the stage empty, those collapsed by the tile limit show again when pinned
+            const tile = mediaElement.closest('.Camera');
+            return tile?.style.display !== 'none' || tile.dataset.overLimit === 'true';
+        };
 
         const presenterIds = [];
-        if (this.peer_info.peer_presenter) presenterIds.push(this.peer_id);
+        if (this.peer_info.peer_presenter && this.isMyStageShared()) presenterIds.push(this.peer_id);
         for (const peer of this.peers.values()) {
             const peerInfo = peer?.peer_info;
-            if (peerInfo?.peer_presenter) presenterIds.push(peerInfo.peer_id);
+            if (peerInfo?.peer_presenter && peerInfo.peer_id !== this.peer_id) presenterIds.push(peerInfo.peer_id);
         }
-        for (const presenterId of new Set(presenterIds)) {
+        for (const presenterId of presenterIds) {
             const presenterMediaElement = this.getParticipantMediaElementByPeerId(presenterId);
-            if (presenterMediaElement) return presenterMediaElement;
+            if (canPin(presenterMediaElement)) return presenterMediaElement;
         }
 
         const dominantMediaElementId = this._dominantSpeakerState?.prevMediaElementId;
         const dominantMediaElement = dominantMediaElementId ? this.getId(dominantMediaElementId) : null;
-        if (dominantMediaElement) return dominantMediaElement;
+        if (canPin(dominantMediaElement)) return dominantMediaElement;
 
-        return Array.from(
-            this.videoMediaContainer.querySelectorAll('video[name], [data-camera-off="true"] > img')
-        ).find((mediaElement) => this.getId(`${mediaElement.id}__pin`));
+        const mediaElements = Array.from(
+            document.querySelectorAll(
+                ['#videoMediaContainer', '#videoPinMediaContainer']
+                    .flatMap((id) => [`${id} video[name]`, `${id} [data-camera-off="true"] > img`])
+                    .join(',')
+            )
+        ).filter(canPin);
+        // Myself only when there is nobody else
+        return mediaElements.find((mediaElement) => !this.isMyMediaElement(mediaElement)) || mediaElements[0];
     }
 
     autoPinVideoForLayout() {
-        if (this.isVideoPinned) return true;
+        if (!this.isStageAvailable()) return true;
         const videoEl = this.getAutoPinVideoElement();
-        const pinButton = videoEl ? this.getId(`${videoEl.id}__pin`) : null;
-        if (!pinButton) return false;
-        pinButton.click();
+        if (!videoEl) return this.isVideoPinned;
+        if (this.isVideoPinned && this.pinnedVideoPlayerId === videoEl.id) return true;
+
+        // Someone taking my place on the stage must not play the pin click sound
+        const wasPinSoundMuted = this.isPinSoundMuted;
+        this.isPinSoundMuted = wasPinSoundMuted || this.isVideoPinned;
+        try {
+            this.getId(`${videoEl.id}__pin`).click();
+        } finally {
+            this.isPinSoundMuted = wasPinSoundMuted;
+        }
+        if (this.isVideoPinned && this.isMyMediaElement(videoEl)) this.autoPinnedSelfId = videoEl.id;
         return this.isVideoPinned;
     }
 

@@ -427,6 +427,159 @@ describe('Participant view on mobile', () => {
         delete global.participantViewMode;
     });
 
+    describe('my own tile on the main stage', () => {
+        function setupStage({ presenter = true, mode = 'speaker-top', leading = false } = {}) {
+            const dom = new JSDOM('<div id="videoPinMediaContainer"></div><div id="videoMediaContainer"></div>', {
+                runScripts: 'outside-only',
+            });
+            const { window } = dom;
+            const timers = [];
+            window.setTimeout = (callback) => timers.push(callback);
+            window.clearTimeout = (id) => delete timers[id - 1];
+            window.eval(`
+                var isPresenter = ${presenter};
+                var isHideMeActive = false;
+                var isHideALLVideosActive = false;
+                var isBroadcastingEnabled = false;
+                var hideMeIcon = document.createElement('i');
+                var html = {};
+                var participantViewMode = { value: '${mode}' };
+                var pinVideoPosition = { value: '${mode}' };
+                var switchDominantSpeakerFocus = { checked: true };
+                var localStorageSettings = { participant_view: '${mode}' };
+                var setColor = () => {}, handleAspectRatio = () => {}, resizeVideoMedia = () => {};
+                var views = [], sounds = [];
+                var rc = { ${[
+                    'handlePN',
+                    'handleHideMe',
+                    'scheduleParticipantViewRestore',
+                    'handleDominantSpeaker',
+                    'handleDominantSpeakerPin',
+                    'getVideoElementByPeerId',
+                    'getParticipantMediaElementByPeerId',
+                    'isMyMediaElement',
+                    'isMyStageShared',
+                    'isStageAvailable',
+                    'getAutoPinVideoElement',
+                    'autoPinVideoForLayout',
+                ]
+                    .map((name) => extractMethod(clientSource, name))
+                    .join(', ')} };
+                Object.assign(rc, {
+                    peer_id: 'me',
+                    videoProducerId: 'cam-me',
+                    peer_info: { peer_presenter: ${presenter} },
+                    peers: new Map(),
+                    dominantSpeaker: true,
+                    isVideoPinned: false,
+                    pinnedVideoPlayerId: null,
+                    autoPinnedSelfId: null,
+                    isFollowMeActive: ${leading},
+                    videoPinMediaContainer: document.getElementById('videoPinMediaContainer'),
+                    videoMediaContainer: document.getElementById('videoMediaContainer'),
+                    spoke: [],
+                    getId: (id) => document.getElementById(id),
+                    markSpeaking(peerId) { this.spoke.push(peerId); },
+                    handleDominantSpeakerFocus(peerId) { this.focused = peerId; },
+                    clearVideoFocusMode() {},
+                    toggleVideoPin() {},
+                    emitFollowMe() {},
+                    sound: (name) => sounds.push(name),
+                    removeVideoPinMediaContainer() {
+                        this.isVideoPinned = false;
+                        this.pinnedVideoPlayerId = null;
+                    },
+                });
+                var setParticipantViewMode = (view) => {
+                    views.push(view);
+                    if (view !== 'grid') rc.autoPinVideoForLayout();
+                };
+            `);
+            const { document } = window;
+            const flush = () => timers.splice(0).forEach((callback) => callback?.());
+            const join = (peerId, { peer_presenter = false } = {}) => {
+                const id = `cam-${peerId}`;
+                document.getElementById('videoMediaContainer').insertAdjacentHTML(
+                    'beforeend',
+                    `<div class="Camera" id="${id}__video"><video id="${id}" name="${peerId}"></video>
+                    <button id="${id}__pin"></button></div>`
+                );
+                if (peerId !== 'me')
+                    window.eval('rc').peers.set(peerId, { peer_info: { peer_id: peerId, peer_presenter } });
+                window.eval('rc').handlePN(id, `${id}__pin`, `${id}__video`);
+            };
+            return { window, rc: window.eval('rc'), join, flush, $: (id) => document.getElementById(id) };
+        }
+
+        it('keeps the last remote speaker on my stage when I talk, and never focuses me in the grid', () => {
+            const { window, rc, join, flush } = setupStage();
+            ['me', 'bob', 'eve'].forEach((id) => join(id));
+            flush();
+            rc.handleDominantSpeaker({ peer_id: 'eve' });
+            assert.equal(rc.pinnedVideoPlayerId, 'cam-eve');
+            rc.handleDominantSpeaker({ peer_id: 'me' });
+            assert.equal(rc.pinnedVideoPlayerId, 'cam-eve');
+            assert.deepEqual([...rc.spoke], ['eve', 'me'], 'I am still marked as speaking');
+
+            window.eval("participantViewMode.value = 'grid'");
+            rc.handleDominantSpeaker({ peer_id: 'me' });
+            assert.equal(rc.focused, undefined);
+            rc.handleDominantSpeaker({ peer_id: 'bob' });
+            assert.equal(rc.focused, 'bob');
+        });
+
+        it('shows a remote presenter first, then anyone else, skipping hidden tiles', () => {
+            const { rc, join, flush, $ } = setupStage();
+            join('me');
+            join('bob');
+            join('eve', { peer_presenter: true });
+            $('cam-eve__video').style.display = 'none';
+            assert.equal(rc.getAutoPinVideoElement().id, 'cam-bob');
+            $('cam-eve__video').dataset.overLimit = 'true';
+            flush();
+            assert.equal(rc.pinnedVideoPlayerId, 'cam-eve', 'collapsed by the tile limit is not hidden');
+        });
+
+        it('gives my place to the first one who joins, silently, unless I pinned myself', () => {
+            const { window, rc, join, flush, $ } = setupStage();
+            join('me');
+            flush();
+            assert.equal(rc.pinnedVideoPlayerId, 'cam-me', 'alone I am on the stage');
+            window.eval('sounds.length = 0; views.length = 0');
+            join('bob');
+            flush();
+            assert.equal(rc.pinnedVideoPlayerId, 'cam-bob');
+            assert.equal($('cam-me__video').parentElement.id, 'videoMediaContainer');
+            assert.equal(window.eval('sounds.length'), 0);
+            assert.equal(window.eval('views.includes("grid")'), false);
+
+            $('cam-me__pin').click();
+            join('eve');
+            flush();
+            assert.equal(rc.pinnedVideoPlayerId, 'cam-me', 'my own choice stays');
+        });
+
+        it('keeps me on the stage everyone watches: Livestream host and Follow me leader', () => {
+            for (const options of [{ mode: 'livestream' }, { leading: true }]) {
+                const { rc, join, flush } = setupStage(options);
+                join('me');
+                flush();
+                join('bob', { peer_presenter: true });
+                flush();
+                assert.equal(rc.pinnedVideoPlayerId, 'cam-me');
+            }
+        });
+
+        it('does not put me on the stage when I hide myself while someone else is there', () => {
+            const { window, rc, join, flush } = setupStage();
+            join('me');
+            join('bob');
+            flush();
+            window.eval('isHideMeActive = true; rc.handleHideMe()');
+            assert.equal(rc.pinnedVideoPlayerId, 'cam-bob');
+        });
+    });
+
     it('does not fall back to grid when the pinned camera-off tile is replaced by the camera turning on', () => {
         const dom = new JSDOM(
             `<div id="videoMediaContainer">
