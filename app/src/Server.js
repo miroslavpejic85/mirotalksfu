@@ -3114,6 +3114,22 @@ function startServer() {
     const PRE_JOIN_EVENTS = new Set(['createRoom', 'checkPeerName', 'join', 'clientError', 'error']);
     // Peers waiting in the lobby are not admitted yet: they may only leave (or reconnect)
     const LOBBY_ALLOWED_EVENTS = new Set(['exitRoom', 'resumeSession']);
+    // Requests that are useless without a reply: refused before they allocate or change anything
+    const ACK_REQUIRED_EVENTS = new Set([
+        'getRouterRtpCapabilities',
+        'createWebRtcTransport',
+        'connectTransport',
+        'restartIce',
+        'produce',
+        'consume',
+        'produceData',
+        'consumeData',
+        'pauseProducer',
+        'resumeProducer',
+        'resumeConsumer',
+        'getPeerCounts',
+        'getRoomInfo',
+    ]);
     const PEER_NAME_CHECK_LIMIT = 20;
     const PEER_NAME_CHECK_WINDOW_MS = 60 * 1000;
 
@@ -3135,6 +3151,9 @@ function startServer() {
                         }
                     }
                 };
+                if (ACK_REQUIRED_EVENTS.has(event) && typeof args[1] !== 'function') {
+                    return onError(new Error('Missing acknowledgement callback'));
+                }
                 try {
                     const result = listener.apply(this, args);
                     if (result && typeof result.catch === 'function') result.catch(onError);
