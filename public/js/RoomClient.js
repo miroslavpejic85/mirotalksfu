@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.21
+ * @version 3.2.22
  *
  */
 
@@ -15287,9 +15287,10 @@ class RoomClient {
         seek.value = 0;
         seek.setAttribute('aria-label', 'Seek');
         const time = this.createElement(elem.id + '__fileShareTime', 'span', 'fileShareTime notranslate');
+        const loop = this.createButton(elem.id + '__fileShareLoop', 'fas fa-repeat');
         const mute = this.createButton(elem.id + '__fileShareMute', '');
         const stop = this.createButton(elem.id + '__fileShareStop', 'fas fa-stop');
-        bar.append(play, seek, time, mute, stop);
+        bar.append(play, seek, time, loop, mute, stop);
 
         const { source } = share;
         play.addEventListener('click', () => {
@@ -15304,6 +15305,10 @@ class RoomClient {
             source.currentTime = Number(seek.value);
         });
         seek.addEventListener('change', () => (share.seeking = false));
+        loop.addEventListener('click', () => {
+            source.loop = !source.loop;
+            this.updateLocalFileShareControls();
+        });
         mute.addEventListener('click', () => (source.muted = !source.muted));
         stop.addEventListener('click', () => this.stopLocalFileShare());
         // Keep tile gestures (zoom, menus, pin) away from the player controls
@@ -15312,10 +15317,11 @@ class RoomClient {
         );
 
         tile.appendChild(bar);
-        share.ui = { bar, play, seek, time, mute };
+        share.ui = { bar, play, seek, time, loop, mute };
         this.updateLocalFileShareControls();
 
         this.setTippy(play.id, 'Play / Pause', 'top');
+        this.setTippy(loop.id, 'Loop', 'top');
         this.setTippy(mute.id, 'Mute local playback (viewers still hear it)', 'top');
         this.setTippy(stop.id, 'Stop sharing file', 'top');
     }
@@ -15335,6 +15341,7 @@ class RoomClient {
         const { source } = share;
         const playing = !source.paused && !source.ended;
         ui.play.className = playing ? 'fas fa-pause' : 'fas fa-play';
+        ui.loop.setAttribute('aria-pressed', String(source.loop));
         ui.mute.className = source.muted ? 'fas fa-volume-xmark' : 'fas fa-volume-high';
         const duration = Number.isFinite(source.duration) ? source.duration : 0;
         ui.seek.max = duration;

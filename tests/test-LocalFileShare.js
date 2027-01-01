@@ -128,6 +128,27 @@ describe('Share a video/audio file from the device', () => {
         assert.equal(screen.producer.replaceTrack.called, false, 'the waveform canvas stays the video track');
     });
 
+    it('toggles looping from the player controls', () => {
+        const client = createClient();
+        client.setTippy = () => {};
+        const source = { paused: false, ended: false, muted: false, loop: false, currentTime: 0, duration: 10 };
+        client.localFileShare.source = source;
+        const tile = document.createElement('div');
+        const elem = document.createElement('video');
+        elem.id = 'screen1';
+        tile.appendChild(elem);
+        client.attachLocalFileShareControls(elem);
+        const loop = tile.querySelector('.fa-repeat');
+
+        assert.equal(loop.getAttribute('aria-pressed'), 'false');
+        loop.click();
+        assert.equal(source.loop, true);
+        assert.equal(loop.getAttribute('aria-pressed'), 'true');
+        loop.click();
+        assert.equal(source.loop, false);
+        assert.equal(loop.getAttribute('aria-pressed'), 'false');
+    });
+
     it('stopping the screen share stops the file playback and releases it', () => {
         const client = createClient();
         const screen = addProducer(client, 'screen1', 'screenType', 'video');

@@ -632,8 +632,13 @@ body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~
     cursor: pointer;
 }
 
-.fileShareControls button:hover {
+.fileShareControls button:hover,
+.fileShareControls button[aria-pressed='true'] {
     background: var(--surface-3);
+}
+
+.fileShareControls button[aria-pressed='false'] {
+    opacity: 0.5;
 }
 
 .fileShareControls input[type='range'] {
