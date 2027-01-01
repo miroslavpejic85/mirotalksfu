@@ -51,30 +51,38 @@ function describeRoom(room) {
     return info;
 }
 
-// Host protection: a host login (authorized IP) on any node unlocks the rooms on every node
+// Host protection: a host login on any node is valid on every node.
+// Shared as "<session key>.<expiration>": the key is a hash, the session cookie itself never leaves the node.
 async function shareHostLogins(scaling, authHost, hostCfg) {
-    const setLocal = authHost.setAuthorizedIP.bind(authHost);
-    const deleteLocal = authHost.deleteIP.bind(authHost);
+    const addLocal = authHost.addSession.bind(authHost);
+    const deleteLocal = authHost.deleteSession.bind(authHost);
+    const parse = (item) => {
+        const [key, expiresAt] = item.split('.');
+        return { key, expiresAt: Number(expiresAt) };
+    };
 
-    const shared = await scaling.createSharedSet('hostauth', {
-        onAdd: (ip) => {
-            setLocal(ip, true);
+    const shared = await scaling.createSharedSet('hostsessions', {
+        onAdd: (item) => {
+            const { key, expiresAt } = parse(item);
+            if (!(expiresAt > Date.now())) return;
+            addLocal(key, expiresAt);
             if (hostCfg.protected) hostCfg.authenticated = true;
         },
-        onRemove: (ip) => {
-            deleteLocal(ip);
-            if (hostCfg.protected) hostCfg.authenticated = Object.keys(authHost.getAuthorizedIPs()).length > 0;
+        onRemove: (item) => {
+            deleteLocal(parse(item).key);
+            if (hostCfg.protected) hostCfg.authenticated = authHost.hasSessions();
         },
     });
     if (!shared) return false;
 
-    authHost.setAuthorizedIP = (ip, authorized) => {
-        setLocal(ip, authorized);
-        shared.add(ip);
+    authHost.addSession = (key, expiresAt) => {
+        addLocal(key, expiresAt);
+        shared.add(`${key}.${expiresAt}`);
     };
-    authHost.deleteIP = (ip) => {
-        const deleted = deleteLocal(ip);
-        shared.remove(ip);
+    authHost.deleteSession = (key) => {
+        const expiresAt = authHost.sessions.get(key);
+        const deleted = deleteLocal(key);
+        if (deleted) shared.remove(`${key}.${expiresAt}`);
         return deleted;
     };
     return true;

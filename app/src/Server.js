@@ -59,7 +59,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.27
+ * @version 3.2.30
  *
  */
 
@@ -752,7 +752,7 @@ const filesPath = [
 
 const htmlInjector = new HtmlInjector(filesPath, config.ui.brand);
 
-const authHost = new Host(); // Authenticated IP by Login
+const authHost = new Host(); // Browsers logged in as host
 
 const roomList = new Map(); // All Rooms
 
@@ -859,14 +859,9 @@ function OIDCAuth(req, res, next) {
         function handleHostProtected(req) {
             if (!hostCfg.protected) return;
 
-            const ip = authHost.getIP(req);
+            authHost.ensureLogin(req, res);
             hostCfg.authenticated = true;
-            authHost.setAuthorizedIP(ip, true);
-            // Check...
-            log.debug('OIDC ------> Host protected', {
-                authenticated: hostCfg.authenticated,
-                authorizedIPs: authHost.getAuthorizedIPs(),
-            });
+            log.debug('OIDC ------> Host protected', { authenticated: hostCfg.authenticated });
         }
 
         if (req.oidc.isAuthenticated()) {
@@ -1148,16 +1143,9 @@ function startServer() {
             req.logout(); // Logout user
         }
         if (hostCfg.protected) {
-            const ip = authHost.getIP(req);
-            if (authHost.isAuthorizedIP(ip)) {
-                authHost.deleteIP(ip);
-            }
+            authHost.logout(req);
             updateHostAuthenticatedFlag();
-            //
-            log.debug('[OIDC] ------> Logout', {
-                authenticated: hostCfg.authenticated,
-                authorizedIPs: authHost.getAuthorizedIPs(),
-            });
+            log.debug('Host logout', { authenticated: hostCfg.authenticated });
         }
         res.redirect('/'); // Redirect to the home page after logout
     });
@@ -1532,18 +1520,17 @@ function startServer() {
 
             const OIDCUserAuthenticated = OIDC.enabled && req.oidc.isAuthenticated();
 
-            if ((hostCfg.protected && isPeerValid && isPeerPresenter) || OIDCUserAuthenticated) {
-                const ip = getIP(req);
+            if (hostCfg.protected && ((isPeerValid && isPeerPresenter) || OIDCUserAuthenticated)) {
+                authHost.ensureLogin(req, res);
                 hostCfg.authenticated = true;
-                authHost.setAuthorizedIP(ip, true);
                 log.debug('Direct Join user auth as host done', {
-                    ip: ip,
+                    ip: getIP(req),
                     username: peerUsername,
                     password: peerPassword,
                 });
             }
 
-            if (room && (hostCfg.authenticated || isPeerValid)) {
+            if (hostCfg.authenticated || isPeerValid || roomList.has(room)) {
                 return htmlInjector.injectHtml(views.room, res);
             } else {
                 return htmlInjector.injectHtml(views.login, res);
@@ -1705,9 +1692,8 @@ function startServer() {
     app.get('/logged', (req, res) => {
         const { room } = checkXSS(req.query);
         if (!OIDC.enabled && hostCfg.protected) {
-            const ip = getIP(req);
             updateHostAuthenticatedFlag();
-            if (allowedIP(ip)) {
+            if (authHost.isLoggedIn(req)) {
                 res.redirect(room ? getJoinRoomPath(room) : '/');
             } else {
                 res.redirect(room ? '/login?room=' + encodeRoom(room) : '/login');
@@ -1744,14 +1730,9 @@ function startServer() {
         const displayname = hostUser?.displayname || username;
 
         if (hostCfg.protected && isPeerValid) {
-            const ip = getIP(req);
+            authHost.login(req, res);
             hostCfg.authenticated = true;
-            authHost.setAuthorizedIP(ip, true);
-            log.debug('HOST LOGIN OK', {
-                ip: ip,
-                authorized: authHost.isAuthorizedIP(ip),
-                authorizedIps: authHost.getAuthorizedIPs(),
-            });
+            log.debug('HOST LOGIN OK', { ip: ip });
 
             const isPresenter = Boolean(
                 hostCfg?.presenters?.join_first || hostCfg?.presenters?.list?.includes(username)
@@ -1762,7 +1743,13 @@ function startServer() {
 
             log.debug('login -------------->', { displayName: displayname });
 
-            return res.status(200).json({ message: token, displayname: displayname, allowedRooms: allowedRooms });
+            return res.status(200).json({
+                message: token,
+                displayname: displayname,
+                allowedRooms: allowedRooms,
+                // The room may be on a node with another hostname, where the host session cookie is not sent
+                tokenInUrl: scaling.clusterEnabled,
+            });
         }
 
         if (isPeerValid) {
@@ -7625,7 +7612,7 @@ function startServer() {
                 log.debug('[Disconnect] - Last peer - current active RTMP streams', activeStreams);
             }
 
-            removeIP(socket);
+            removeHostLogin(socket);
 
             socket.room_id = null;
 
@@ -7751,7 +7738,7 @@ function startServer() {
                 log.debug('[REMOVE ME] - Last peer - current active RTMP streams', activeStreams);
             }
 
-            removeIP(socket);
+            removeHostLogin(socket);
 
             socket.room_id = null;
 
@@ -8435,13 +8422,11 @@ function startServer() {
 
     // Global flag: true while at least one host is logged in (several hosts can run meetings in parallel)
     function updateHostAuthenticatedFlag() {
-        hostCfg.authenticated = !hostCfg.protected || Object.keys(authHost.getAuthorizedIPs()).length > 0;
+        hostCfg.authenticated = !hostCfg.protected || authHost.hasSessions();
     }
 
     function isHostRequesterAuthenticated(req) {
-        if (!hostCfg.protected) return false;
-        const ip = getIP(req);
-        return Boolean(ip && allowedIP(ip));
+        return Boolean(hostCfg.protected) && authHost.isLoggedIn(req);
     }
 
     // Room access must depend on this requester's host login, not on another host's active session
@@ -8449,28 +8434,12 @@ function startServer() {
         return hostCfg.protected ? { ...hostCfg, authenticated: isHostRequesterAuthenticated(req) } : hostCfg;
     }
 
-    function allowedIP(ip) {
-        const authorizedIPs = authHost.getAuthorizedIPs();
-        const authorizedIP = authHost.isAuthorizedIP(ip);
-        log.debug('Allowed IPs', {
-            ip: ip,
-            authorizedIP: authorizedIP,
-            authorizedIPs: authorizedIPs,
-        });
-        return authHost != null && authorizedIP;
-    }
-
-    function removeIP(socket) {
-        if (hostCfg.protected) {
-            const ip = getIpSocket(socket);
-            if (ip && allowedIP(ip)) {
-                authHost.deleteIP(ip);
-                updateHostAuthenticatedFlag();
-                log.debug('Remove IP from auth', {
-                    removedIp: ip,
-                    authorizedIps: authHost.getAuthorizedIPs(),
-                });
-            }
+    // End the host login of the browser when it leaves the room
+    function removeHostLogin(socket) {
+        if (!hostCfg.protected) return;
+        if (authHost.logout(socket.handshake)) {
+            updateHostAuthenticatedFlag();
+            log.debug('Host login removed', { socket_id: socket.id });
         }
     }
 }
@@ -8497,8 +8466,8 @@ async function getScheduleMeetingAuthState(req) {
         };
     }
 
-    if (hostCfg.protected && allowedIP(getIP(req))) {
-        return { authorized: true, requester: 'host-ip-auth' };
+    if (hostCfg.protected && authHost.isLoggedIn(req)) {
+        return { authorized: true, requester: 'host-session' };
     }
 
     if (hostCfg.user_auth) {

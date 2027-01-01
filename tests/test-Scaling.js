@@ -515,23 +515,25 @@ describe('test-Scaling', function () {
                 (await shareHostLogins(a, hostA, { protected: true })).should.be.true();
                 (await shareHostLogins(b, hostB, hostCfgB)).should.be.true();
 
-                hostA.setAuthorizedIP('1.2.3.4', true);
+                const browser = { headers: {} };
+                hostA.login(browser, { cookie: (name, value) => (browser.headers.cookie = `${name}=${value}`) });
                 await nextTick();
                 await nextTick();
-                hostB.isAuthorizedIP('1.2.3.4').should.be.true();
+                hostB.isLoggedIn(browser).should.be.true();
+                hostB.sessions.should.deepEqual(hostA.sessions);
                 hostCfgB.authenticated.should.be.true();
 
-                hostA.deleteIP('1.2.3.4');
+                hostA.logout(browser);
                 await nextTick();
                 await nextTick();
-                hostB.isAuthorizedIP('1.2.3.4').should.be.false();
+                hostB.isLoggedIn(browser).should.be.false();
                 hostCfgB.authenticated.should.be.false();
 
                 // Cluster off: nothing is wrapped
                 const standalone = new Host();
-                const original = standalone.setAuthorizedIP;
+                const original = standalone.addSession;
                 (await shareHostLogins(createScaling(), standalone, {})).should.be.false();
-                standalone.setAuthorizedIP.should.equal(original);
+                standalone.addSession.should.equal(original);
             });
 
             it('serves rooms locally when Redis becomes unreachable', async () => {

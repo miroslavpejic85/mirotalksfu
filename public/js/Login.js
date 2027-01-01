@@ -141,6 +141,16 @@ loginBtn.onclick = (e) => {
     login();
 };
 
+// URL of the room after a login. The host session is kept in a cookie: where the browser doesn't send it
+// (MiroTalk embedded in another site, or a room on another server of a cluster) the login token goes in the URL instead.
+function getJoinUrl(room, roomPath, token, tokenInUrl = window.self !== window.top) {
+    if (!tokenInUrl) return '/join/' + (room ? window.location.search : roomPath);
+    const params = new URLSearchParams(room ? window.location.search : '');
+    if (!room) params.set('room', decodeURIComponent(roomPath));
+    params.set('token', token);
+    return '/join/?' + params.toString();
+}
+
 function login() {
     const username = filterXSS(document.getElementById('username').value);
     const password = filterXSS(document.getElementById('password').value);
@@ -174,14 +184,16 @@ function login() {
                 // HOST_USERS displayname, enforced by the server on join
                 loginDisplayName = response.data.displayname || username;
 
+                const tokenInUrl = response.data.tokenInUrl || undefined;
+
                 // Redirect to room if specified in URL
                 if (room) {
-                    window.location.href = '/join/' + window.location.search;
+                    window.location.href = getJoinUrl(room, roomPath, token, tokenInUrl);
                     return;
                 }
                 // Redirect to room if specified in path
                 if (roomPath && roomPath !== 'login') {
-                    window.location.href = '/join/' + roomPath;
+                    window.location.href = getJoinUrl(room, roomPath, token, tokenInUrl);
                     return;
                 }
 

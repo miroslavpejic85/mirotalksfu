@@ -14,7 +14,7 @@ const slice = (from, to) => serverSource.slice(serverSource.indexOf(from), serve
 const loginSource = slice("    app.post('/login',", '    function isValidRequest(');
 const joinSource = slice('    // Handle Direct join room with params', '    // join room by id');
 const policySource = slice('    function isAllowedRoomAccess(', '    async function roomExistsForUser(');
-const hostAuthSource = slice('    // Global flag: true while', '    function removeIP(');
+const hostAuthSource = slice('    // Global flag: true while', '    function removeHostLogin(');
 
 describe('HOST_PROTECTED with several meetings in parallel', () => {
     function setup() {
@@ -30,6 +30,7 @@ describe('HOST_PROTECTED with several meetings in parallel', () => {
             loginLimiter: (req, res, next) => next(),
             hostCfg,
             authHost,
+            scaling: { clusterEnabled: false },
             roomList,
             OIDC: { enabled: false },
             log: { debug() {}, warn() {}, error() {} },
@@ -45,10 +46,16 @@ describe('HOST_PROTECTED with several meetings in parallel', () => {
             views: { room: 'room', login: 'login', landing: 'landing' },
         });
         vm.runInContext(`${hostAuthSource}\n${policySource}\n${loginSource}\n${joinSource}`, context);
-        return { routes, hostCfg, authHost, roomList };
+        return { routes, roomList };
     }
 
-    const res = () => ({
+    // Browsers behind the same IP address, each one with its own cookies
+    const browser = () => ({ ip: '10.0.0.1', headers: {}, oidc: { isAuthenticated: () => false } });
+
+    const res = (client) => ({
+        cookie(name, value) {
+            client.headers.cookie = `${name}=${value}`;
+        },
         status(code) {
             this.statusCode = code;
             return this;
@@ -62,39 +69,43 @@ describe('HOST_PROTECTED with several meetings in parallel', () => {
         },
     });
 
-    async function loginAndJoin(routes, ip, room) {
-        const login = res();
-        await routes['POST /login']({ ip, body: { username: ip, password: 'pw' } }, login);
+    const join = async (routes, client, room) => {
+        const out = res(client);
+        await routes['GET /join/']({ ...client, query: { room } }, out);
+        return out;
+    };
+
+    async function loginAndJoin(routes, client, room) {
+        const login = res(client);
+        await routes['POST /login']({ ...client, body: { username: 'host', password: 'pw' } }, login);
         assert.equal(login.statusCode, 200);
         // Login.js redirect from the waiting room: /join/?room=<room> (no token in the URL)
-        const join = res();
-        await routes['GET /join/']({ ip, query: { room }, oidc: { isAuthenticated: () => false } }, join);
-        return join;
+        return join(routes, client, room);
     }
 
     it('lets a second host log in and start a meeting while another one is running', async () => {
-        const { routes, authHost, roomList } = setup();
+        const { routes, roomList } = setup();
 
-        const first = await loginAndJoin(routes, '10.0.0.1', 'roomA');
-        assert.equal(first.view, 'room');
+        assert.equal((await loginAndJoin(routes, browser(), 'roomA')).view, 'room');
         roomList.set('roomA', {});
 
-        const second = await loginAndJoin(routes, '10.0.0.2', 'roomB');
+        const second = await loginAndJoin(routes, browser(), 'roomB');
         assert.equal(second.redirectUrl, undefined);
         assert.equal(second.view, 'room');
-        assert.equal(authHost.isAuthorizedIP('10.0.0.2'), true);
     });
 
-    it('still sends a guest to the waiting room for a meeting that has not started', async () => {
+    it('still sends a guest to the waiting room for a meeting that has not started, also with the IP of a host', async () => {
         const { routes, roomList } = setup();
-        await loginAndJoin(routes, '10.0.0.1', 'roomA');
+        await loginAndJoin(routes, browser(), 'roomA');
         roomList.set('roomA', {});
 
-        const guest = res();
-        await routes['GET /join/'](
-            { ip: '10.0.0.9', query: { room: 'roomB' }, oidc: { isAuthenticated: () => false } },
-            guest
-        );
-        assert.equal(guest.redirectUrl, '/whoAreYou/roomB');
+        assert.equal((await join(routes, browser(), 'roomB')).redirectUrl, '/whoAreYou/roomB');
+    });
+
+    it('lets a guest join a running meeting after the host logged out', async () => {
+        const { routes, roomList } = setup();
+        roomList.set('roomA', {});
+
+        assert.equal((await join(routes, browser(), 'roomA')).view, 'room');
     });
 });
