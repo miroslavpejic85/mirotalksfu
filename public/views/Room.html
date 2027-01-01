@@ -4741,6 +4741,12 @@
                             <span>Redo</span>
                         </button>
                     </div>
+                    <button
+                        id="whiteboard__pin"
+                        class="fas fa-map-pin whiteboard-pin-button"
+                        aria-label="Toggle pin"
+                        aria-pressed="false"
+                    ></button>
                     <div class="dropdown">
                         <button
                             class="dropdown-toggle"
@@ -4817,12 +4823,6 @@
                             <button id="whiteboardShortcutsBtn"><i class="fas fa-keyboard"></i> Shortcuts</button>
                         </div>
                     </div>
-                    <button
-                        id="whiteboard__pin"
-                        class="fas fa-map-pin whiteboard-pin-button"
-                        aria-label="Toggle pin"
-                        aria-pressed="false"
-                    ></button>
                     <button
                         id="whiteboardCloseBtn"
                         class="fas fa-times whiteboard-close-button"
@@ -5562,21 +5562,15 @@
                 <div class="editor-header-title">
                     <span class="editor-title-mark" aria-hidden="true"><i class="fas fa-file-pen"></i></span>
                     <span class="editor-title-text">Editor</span>
+                    <button
+                        id="editorUnlockBtn"
+                        class="fa-solid fa-lock-open hidden"
+                        aria-label="Unlock editor"
+                    ></button>
+                    <button id="editorLockBtn" class="fa-solid fa-lock hidden" aria-label="Lock editor"></button>
                 </div>
                 <div class="editor-header-btns">
                     <div class="editor-tool-group editor-session-tools" role="group" aria-label="Editor mode">
-                        <button
-                            id="editorRoom__pin"
-                            class="fas fa-map-pin hidden"
-                            aria-label="Pin editor"
-                            aria-pressed="false"
-                        ></button>
-                        <button
-                            id="editorUnlockBtn"
-                            class="fa-solid fa-lock-open hidden"
-                            aria-label="Unlock editor"
-                        ></button>
-                        <button id="editorLockBtn" class="fa-solid fa-lock hidden" aria-label="Lock editor"></button>
                         <button
                             id="editorCollabBtn"
                             class="fa-solid fa-users"
@@ -5599,6 +5593,12 @@
                         <button id="editorSaveBtn" class="fas fa-floppy-disk" aria-label="Save"></button>
                         <button id="editorCleanBtn" class="fas fa-trash" aria-label="Clear"></button>
                     </div>
+                    <button
+                        id="editorRoom__pin"
+                        class="fas fa-map-pin hidden"
+                        aria-label="Pin editor"
+                        aria-pressed="false"
+                    ></button>
                     <div class="dropdown editor-compact-menu">
                         <button
                             class="dropdown-toggle fas fa-ellipsis-vertical"
