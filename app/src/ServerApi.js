@@ -10,6 +10,7 @@ const { getJwtKeys } = require('./JwtSecret');
 const { v4: uuidV4 } = require('uuid');
 const { getJoinRoomPath } = require('./RoomLink');
 const { parseGuestPermissions } = require('./GuestPermissions');
+const { safeCompareSecret } = require('./SafeCompare');
 
 const JWT_EXP = config.security?.jwt?.exp || '1h';
 const EJECT_MESSAGE_MAX_LENGTH = 200;
@@ -72,9 +73,7 @@ module.exports = class ServerApi {
 
     isAuthorized() {
         if (!ServerApi.hasOwnSecret()) return false;
-        if (!this._authorization || typeof this._authorization !== 'string') return false;
-        if (this._authorization !== this._api_key_secret) return false;
-        return true;
+        return safeCompareSecret(this._authorization, this._api_key_secret);
     }
 
     getUnauthorizedError() {

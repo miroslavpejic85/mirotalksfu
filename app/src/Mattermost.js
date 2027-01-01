@@ -8,6 +8,8 @@ const config = require('./config');
 
 const Logger = require('./Logger');
 
+const { safeCompareSecret } = require('./SafeCompare');
+
 const log = new Logger('Mattermost');
 
 class Mattermost {
@@ -23,6 +25,11 @@ class Mattermost {
         } = config.integrations.mattermost || {};
 
         if (!enabled) return; // Check if Mattermost integration is enabled
+
+        if (!token) {
+            log.error('Mattermost integration disabled: MATTERMOST_TOKEN is not set');
+            return;
+        }
 
         this.app = app;
         this.allowed = config.api?.allowed?.mattermost || false;
@@ -60,8 +67,8 @@ class Mattermost {
             log.debug('Mattermost request received:', { header: req.header, body: req.body });
 
             const { token, text, command, channel_id } = req.body;
-            if (token !== this.token) {
-                log.error('Invalid token attempt', { token });
+            if (!safeCompareSecret(token, this.token)) {
+                log.error('Invalid token attempt');
                 return res.status(403).send('Invalid token');
             }
 

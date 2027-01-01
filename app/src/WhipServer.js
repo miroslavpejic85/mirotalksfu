@@ -24,6 +24,7 @@ const { v4: uuidv4 } = require('uuid');
 const Peer = require('./Peer');
 const checkXSS = require('./XSS');
 const Validator = require('./Validator');
+const { safeCompareSecret } = require('./SafeCompare');
 const Logger = require('./Logger');
 const { parseOffer, buildAnswer, WhipSdpError, MAX_SDP_LENGTH } = require('./WhipSdp');
 
@@ -45,13 +46,6 @@ class WhipError extends Error {
         this.status = status;
         this.headers = headers;
     }
-}
-
-function safeCompare(provided, expected) {
-    const a = Buffer.from(String(provided));
-    const b = Buffer.from(String(expected));
-    if (a.length !== b.length) return false;
-    return nodeCrypto.timingSafeEqual(a, b);
 }
 
 function getBearerToken(req) {
@@ -164,7 +158,7 @@ module.exports = class WhipServer {
 
         const hash = nodeCrypto.createHash('sha256').update(token).digest('hex');
 
-        if (this.cfg.apiSecret && safeCompare(token, this.cfg.apiSecret)) {
+        if (this.cfg.apiSecret && safeCompareSecret(token, this.cfg.apiSecret)) {
             return { credential: { hash, serverWide: true, expiresAt: Infinity } };
         }
 
@@ -297,7 +291,7 @@ module.exports = class WhipServer {
             if (!session || session.roomId !== roomId) throw new WhipError(404, 'Session not found');
 
             // Only the token that created the session (or the server-wide secret) may terminate it
-            const isOwner = session.credential?.hash && safeCompare(credential.hash, session.credential.hash);
+            const isOwner = session.credential?.hash && safeCompareSecret(credential.hash, session.credential.hash);
             if (!credential.serverWide && !isOwner) throw new WhipError(403, 'Forbidden');
 
             this.closeSession(sessionId, 'client DELETE');

@@ -11,6 +11,8 @@
  * allowed_rooms defaults to ['*'] (all rooms).
  */
 
+const { safeCompareSecret } = require('./SafeCompare');
+
 function normalizeAllowedRooms(value) {
     if (value === undefined || value === null || value === '') return ['*'];
     const list = Array.isArray(value) ? value : String(value).split(',');
@@ -71,7 +73,9 @@ function parseHostUsers(value) {
 
 function findHostUser(users, username, password) {
     if (!Array.isArray(users)) return null;
-    return users.find((user) => user && user.username === username && user.password === password) || null;
+    return (
+        users.find((user) => user && user.username === username && safeCompareSecret(password, user.password)) || null
+    );
 }
 
 module.exports = { parseHostUsers, findHostUser };

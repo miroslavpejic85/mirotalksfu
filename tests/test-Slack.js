@@ -10,6 +10,7 @@ const fs = require('fs');
 const path = require('path');
 const nodeCrypto = require('node:crypto');
 const express = require('express');
+const { safeCompareSecret } = require('../app/src/SafeCompare');
 
 const serverSource = fs.readFileSync(path.join(__dirname, '..', 'app', 'src', 'Server.js'), 'utf8');
 const slice = (from, to) => {
@@ -19,7 +20,6 @@ const slice = (from, to) => {
     return serverSource.slice(start, end);
 };
 
-const compareSource = slice('function safeCompareSecret(', '// Compute total active RTMP streams');
 const parsersSource = slice('    app.use(express.json(', '    app.use(express.raw(');
 const routeSource = slice("    app.post('/slack'", '    // ####');
 
@@ -35,6 +35,7 @@ describe('POST /slack', () => {
             app,
             express,
             nodeCrypto,
+            safeCompareSecret,
             slackEnabled: true,
             slackSigningSecret: SECRET,
             restApi: { allowed: { slack: true } },
@@ -45,9 +46,7 @@ describe('POST /slack', () => {
                 }
             },
         };
-        new Function(...Object.keys(scope), `${compareSource}\n${parsersSource}\n${routeSource}`)(
-            ...Object.values(scope)
-        );
+        new Function(...Object.keys(scope), `${parsersSource}\n${routeSource}`)(...Object.values(scope));
         app.use((err, req, res, next) => res.status(500).end(err.message));
         server = app.listen(0, '127.0.0.1', done);
     });

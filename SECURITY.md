@@ -23,6 +23,7 @@ We would like to extend our gratitude to the following individuals for their res
 
 ### 2026
 
+- [Ofri Peretz](https://github.com/ofri-peretz)
 - [Ahmed Ibrahim](https://github.com/skeletonsec)
 - [Arunachaleswaran M S](https://github.com/arunachaleswaranms) · [LinkedIn](https://www.linkedin.com/in/arunachaleswaranms/)
 - [Furkan Arslan](https://github.com/furkan-arslan-sec)

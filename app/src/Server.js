@@ -59,7 +59,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.26
+ * @version 3.2.27
  *
  */
 
@@ -91,6 +91,7 @@ const { createSetupToken, isSetupTokenValid, resolveSetupConfig, renderSetupPage
 const mime = require('mime-types');
 const Host = require('./Host');
 const { parseHostUsers, findHostUser } = require('./HostUsers');
+const { safeCompareSecret } = require('./SafeCompare');
 const Room = require('./Room');
 const Peer = require('./Peer');
 const WhipServer = require('./WhipServer');
@@ -211,13 +212,6 @@ const rtmpDir = rtmpCfg?.dir || 'rtmp';
 
 // Secrets previously shipped as defaults: treated as unset so they can never authorize a request.
 const RTMP_LEGACY_DEFAULT_API_SECRETS = ['mirotalkRtmpApiSecret'];
-
-function safeCompareSecret(provided, expected) {
-    const a = Buffer.from(String(provided));
-    const b = Buffer.from(String(expected));
-    if (a.length !== b.length) return false;
-    return nodeCrypto.timingSafeEqual(a, b);
-}
 
 // Compute total active RTMP streams from actual sources (live + file + URL)
 function getRtmpTotalActiveStreamsCount() {
