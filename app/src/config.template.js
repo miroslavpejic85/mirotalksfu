@@ -2,7 +2,7 @@
 
 /**
  * ==============================================
- * MiroTalk SFU v3.2.25 - Configuration File
+ * MiroTalk SFU v3.2.26 - Configuration File
  * ==============================================
  *
  * This file contains all configurable settings for the MiroTalk SFU application.
@@ -678,7 +678,7 @@ module.exports = {
          * - clientID           : Client identifier issued by provider
          * - clientSecret       : Client secret issued by provider
          * - secret             : Application session secret
-         * - authRequired       : Whether all routes require authentication
+         * - authRequired       : Whether all routes, and joining a room, require authentication
          * - auth0Logout        : Whether to use provider's logout endpoint
          * - idTokenSigningAlg  : Algorithm the provider signs ID tokens with (default RS256)
          * - authorizationParams: OAuth/OIDC flow parameters including:
@@ -729,7 +729,7 @@ module.exports = {
 
                 // Session configuration
                 secret: process.env.OIDC_SECRET || '', // Required when OIDC is enabled, the server won't start without it
-                authRequired: process.env.OIDC_AUTH_REQUIRED === 'true', // Whether all routes require authentication
+                authRequired: process.env.OIDC_AUTH_REQUIRED === 'true', // Whether all routes, and joining a room, require authentication
                 auth0Logout: process.env.OIDC_AUTH_LOGOUT !== 'false', // Use provider's logout endpoint
 
                 // Must match the algorithm the provider signs ID tokens with (e.g. RS256, ES256, EdDSA, ML-DSA-65)

@@ -20,6 +20,10 @@ const authorizationSource = serverSource.slice(
     serverSource.indexOf('    async function isRoomAllowedForUser('),
     serverSource.indexOf('    async function getPeerGeoLocation(')
 );
+const oidcLoginSource = serverSource.slice(
+    serverSource.indexOf('function isOidcLoginRequired('),
+    serverSource.indexOf('const OIDC_PRESENTER_TOKEN_EXP')
+);
 
 describe('Socket.IO join authorization', () => {
     function setup(overrides = {}, roomId = 'room-b') {
@@ -83,7 +87,7 @@ describe('Socket.IO join authorization', () => {
             decodeToken: () => token,
             isAuthPeer: async (username, password) => username === 'alice' && password === 'alice-password',
             getAuthPeer: (username, password) => findHostUser(hostCfg.users, username, password),
-            OIDC: { enabled: false },
+            OIDC: { enabled: false, config: { authRequired: false } },
             canBePresenter,
             isConfiguredPresenter,
             isOidcPresenterTokenValid: () => false,
@@ -115,7 +119,7 @@ describe('Socket.IO join authorization', () => {
             PEER_NAME_CHECK_LIMIT: 20,
             PEER_NAME_CHECK_WINDOW_MS: 60000,
         });
-        vm.runInContext(`${authorizationSource}\n${handlersSource}`, context);
+        vm.runInContext(`${oidcLoginSource}\n${authorizationSource}\n${handlersSource}`, context);
         const data = {
             room_id: roomId,
             peer_info: {
@@ -389,6 +393,61 @@ describe('Socket.IO join authorization', () => {
             }
         });
     }
+
+    describe('OIDC login required for all routes (authRequired)', () => {
+        function oidcState(token) {
+            const state = setup({ protected: false, user_auth: false }, 'room-a');
+            state.context.OIDC = { enabled: true, config: { authRequired: true } };
+            state.context.getOidcTokenUser = (value, roomId) =>
+                value === 'identity-proof' && roomId === 'room-a' ? { sub: 'auth0|1' } : null;
+            state.data.peer_info.peer_token = '';
+            if (token) state.data.oidc_identity_token = token;
+            state.socket.room_id = 'room-a';
+            return state;
+        }
+
+        async function join(state) {
+            const callback = sinon.spy();
+            await state.handlers.join(state.data, callback);
+            return callback.firstCall.args[0];
+        }
+
+        it('refuses a socket without a valid login, even with a valid peer_token', async () => {
+            for (const [token, peerToken] of [
+                [undefined, ''],
+                ['forged', ''],
+                [undefined, 'signed-alice-token'],
+            ]) {
+                const state = oidcState(token);
+                state.data.peer_info.peer_token = peerToken;
+                assert.equal(await join(state), 'unauthorized');
+                assert.equal(state.room.addPeer.callCount, 0);
+                assert.equal(state.room.toJson.callCount, 0);
+            }
+        });
+
+        it('admits a logged-in user', async () => {
+            const state = oidcState('identity-proof');
+            assert.equal((await join(state)).id, 'room-a');
+            assert.equal(state.room.addPeer.callCount, 1);
+        });
+
+        it('tells the names in use only to a logged-in user', async () => {
+            for (const [token, inUse] of [
+                [undefined, false],
+                ['identity-proof', true],
+            ]) {
+                const state = oidcState();
+                state.room.getPeers().set('other', { id: 'other', peer_name: 'Alex' });
+                const callback = sinon.spy();
+                await state.handlers.checkPeerName(
+                    { room_id: 'room-a', peer_name: 'Alex', oidc_identity_token: token },
+                    callback
+                );
+                assert.equal(callback.firstCall.args[0].inUse, inUse);
+            }
+        });
+    });
 
     it('identifies the logged-in user for the AI access, never from the client supplied name', async () => {
         const state = setup({ protected: false, user_auth: false, presenters: { list: [], join_first: false } });

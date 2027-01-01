@@ -59,7 +59,7 @@ dev dependencies: {
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.25
+ * @version 3.2.26
  *
  */
 
@@ -377,6 +377,12 @@ function isCreateRoomTokenValid(token, roomId) {
     } catch {
         return false;
     }
+}
+
+// True when every route requires an OIDC login. The OIDC middleware covers only Express, so the Socket.IO
+// pre-join events must ask for the identity token. Like express-openid-connect, authRequired defaults to true.
+function isOidcLoginRequired() {
+    return Boolean(OIDC.enabled) && String(OIDC.config?.authRequired).toLowerCase() !== 'false';
 }
 
 // Short-lived token bound to a room, issued by GET /oidcPresenterToken only to an OIDC session whose
@@ -3192,7 +3198,7 @@ function startServer() {
             }
         });
 
-        socket.on('createRoom', async ({ room_id, token }, callback) => {
+        socket.on('createRoom', async ({ room_id, token, oidc_identity_token }, callback) => {
             // Security: reject invalid room ids (XSS / path traversal / empty).
             if (!Validator.isValidRoomName(room_id)) {
                 log.warn('[createRoom] - Invalid room name', { room_id });
@@ -3214,6 +3220,13 @@ function startServer() {
                 return callback({
                     error: `Too many room creation requests. Please try again after ${minutesLabel(createRoomLimiterMinutes)}.`,
                 });
+            }
+
+            // Security: checked before the room lookup, so without a login a socket can't be bound to a room
+            // nor find out which rooms exist.
+            if (isOidcLoginRequired() && !getOidcTokenUser(oidc_identity_token, room_id)) {
+                log.warn('[createRoom] - OIDC login required', { ip, room_id });
+                return callback({ error: 'unauthorized' });
             }
 
             if (roomList.has(room_id)) {
@@ -3278,13 +3291,17 @@ function startServer() {
                 }
                 socket.peerNameChecks.push(now);
 
-                const { room_id, peer_name, peer_uuid, peer_token } = dataObject || {};
+                const { room_id, peer_name, peer_uuid, peer_token, oidc_identity_token } = dataObject || {};
                 if (
                     !Validator.isValidRoomName(room_id) ||
                     typeof peer_name !== 'string' ||
                     !peer_name.trim() ||
                     peer_name.length > 254
                 ) {
+                    return cb({ inUse: false });
+                }
+
+                if (isOidcLoginRequired() && !getOidcTokenUser(oidc_identity_token, room_id)) {
                     return cb({ inUse: false });
                 }
 
@@ -3339,6 +3356,12 @@ function startServer() {
             delete data.oidc_presenter_token;
             const oidcUser = getOidcTokenUser(data.oidc_identity_token, socket.room_id);
             delete data.oidc_identity_token;
+
+            // Security: a peer_token does not replace the OIDC login, same as the HTTP routes
+            if (isOidcLoginRequired() && !oidcUser) {
+                log.warn('[Join] - OIDC login required', { ip: peer_ip, room_id: socket.room_id });
+                return cb('unauthorized');
+            }
 
             // Breakout room pass issued by the main room presenter, consumed here and never stored on the peer
             const breakoutPass = data.breakout_pass;

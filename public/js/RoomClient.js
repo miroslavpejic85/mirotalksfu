@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.25
+ * @version 3.2.26
  *
  */
 
@@ -789,7 +789,7 @@ class RoomClient {
         // ####################################################
 
         this.createRoom(this.room_id).then(async (proceed) => {
-            // Cluster: the page is being moved to the server node hosting this room
+            // Login required, or cluster: the page is being moved to the server node hosting this room
             if (proceed === false) return;
             const data = {
                 room_id: this.room_id,
@@ -834,15 +834,26 @@ class RoomClient {
     }
 
     async createRoom(room_id) {
-        const token = await this.getCreateRoomToken(room_id);
+        const [token, { oidc_identity_token }] = await Promise.all([
+            this.getCreateRoomToken(room_id),
+            this.getOidcTokens(room_id),
+        ]);
+        let unauthorized = false;
         const response = await this.socket
             .request('createRoom', {
                 room_id,
                 token,
+                ...(oidc_identity_token && { oidc_identity_token }),
             })
             .catch((err) => {
                 console.log('Create room:', err);
+                unauthorized = err === 'unauthorized';
             });
+        // OIDC session missing or expired: opening this page again goes through the login and comes back here
+        if (unauthorized) {
+            this.userUnauthorized(window.location.href);
+            return false;
+        }
         // Horizontal scaling: another server node hosts this room, reload the same page there
         if (response?.redirect) {
             try {
@@ -16042,7 +16053,7 @@ class RoomClient {
         });
     }
 
-    userUnauthorized() {
+    userUnauthorized(loginURL = `/login/?room=${encodeURIComponent(this.room_id)}`) {
         this.sound('alert');
         Swal.fire({
             allowOutsideClick: false,
@@ -16057,7 +16068,7 @@ class RoomClient {
         }).then(() => {
             // Login required to join room
             endRoomSession();
-            openURL(`/login/?room=${encodeURIComponent(this.room_id)}`);
+            openURL(loginURL);
         });
     }
 

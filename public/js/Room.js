@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.25
+ * @version 3.2.26
  *
  */
 
@@ -2150,14 +2150,25 @@ function getInfo() {
 // ####################################################
 
 // Pre-join display name check; resolves false on timeout/error so the join-time check stays the fallback
-function isPeerNameInUse(name, timeout = 3000) {
+async function isPeerNameInUse(name, timeout = 3000) {
+    // Proof of the OIDC login, asked by the server when every route requires it
+    const oidc_identity_token = await axios
+        .get('/oidcPresenterToken', { params: { room: room_id }, timeout })
+        .then(({ data }) => data?.identityToken)
+        .catch(() => null);
     return new Promise((resolve) => {
         try {
-            socket
-                .timeout(timeout)
-                .emit('checkPeerName', { room_id, peer_name: name, peer_uuid, peer_token }, (err, response) =>
-                    resolve(!err && response?.inUse === true)
-                );
+            socket.timeout(timeout).emit(
+                'checkPeerName',
+                {
+                    room_id,
+                    peer_name: name,
+                    peer_uuid,
+                    peer_token,
+                    ...(oidc_identity_token && { oidc_identity_token }),
+                },
+                (err, response) => resolve(!err && response?.inUse === true)
+            );
         } catch (error) {
             console.warn('Check peer name error', error.message);
             resolve(false);
@@ -13537,7 +13548,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.2.25',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.2.26',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

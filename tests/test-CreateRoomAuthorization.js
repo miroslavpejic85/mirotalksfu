@@ -22,7 +22,7 @@ const jwtKeys = getJwtKeys('a'.repeat(32));
 const JWT_VERIFY_OPTIONS = { algorithms: ['HS256'] };
 
 describe('Room creation authorization (Socket.IO createRoom)', () => {
-    function setupSocket({ oidcEnabled = false, hostProtected = false }) {
+    function setupSocket({ oidcEnabled = false, hostProtected = false, authRequired = false }) {
         const handlers = {};
         const socket = { id: 'anon', on: (event, handler) => (handlers[event] = handler) };
         const roomList = new Map([['existing', {}]]);
@@ -31,7 +31,7 @@ describe('Room creation authorization (Socket.IO createRoom)', () => {
             jwt,
             jwtKeys,
             JWT_VERIFY_OPTIONS,
-            OIDC: { enabled: oidcEnabled },
+            OIDC: { enabled: oidcEnabled, config: { authRequired } },
             hostCfg: { protected: hostProtected },
             log: { debug() {}, warn() {}, error() {} },
             roomList,
@@ -98,6 +98,39 @@ describe('Room creation authorization (Socket.IO createRoom)', () => {
         const cb = sinon.spy();
         await handlers.createRoom({ room_id: 'existing' }, cb);
         assert.equal(cb.firstCall.args[0].error, 'already exists');
+        assert.equal(socket.room_id, 'existing');
+    });
+
+    // undefined: express-openid-connect requires the login when authRequired is not set
+    for (const authRequired of [true, undefined]) {
+        it(`requires the OIDC login for any room when authRequired is ${authRequired}`, async () => {
+            const { handlers, socket, context } = setupSocket({ oidcEnabled: true });
+            context.OIDC.config = { authRequired };
+            const user = { sub: 'auth0|1' };
+            const forged = jwt.sign({ scope: 'oidc-identity', roomId: 'existing', user }, 'x'.repeat(32));
+            const otherRoom = context.createOidcIdentityToken('other-room', user);
+            for (const room_id of ['existing', 'new-room']) {
+                for (const oidc_identity_token of [undefined, forged, otherRoom]) {
+                    const cb = sinon.spy();
+                    await handlers.createRoom({ room_id, oidc_identity_token }, cb);
+                    assert.equal(cb.firstCall.args[0].error, 'unauthorized');
+                    assert.equal(socket.room_id, undefined);
+                }
+            }
+        });
+    }
+
+    it('lets a logged-in OIDC user without the creation permission join an existing room only', async () => {
+        const { handlers, socket, context } = setupSocket({ oidcEnabled: true, authRequired: true });
+        const create = async (room_id) => {
+            const cb = sinon.spy();
+            const oidc_identity_token = context.createOidcIdentityToken(room_id, { sub: 'auth0|1' });
+            await handlers.createRoom({ room_id, oidc_identity_token }, cb);
+            return cb.firstCall.args[0].error;
+        };
+        assert.equal(await create('new-room'), 'Room creation not authorized');
+        assert.equal(socket.room_id, undefined);
+        assert.equal(await create('existing'), 'already exists');
         assert.equal(socket.room_id, 'existing');
     });
 
