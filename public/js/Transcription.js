@@ -614,27 +614,17 @@ class Transcription {
         return !(rc && rc.peer_info && rc.peer_info.peer_audio === true);
     }
 
-    confirmStartWithAudioOff() {
-        Swal.fire({
-            allowOutsideClick: false,
-            background: swalBackground,
-            position: 'center',
-            imageUrl: image.transcription,
+    async confirmStartWithAudioOff() {
+        const confirmed = await confirmInline(transcriptionSpeechStart, {
             title: 'Your microphone is off',
             text: 'Transcription needs your microphone on to capture your speech. Turn it on to start transcribing.',
-            showCancelButton: true,
             confirmButtonText: 'Turn on microphone',
             cancelButtonText: 'Cancel',
-            showClass: { popup: 'animate__animated animate__fadeInDown' },
-            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-        }).then((result) => {
-            if (result.isConfirmed) {
-                if (typeof startAudioButton !== 'undefined' && startAudioButton) {
-                    startAudioButton.click();
-                }
-                this.doStart();
-            }
+            destructive: false,
         });
+        if (!confirmed) return;
+        if (typeof startAudioButton !== 'undefined' && startAudioButton) startAudioButton.click();
+        this.doStart();
     }
 
     isRunning() {

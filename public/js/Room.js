@@ -9,7 +9,7 @@ if (location.href.substr(0, 5) !== 'https') location.href = 'https' + location.h
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.30
+ * @version 3.2.35
  *
  */
 
@@ -697,21 +697,14 @@ function initIpCameraControls() {
                         resolve(error ? { error: 'Unable to reach the server' } : response)
                     );
             }),
-        confirmRemove: async (name) => {
-            const result = await Swal.fire({
-                background: swalBackground,
-                imageUrl: image.delete,
-                position: 'center',
+        confirmRemove: (name, findAnchor) =>
+            confirmInline(findAnchor(), {
                 title: 'Remove camera',
                 text: `${name}`,
-                ...swalDestructiveOptions(),
                 confirmButtonText: 'Remove camera',
                 cancelButtonText: 'Cancel',
-                showClass: { popup: 'animate__animated animate__fadeInDown' },
-                hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-            });
-            return result.isConfirmed;
-        },
+                findAnchor,
+            }),
         onAdded: (camera) => {
             if (camera) userLog('success', `IP camera ${camera.name} added`, 'top-end', 3000);
         },
@@ -3541,24 +3534,6 @@ function updateJoinLockButtons() {
     canLock && isJoinLocked ? show(joinUnlockButton) : hide(joinUnlockButton);
 }
 
-function confirmJoinLock(lock) {
-    Swal.fire({
-        background: swalBackground,
-        imageUrl: image.locked,
-        title: lock ? 'Lock room?' : 'Unlock room?',
-        text: lock
-            ? 'Are you sure you want to lock the room? No new participants will be able to join from now on.'
-            : 'Are you sure you want to unlock the room? New participants will be able to join again.',
-        showCancelButton: true,
-        confirmButtonText: lock ? 'Lock room' : 'Unlock room',
-        cancelButtonText: 'Cancel',
-        showClass: { popup: 'animate__animated animate__fadeInDown' },
-        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-    }).then((result) => {
-        if (result.isConfirmed) rc.roomAction(lock ? 'joinLockOn' : 'joinLockOff');
-    });
-}
-
 // ####################################################
 // PROFILE AVATAR URL
 // ####################################################
@@ -4803,10 +4778,10 @@ function handleButtons() {
         rc.roomAction('unlock');
     };
     joinLockButton.onclick = () => {
-        confirmJoinLock(true);
+        rc.roomAction('joinLockOn');
     };
     joinUnlockButton.onclick = () => {
-        confirmJoinLock(false);
+        rc.roomAction('joinLockOff');
     };
     aboutButton.onclick = () => {
         showAbout();
@@ -7455,6 +7430,8 @@ function handleDropdownHover(dropdownElement = null) {
 
         dropdown.addEventListener('mouseenter', () => {
             clearTimeout(timeoutId);
+            // The menu would cover the question next to its button (ConfirmPopover.js)
+            if (toggle.hasAttribute('data-confirming')) return;
             const bsDropdown = bootstrap.Dropdown.getInstance(toggle) || new bootstrap.Dropdown(toggle);
             bsDropdown.show();
         });
@@ -7498,7 +7475,7 @@ function setButtonsBarVisible(visible) {
 function checkButtonsBar() {
     if (localStorageSettings.keep_buttons_visible) {
         setButtonsBarVisible(true);
-    } else if (!isButtonsBarOver) {
+    } else if (!isButtonsBarOver && !ConfirmPopover.current) {
         setButtonsBarVisible(false);
     }
     setTimeout(() => {
@@ -8231,7 +8208,7 @@ function setupQuickDeviceSwitchDropdowns() {
         btn.appendChild(document.createTextNode(` ${label}`));
         btn.addEventListener('click', () => {
             hideDeviceMenu(toggleEl);
-            rc.peerAction('me', socket.id, action, true, true);
+            rc.peerAction('me', socket.id, action, true, true, true, '', toggleEl);
         });
         menuEl.appendChild(btn);
     }
@@ -10945,7 +10922,7 @@ function getParticipantsList(peers) {
         publicMenuItems += renderParticipantMenuItem(
             renderParticipantActionButton({
                 buttonId: 'muteAllParticipantsButton',
-                onClick: `rc.peerAction('me','${socket.id}','mute',true,true)`,
+                onClick: `rc.peerAction('me','${socket.id}','mute',true,true,true,'',this)`,
                 iconHtml: _PEER.audioOff,
                 label: 'Mute all participants',
             })
@@ -10953,7 +10930,7 @@ function getParticipantsList(peers) {
         publicMenuItems += renderParticipantMenuItem(
             renderParticipantActionButton({
                 buttonId: 'hideAllParticipantsButton',
-                onClick: `rc.peerAction('me','${socket.id}','hide',true,true)`,
+                onClick: `rc.peerAction('me','${socket.id}','hide',true,true,true,'',this)`,
                 iconHtml: _PEER.videoOff,
                 label: 'Hide all participants',
             })
@@ -10961,7 +10938,7 @@ function getParticipantsList(peers) {
         publicMenuItems += renderParticipantMenuItem(
             renderParticipantActionButton({
                 buttonId: 'stopAllParticipantsButton',
-                onClick: `rc.peerAction('me','${socket.id}','stop',true,true)`,
+                onClick: `rc.peerAction('me','${socket.id}','stop',true,true,true,'',this)`,
                 iconHtml: _PEER.screenOff,
                 label: 'Stop all screens sharing',
             })
@@ -11031,17 +11008,17 @@ function getParticipantsList(peers) {
         publicButtonsHtml = renderParticipantButtons(
             renderParticipantActionButton({
                 buttonId: 'muteAllButton',
-                onClick: `rc.peerAction('me','${socket.id}','mute',true,true)`,
+                onClick: `rc.peerAction('me','${socket.id}','mute',true,true,true,'',this)`,
                 iconHtml: _PEER.audioOff,
             }) +
                 renderParticipantActionButton({
                     buttonId: 'hideAllButton',
-                    onClick: `rc.peerAction('me','${socket.id}','hide',true,true)`,
+                    onClick: `rc.peerAction('me','${socket.id}','hide',true,true,true,'',this)`,
                     iconHtml: _PEER.videoOff,
                 }) +
                 renderParticipantActionButton({
                     buttonId: 'stopAllButton',
-                    onClick: `rc.peerAction('me','${socket.id}','stop',true,true)`,
+                    onClick: `rc.peerAction('me','${socket.id}','stop',true,true,true,'',this)`,
                     iconHtml: _PEER.screenOff,
                 })
         );
@@ -11222,7 +11199,7 @@ function getParticipantsList(peers) {
                 menuItems += renderParticipantMenuItem(
                     renderParticipantActionButton({
                         buttonId: `${peer_id}___pAudioMute`,
-                        onClick: `rc.peerAction('me','${peer_id}','mute')`,
+                        onClick: `rc.peerAction('me','${peer_id}','mute',true,false,true,'',this)`,
                         iconHtml: _PEER.audioOn,
                         label: 'Toggle audio',
                     })
@@ -11230,7 +11207,7 @@ function getParticipantsList(peers) {
                 menuItems += renderParticipantMenuItem(
                     renderParticipantActionButton({
                         buttonId: `${peer_id}___pVideoHide`,
-                        onClick: `rc.peerAction('me','${peer_id}','hide')`,
+                        onClick: `rc.peerAction('me','${peer_id}','hide',true,false,true,'',this)`,
                         iconHtml: _PEER.videoOn,
                         label: 'Toggle video',
                     })
@@ -11238,7 +11215,7 @@ function getParticipantsList(peers) {
                 menuItems += renderParticipantMenuItem(
                     renderParticipantActionButton({
                         buttonId: `${peer_id}___pScreenStop`,
-                        onClick: `rc.peerAction('me','${peer_id}','stop')`,
+                        onClick: `rc.peerAction('me','${peer_id}','stop',true,false,true,'',this)`,
                         iconHtml: _PEER.screenOn,
                         label: 'Toggle screen',
                     })
@@ -11350,17 +11327,17 @@ function getParticipantsList(peers) {
                 let buttons =
                     renderParticipantActionButton({
                         buttonId: `${peer_id}___pAudio`,
-                        onClick: `rc.peerAction('me','${peer_id}','mute')`,
+                        onClick: `rc.peerAction('me','${peer_id}','mute',true,false,true,'',this)`,
                         iconHtml: peer_audio,
                     }) +
                     renderParticipantActionButton({
                         buttonId: `${peer_id}___pVideo`,
-                        onClick: `rc.peerAction('me','${peer_id}','hide')`,
+                        onClick: `rc.peerAction('me','${peer_id}','hide',true,false,true,'',this)`,
                         iconHtml: peer_video,
                     }) +
                     renderParticipantActionButton({
                         buttonId: `${peer_id}___pScreen`,
-                        onClick: `rc.peerAction('me','${peer_id}','stop')`,
+                        onClick: `rc.peerAction('me','${peer_id}','stop',true,false,true,'',this)`,
                         iconHtml: peer_screen,
                     });
 
@@ -13548,7 +13525,7 @@ function showAbout() {
         position: 'center',
         imageUrl: BRAND.about?.imageUrl && BRAND.about.imageUrl.trim() !== '' ? BRAND.about.imageUrl : image.about,
         customClass: { image: 'img-about' },
-        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.2.30',
+        title: BRAND.about?.title && BRAND.about.title.trim() !== '' ? BRAND.about.title : 'WebRTC SFU v3.2.35',
         html: renderRoomTemplate('popupAboutTemplate', {
             html: {
                 aboutContent: BRAND.about.html,

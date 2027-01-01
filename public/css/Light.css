@@ -131,18 +131,15 @@ The other stylesheets follow --ink and --ink-rgb, so only the exceptions are her
         [src='../images/geolocation.png'],
         [src='../images/hide.png'],
         [src='../images/locked.png'],
-        [src='../images/mute.png'],
         [src='../images/participant.png'],
         [src='../images/participants.png'],
         [src='../images/rtmp.png'],
         [src='../images/save.png'],
         [src='../images/start.png'],
-        [src='../images/stop.png'],
         [src='../images/transcription.png'],
         [src='../images/unhide.png'],
         [src='../images/unmute.png'],
-        [src='../images/video-share.png'],
-        [src='../images/noise-suppression.svg']
+        [src='../images/video-share.png']
     ) {
     filter: invert(1);
 }

@@ -170,3 +170,32 @@ function swalDestructiveOptions() {
             document.activeElement === Swal.getConfirmButton() || document.activeElement === Swal.getCancelButton(),
     };
 }
+
+/**
+ * Confirmations, from the lightest:
+ * - none: routine and reversible (lock/unlock, enable/disable)
+ * - confirmInline(): quick action on one item, or that can be redone (delete a message or a poll, mute)
+ * - Swal.fire(): critical or destructive for many (eject, ban, end the meeting, clear the chat or the board),
+ *   when a value or a longer explanation is needed, or when no button asked for it
+ *
+ * Ask next to the button. A menu closes when the mouse leaves it: for its items pass the button that opens it.
+ * With no button in view (voice command, shortcut) the question is a dialog.
+ * @param {HTMLElement|HTMLElement[]} anchors the first one in view is used
+ * @param {object} options see ConfirmPopover.ask
+ * @returns {Promise<boolean>} confirmed
+ */
+async function confirmInline(anchors, options) {
+    const anchor = [anchors].flat().find((element) => ConfirmPopover.isVisible(element));
+    if (anchor) return ConfirmPopover.ask(anchor, options);
+
+    const { destructive = true, findAnchor, ...dialog } = options;
+    const { isConfirmed } = await Swal.fire({
+        background: swalBackground,
+        position: 'center',
+        ...dialog,
+        ...(destructive ? swalDestructiveOptions() : { showCancelButton: true, focusCancel: true }),
+        showClass: { popup: 'animate__animated animate__fadeInDown' },
+        hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+    });
+    return isConfirmed;
+}

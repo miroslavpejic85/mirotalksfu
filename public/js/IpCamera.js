@@ -71,7 +71,7 @@
      * @param {object} config.elements - DOM nodes by id (ipCameraForm, ipCameraName, ipCameraUrl,
      *        ipCameraAddButton, ipCameraList, ipCameraEmpty, ipCameraStatus)
      * @param {Function} config.request - (payload) => Promise<{cameras?: object[], error?: string}>
-     * @param {Function} [config.confirmRemove] - (name) => Promise<boolean>
+     * @param {Function} [config.confirmRemove] - (name, findButton) => Promise<boolean>
      * @param {Function} [config.onAdded] - (camera) => void
      */
     function initIpCameraPanel(config) {
@@ -211,9 +211,15 @@
             render();
         }
 
+        // The list is rendered anew when the status of a camera changes
+        function findRemoveButton(id) {
+            const item = [...(el.ipCameraList?.children || [])].find((li) => li.dataset.id === id);
+            return item?.querySelector('.ipcam-remove') || null;
+        }
+
         async function runAction(action, camera) {
             if (busy) return;
-            if (action === 'remove' && !(await confirmRemove(camera.name))) return;
+            if (action === 'remove' && !(await confirmRemove(camera.name, () => findRemoveButton(camera.id)))) return;
             setBusy(true);
             const response = await send({ action, id: camera.id });
             setBusy(false);

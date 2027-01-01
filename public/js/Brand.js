@@ -121,7 +121,7 @@ let BRAND = {
     },
     about: {
         imageUrl: '../images/mirotalk-logo.gif',
-        title: '<strong>WebRTC SFU v3.2.30</strong>',
+        title: '<strong>WebRTC SFU v3.2.35</strong>',
         html: `
             <div class="about-content">
                 <p class="about-description">

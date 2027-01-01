@@ -286,8 +286,10 @@
 }
 
 /* Video Menu Bar */
-/* "Always show video controls": show the bar on every tile instead of only on hover */
-body.keep-video-buttons-visible .videoMenuBar.hidden {
+/* "Always show video controls": show the bar on every tile instead of only on hover. It also stays while one of its
+   buttons asks to confirm (ConfirmPopover.js) */
+body.keep-video-buttons-visible .videoMenuBar.hidden,
+.videoMenuBar.hidden:has([data-confirming]) {
     display: flex !important;
 }
 /* Compact bar in the tile corner with the main actions only, the others are in the ⋮ menu */
@@ -342,7 +344,8 @@ body:not(.keep-video-buttons-visible) .tile-center-bar > .navbar-session-time {
 }
 
 /* The mouse rests on the video (TileControls.js): uncover the face */
-body.tile-controls-idle:not(.keep-video-buttons-visible) .tile-center-bar:not(:hover, :has(:focus-visible)) {
+body.tile-controls-idle:not(.keep-video-buttons-visible)
+    .tile-center-bar:not(:hover, :has(:focus-visible, [data-confirming])) {
     opacity: 0;
     visibility: hidden;
 }
@@ -418,8 +421,12 @@ body.keep-video-buttons-visible .tile-session-time,
 /* A microphone that is on shows only with the menu bar, for who can click it to mute */
 .tile-badges > .fa-microphone:disabled,
 .screen-cam-overlay > .tile-badges > .fa-microphone,
-body:not(.keep-video-buttons-visible) .videoMenuBar.hidden ~ .tile-badges > .fa-microphone,
-body:not(.keep-video-buttons-visible) [data-has-camera] > .videoMenuBar.hidden ~ .tile-badges > button {
+body:not(.keep-video-buttons-visible) .videoMenuBar.hidden ~ .tile-badges > .fa-microphone:not([data-confirming]),
+body:not(.keep-video-buttons-visible)
+    [data-has-camera]
+    > .videoMenuBar.hidden
+    ~ .tile-badges
+    > button:not([data-confirming]) {
     display: none;
 }
 

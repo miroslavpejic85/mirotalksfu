@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.30
+ * @version 3.2.35
  *
  */
 
@@ -152,14 +152,11 @@ const image = {
     about: '../images/mirotalk-logo.gif',
     avatar: '../images/mirotalksfu-logo.png',
     audio: '../images/audio.gif',
-    noiseSuppression: '../images/noise-suppression.svg',
     rec: '../images/rec.png',
     recording: '../images/recording.png',
     delete: '../images/delete.png',
     locked: '../images/locked.png',
-    mute: '../images/mute.png',
     hide: '../images/hide.png',
-    stop: '../images/stop.png',
     unmute: '../images/unmute.png',
     unhide: '../images/unhide.png',
     start: '../images/start.png',
@@ -12288,23 +12285,21 @@ class RoomClient {
             deletePollButton.className = 'poll-card-action poll-card-action-danger';
             deletePollButton.setAttribute('aria-label', 'Delete poll');
             deletePollButton.insertBefore(deletePollButtonIcon, deletePollButton.firstChild);
-            deletePollButton.addEventListener('click', () => {
-                // confirm before delete poll
-                Swal.fire({
-                    background: swalBackground,
-                    position: 'center',
-                    title: 'Delete this poll?',
-                    imageUrl: image.delete,
-                    ...swalDestructiveOptions(),
+            deletePollButton.addEventListener('click', async () => {
+                // The list is rendered anew at every vote, and the polls after a deleted one change index
+                const findAnchor = () => {
+                    const button = this.getId(deletePollButton.id);
+                    const current = button?.closest('.poll').querySelector('.poll-question').textContent;
+                    return current === question.textContent ? button : null;
+                };
+                const confirmed = await confirmInline(deletePollButton, {
+                    text: 'Delete this poll?',
                     confirmButtonText: 'Delete poll',
                     cancelButtonText: 'Cancel',
-                    showClass: { popup: 'animate__animated animate__fadeInDown' },
-                    hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        this.socket.emit('deletePoll', { index, peer_name: this.peer_name, peer_uuid: this.peer_uuid });
-                    }
+                    findAnchor,
                 });
+                if (!confirmed) return;
+                this.socket.emit('deletePoll', { index, peer_name: this.peer_name, peer_uuid: this.peer_uuid });
             });
             pollButtonsDiv.appendChild(deletePollButton);
 
@@ -12372,7 +12367,7 @@ class RoomClient {
             onQuizEvent: (quiz, event, isMine) => this.handleQuizEvent(quiz, event, isMine),
             onError: (message) => this.userLog('warning', message, 'top-end'),
             onLoaded: () => this.userLog('success', 'Quiz loaded: review it, then create it', 'top-end', 4000),
-            confirmDelete: () => this.confirmDeleteQuiz(),
+            confirmDelete: (quiz) => this.confirmDeleteQuiz(quiz),
             download: (blob, fileName) => this.saveBlobToFile(blob, fileName),
             // Same picture as the video tile: custom avatar, else the Gravatar of an e-mail name, else initials
             resolveAvatar: (name, avatarUrl) => {
@@ -12463,24 +12458,23 @@ class RoomClient {
 
     /**
      * Confirm the deletion of a quiz for everyone
+     * @param {object} quiz
      * @returns {Promise<boolean>} confirmed
      */
-    confirmDeleteQuiz() {
-        return Swal.fire({
-            background: swalBackground,
-            position: 'center',
-            title: 'Delete quiz',
+    async confirmDeleteQuiz(quiz) {
+        // Looked up by id: the list is rendered anew at every answer
+        const findAnchor = () =>
+            this.getId('quizList').querySelector(
+                `[data-quiz-id="${CSS.escape(quiz.id)}"] .quiz-actions-tools .poll-btn-danger`
+            );
+        const confirmed = await confirmInline(findAnchor(), {
             text: 'Are you sure you want to delete this quiz for everyone?',
-            imageUrl: image.delete,
-            ...swalDestructiveOptions(),
             confirmButtonText: 'Delete quiz',
             cancelButtonText: 'Cancel',
-            showClass: { popup: 'animate__animated animate__fadeInDown' },
-            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-        }).then((result) => {
-            if (result.isConfirmed) this.sound('delete');
-            return result.isConfirmed;
+            findAnchor,
         });
+        if (confirmed) this.sound('delete');
+        return confirmed;
     }
 
     pollCreateNewForm(e) {
@@ -12956,7 +12950,7 @@ class RoomClient {
         copyToClipboard(content, false);
     }
 
-    editorClean() {
+    async editorClean() {
         if (!isPresenter && this.editorIsLocked() && !this.isEditorPrivate) {
             userLog('info', 'The Editor is locked. \n You cannot interact with it.', 'top-right');
             return;
@@ -12965,25 +12959,36 @@ class RoomClient {
         if (content.trim().length === 0) {
             return this.userLog('info', 'Nothing to clear', 'top-end');
         }
-        Swal.fire({
+        const isPrivate = this.isEditorPrivate;
+        const confirmed = await (isPrivate ? this.confirmClearPrivateNote() : this.confirmClearSharedEditor());
+        // The shared editor can be back, or left, while the question is open
+        if (!confirmed || this.isEditorPrivate !== isPrivate) return;
+        quill.setText('');
+        if (!isPrivate) this.editorSendAction('clean');
+        this.sound('delete');
+    }
+
+    confirmClearPrivateNote() {
+        // On narrow windows the clear button is in the menu
+        return confirmInline([this.getId('editorCleanBtn'), this.getId('editorDropDownMenu')], {
+            text: 'Clear your private note?',
+            confirmButtonText: 'Clear editor',
+            cancelButtonText: 'Cancel',
+        });
+    }
+
+    confirmClearSharedEditor() {
+        return Swal.fire({
             background: swalBackground,
             position: 'center',
-            title: this.isEditorPrivate ? 'Clear your private note?' : 'Clear the editor content?',
+            title: 'Clear the editor content?',
             imageUrl: image.delete,
             ...swalDestructiveOptions(),
             confirmButtonText: 'Clear editor',
             cancelButtonText: 'Cancel',
             showClass: { popup: 'animate__animated animate__fadeInDown' },
             hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-        }).then((result) => {
-            if (result.isConfirmed) {
-                quill.setText('');
-                if (!this.isEditorPrivate) {
-                    this.editorSendAction('clean');
-                }
-                this.sound('delete');
-            }
-        });
+        }).then((result) => result.isConfirmed);
     }
 
     editorSave() {
@@ -13859,7 +13864,7 @@ class RoomClient {
             peers.innerHTML = '<i class="fas fa-users"></i>';
             peers.append(` ${Number(room.peers) || 0}`);
             item.append(name, peers);
-            item.onclick = () => this.switchToRoom(room.id);
+            item.onclick = () => this.switchToRoom(room.id, item);
             list.appendChild(item);
         });
 
@@ -13877,19 +13882,15 @@ class RoomClient {
         });
     }
 
-    async switchToRoom(roomId) {
+    async switchToRoom(roomId, anchor) {
         if (!roomId || roomId === this.room_id) return;
-        const result = await Swal.fire({
-            background: swalBackground,
-            position: 'center',
-            title: 'Leave this room and join the selected one?',
-            showDenyButton: true,
+        const confirmed = await confirmInline(anchor, {
+            text: 'Leave this room and join the selected one?',
             confirmButtonText: 'Join',
-            denyButtonText: 'Stay',
-            showClass: { popup: 'animate__animated animate__fadeInDown' },
-            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+            cancelButtonText: 'Stay',
+            destructive: false,
         });
-        if (!result.isConfirmed) return;
+        if (!confirmed) return;
 
         const queryParams = new URLSearchParams({
             room: roomId,
@@ -17333,11 +17334,11 @@ class RoomClient {
             btnCm.addEventListener('click', (e) => {
                 if (e.target.classList.contains('fa-video')) {
                     isPresenter
-                        ? this.peerAction('me', peer_id, 'hide')
+                        ? this.peerAction('me', peer_id, 'hide', true, false, true, '', btnCm)
                         : this.userLog('warning', 'Only the presenter can hide the participants', 'top-end');
                 } else {
                     isPresenter
-                        ? this.peerAction('me', peer_id, 'unhide')
+                        ? this.peerAction('me', peer_id, 'unhide', true, false, true, '', btnCm)
                         : this.userLog('warning', 'Only the presenter can unhide the participants', 'top-end');
                 }
             });
@@ -17351,15 +17352,15 @@ class RoomClient {
     handleAU(btnAU, peer_id) {
         if (btnAU) {
             btnAU.addEventListener('click', (e) => {
-                // After a mouse click the dialog would give the focus back and leave the tooltip open
+                // After a mouse click the confirmation would give the focus back and leave the tooltip open
                 if (e.detail) btnAU.blur();
                 if (e.target.className === html.audioOn) {
                     isPresenter
-                        ? this.peerAction('me', peer_id, 'mute')
+                        ? this.peerAction('me', peer_id, 'mute', true, false, true, '', btnAU)
                         : this.userLog('warning', 'Only the presenter can mute the participants', 'top-end');
                 } else {
                     isPresenter
-                        ? this.peerAction('me', peer_id, 'unmute')
+                        ? this.peerAction('me', peer_id, 'unmute', true, false, true, '', btnAU)
                         : this.userLog('warning', 'Only the presenter can unmute the participants', 'top-end');
                 }
             });
@@ -17688,7 +17689,16 @@ class RoomClient {
     // PEER ACTION
     // ####################################################
 
-    async peerAction(from_peer_name, id, action, emit = true, broadcast = false, info = true, msg = '') {
+    async peerAction(
+        from_peer_name,
+        id,
+        action,
+        emit = true,
+        broadcast = false,
+        info = true,
+        msg = '',
+        button = null // the clicked one, to confirm next to it
+    ) {
         const peer_id = id;
 
         if (emit) {
@@ -17720,7 +17730,7 @@ class RoomClient {
                                 if (peerAudioIcon && peerAudioIcon.classList.contains('red')) {
                                     if (isRulesActive && isPresenter) {
                                         data.action = 'unmute';
-                                        return this.confirmPeerAction(data.action, data);
+                                        return this.confirmPeerAction(data.action, data, button);
                                     }
                                     return this.userLog('info', audioMessage, 'top-end');
                                 }
@@ -17730,7 +17740,7 @@ class RoomClient {
                             if (!peerAudioStatus || peerAudioStatus.className == html.audioOff) {
                                 if (isRulesActive && isPresenter) {
                                     data.action = 'unmute';
-                                    return this.confirmPeerAction(data.action, data);
+                                    return this.confirmPeerAction(data.action, data, button);
                                 }
                                 return this.userLog('info', audioMessage, 'top-end');
                             }
@@ -17746,7 +17756,7 @@ class RoomClient {
                                 if (peerVideoIcon && peerVideoIcon.classList.contains('red')) {
                                     if (isRulesActive && isPresenter) {
                                         data.action = 'unhide';
-                                        return this.confirmPeerAction(data.action, data);
+                                        return this.confirmPeerAction(data.action, data, button);
                                     }
                                     return this.userLog('info', videoMessage, 'top-end');
                                 }
@@ -17756,7 +17766,7 @@ class RoomClient {
                             if (peerVideoOff) {
                                 if (isRulesActive && isPresenter) {
                                     data.action = 'unhide';
-                                    return this.confirmPeerAction(data.action, data);
+                                    return this.confirmPeerAction(data.action, data, button);
                                 }
                                 return this.userLog('info', videoMessage, 'top-end');
                             }
@@ -17771,7 +17781,7 @@ class RoomClient {
                             if (peerScreenStatus && peerScreenStatus.classList.contains('red')) {
                                 if (isRulesActive && isPresenter) {
                                     data.action = 'start';
-                                    return this.confirmPeerAction(data.action, data);
+                                    return this.confirmPeerAction(data.action, data, button);
                                 }
                                 return this.userLog('info', screenMessage, 'top-end');
                             }
@@ -17783,7 +17793,7 @@ class RoomClient {
                             console.log('BAN PEER', peer_info);
                             if (peer_info) {
                                 data.to_peer_uuid = peer_info.peer_uuid;
-                                return this.confirmPeerAction(data.action, data);
+                                return this.confirmPeerAction(data.action, data, button);
                             }
                         }
                         break;
@@ -17791,7 +17801,7 @@ class RoomClient {
                         break;
                 }
             }
-            this.confirmPeerAction(data.action, data);
+            this.confirmPeerAction(data.action, data, button);
         } else {
             // receive...
             const peerActionAllowed = peer_id === this.peer_id || broadcast;
@@ -18003,7 +18013,7 @@ class RoomClient {
         });
     }
 
-    confirmPeerAction(action, data) {
+    confirmPeerAction(action, data, button) {
         console.log('Confirm peer action', action);
         switch (action) {
             case 'ban':
@@ -18089,144 +18099,97 @@ class RoomClient {
             case 'unhide':
             case 'stop':
             case 'start':
-                let muteHideStopConfirmed = false;
-                let who = data.broadcast ? 'everyone except yourself?' : 'current participant?';
-                let imageUrl, title, text;
-                switch (action) {
-                    case 'mute':
-                        imageUrl = image.mute;
-                        title = 'Mute ' + who;
-                        text =
-                            'Once muted, only the presenter will be able to unmute participants, but participants can unmute themselves at any time';
-                        break;
-                    case 'unmute':
-                        imageUrl = image.unmute;
-                        title = 'Unmute ' + who;
-                        text = 'A pop-up message will appear to prompt and allow this action.';
-                        break;
-                    case 'hide':
-                        title = 'Hide ' + who;
-                        imageUrl = image.hide;
-                        text =
-                            'Once hidden, only the presenter will be able to unhide participants, but participants can unhide themselves at any time';
-                        break;
-                    case 'unhide':
-                        title = 'Unhide ' + who;
-                        imageUrl = image.unhide;
-                        text = 'A pop-up message will appear to prompt and allow this action.';
-                        break;
-                    case 'stop':
-                        imageUrl = image.stop;
-                        title = 'Stop screen share to the ' + who;
-                        text =
-                            "Once stopped, only the presenter will be able to start the participants' screens, but participants can start their screens themselves at any time";
-                        break;
-                    case 'start':
-                        imageUrl = image.start;
-                        title = 'Start screen share to the ' + who;
-                        text = 'A pop-up message will appear to prompt and allow this action.';
-                        break;
-                    default:
-                        break;
-                }
-                Swal.fire({
-                    background: swalBackground,
-                    position: 'center',
-                    imageUrl: imageUrl,
-                    title: title,
-                    text: text,
-                    showCancelButton: true,
-                    confirmButtonText: {
-                        mute: 'Mute',
-                        unmute: 'Unmute',
-                        hide: 'Hide',
-                        unhide: 'Show',
-                        stop: 'Stop',
-                        start: 'Start',
-                    }[action],
-                    cancelButtonText: 'Cancel',
-                    showClass: { popup: 'animate__animated animate__fadeInDown' },
-                    hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-                })
-                    .then((result) => {
-                        if (result.isConfirmed) {
-                            muteHideStopConfirmed = true;
-                            if (!data.broadcast) {
-                                switch (action) {
-                                    case 'mute':
-                                        let peerAudioButton = this.getId(data.peer_id + '___pAudio');
-                                        if (peerAudioButton) peerAudioButton.innerHTML = _PEER.audioOff;
-                                        break;
-                                    case 'hide':
-                                        let peerVideoButton = this.getId(data.peer_id + '___pVideo');
-                                        if (peerVideoButton) peerVideoButton.innerHTML = _PEER.videoOff;
-                                        break;
-                                    case 'stop':
-                                        let peerScreenButton = this.getId(data.peer_id + '___pScreen');
-                                        if (peerScreenButton) peerScreenButton.innerHTML = _PEER.screenOff;
-                                        break;
-                                    default:
-                                        break;
-                                }
-                                this.socket.emit('peerAction', data);
-                            } else {
-                                this.socket.emit('peerAction', data);
-                                let actionButton = this.getId(action + 'AllButton');
-                                if (actionButton) actionButton.style.display = 'none';
-                            }
-                        }
-                    })
-                    .then(() => {
-                        if (muteHideStopConfirmed)
-                            this.peerActionProgress(action, 'In progress, wait...', 2000, 'refresh');
-                    });
+                this.confirmPeerMediaAction(action, data, button);
                 break;
             case 'noiseOn':
             case 'noiseOff':
-                const noiseEnabled = action === 'noiseOn';
-                Swal.fire({
-                    background: swalBackground,
-                    position: 'center',
-                    imageUrl: image.noiseSuppression,
-                    title: noiseEnabled
-                        ? 'Enable noise suppression for everyone except yourself?'
-                        : 'Disable noise suppression for everyone except yourself?',
-                    text: 'Participants can still change it from their audio settings',
-                    showCancelButton: true,
-                    confirmButtonText: noiseEnabled ? 'Enable' : 'Disable',
-                    cancelButtonText: 'Cancel',
-                    showClass: { popup: 'animate__animated animate__fadeInDown' },
-                    hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        this.socket.emit('peerAction', data);
-                        this.userLog('success', `Noise suppression ${noiseEnabled ? 'enabled' : 'disabled'} for all`);
-                    }
-                });
+                this.socket.emit('peerAction', data);
+                this.userLog('success', `Noise suppression ${action === 'noiseOn' ? 'enabled' : 'disabled'} for all`);
                 break;
             case 'noiseToggle':
-                Swal.fire({
-                    background: swalBackground,
-                    position: 'center',
-                    imageUrl: image.noiseSuppression,
-                    title: 'Toggle noise suppression for the current participant?',
-                    text: 'The participant can still change it from their audio settings',
-                    showCancelButton: true,
-                    confirmButtonText: 'Toggle',
-                    cancelButtonText: 'Cancel',
-                    showClass: { popup: 'animate__animated animate__fadeInDown' },
-                    hideClass: { popup: 'animate__animated animate__fadeOutUp' },
-                }).then((result) => {
-                    if (result.isConfirmed) {
-                        this.socket.emit('peerAction', data);
-                        this.userLog('success', 'Noise suppression toggled for the participant');
-                    }
-                });
+                this.socket.emit('peerAction', data);
+                this.userLog('success', 'Noise suppression toggled for the participant');
                 break;
             default:
                 break;
             //...
         }
+    }
+
+    async confirmPeerMediaAction(action, data, button) {
+        const { broadcast, peer_id } = data;
+        const dialogs = {
+            mute: {
+                title: broadcast ? 'Mute everyone except yourself?' : 'Mute this participant?',
+                text: 'They can undo this themselves at any time.',
+                confirmButtonText: 'Mute',
+            },
+            unmute: {
+                title: 'Unmute this participant?',
+                text: 'They will be asked to accept first.',
+                confirmButtonText: 'Unmute',
+            },
+            hide: {
+                title: broadcast ? 'Hide everyone except yourself?' : 'Hide this participant?',
+                text: 'They can undo this themselves at any time.',
+                confirmButtonText: 'Hide',
+            },
+            unhide: {
+                title: 'Show this participant?',
+                text: 'They will be asked to accept first.',
+                confirmButtonText: 'Show',
+            },
+            stop: {
+                title: broadcast ? 'Stop screen sharing for everyone except yourself?' : 'Stop screen sharing?',
+                text: 'They can undo this themselves at any time.',
+                confirmButtonText: 'Stop',
+            },
+            start: {
+                title: 'Start screen sharing?',
+                text: 'They will be asked to accept first.',
+                confirmButtonText: 'Start',
+            },
+        };
+        const anchors = this.getConfirmAnchors(button);
+        // The menu would stay open over the question while the mouse is on it
+        bootstrap.Dropdown.getInstance(anchors[0])?.hide();
+        const confirmed = await confirmInline(anchors, {
+            ...dialogs[action],
+            cancelButtonText: 'Cancel',
+            destructive: false,
+            // The participants list is rendered anew when someone joins, leaves or changes
+            findAnchor: () => this.getId(anchors[0]?.id),
+        });
+        if (!confirmed) return;
+
+        this.socket.emit('peerAction', data);
+        if (broadcast) {
+            const actionButton = this.getId(action + 'AllButton');
+            if (actionButton) actionButton.style.display = 'none';
+        } else {
+            const [suffix, icon] =
+                {
+                    mute: ['___pAudio', _PEER.audioOff],
+                    hide: ['___pVideo', _PEER.videoOff],
+                    stop: ['___pScreen', _PEER.screenOff],
+                }[action] || [];
+            const peerButton = suffix && this.getId(peer_id + suffix);
+            if (peerButton) peerButton.innerHTML = icon;
+        }
+        this.peerActionProgress(action, 'In progress, wait...', 2000, 'refresh');
+    }
+
+    /**
+     * Where to confirm: a menu closes after the click, so for its items it is the button that opens it
+     * @param {HTMLElement|null} button the clicked one
+     * @returns {HTMLElement[]}
+     */
+    getConfirmAnchors(button) {
+        if (!button) return [];
+        const menu = button.closest('.participant-list-dropdown-menu');
+        if (menu) return [this.getId(menu.getAttribute('aria-labelledby'))];
+        // The actions of a screen share are in the bar or in its ⋮ menu, depending on the tile size
+        return [button, button.closest('.videoMenuBar')?.querySelector('.navbar-dropdown > button')];
     }
 
     peerGuestNotAllowed(action) {

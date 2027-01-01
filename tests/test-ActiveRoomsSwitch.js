@@ -15,14 +15,15 @@ function extractMethod(src, name) {
 }
 
 describe('Switching to another active room', () => {
-    const globals = ['Swal', 'swalBackground', 'runRoomExit', 'isExiting', 'endRoomSession', 'openURL', 'window'];
+    const globals = ['confirmInline', 'runRoomExit', 'isExiting', 'endRoomSession', 'openURL', 'window'];
     afterEach(() => globals.forEach((name) => delete global[name]));
+
+    const item = {};
 
     function setup(confirmed) {
         const opened = [];
         Object.assign(global, {
-            Swal: { fire: async () => ({ isConfirmed: confirmed }) },
-            swalBackground: '',
+            confirmInline: async (anchor) => anchor === item && confirmed,
             runRoomExit: (fn) => fn(),
             endRoomSession: () => {},
             openURL: (url, blank) => opened.push({ url, blank }),
@@ -40,7 +41,7 @@ describe('Switching to another active room', () => {
 
     it('joins the selected room in the same tab, keeping name and media state', async () => {
         const { client, opened } = setup(true);
-        await client.switchToRoom('party-2');
+        await client.switchToRoom('party-2', item);
         assert.equal(opened.length, 1);
         assert.notEqual(opened[0].blank, true, 'no new tab');
         const url = new URL(opened[0].url);
@@ -53,8 +54,8 @@ describe('Switching to another active room', () => {
 
     it('stays when the user cancels or picks the current room', async () => {
         const { client, opened } = setup(false);
-        await client.switchToRoom('party-2');
-        await client.switchToRoom('current');
+        await client.switchToRoom('party-2', item);
+        await client.switchToRoom('current', item);
         assert.equal(opened.length, 0);
     });
 });
