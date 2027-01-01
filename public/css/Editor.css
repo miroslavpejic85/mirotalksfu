@@ -167,12 +167,14 @@
     outline-offset: 2px;
 }
 
-.editor-header-title button.is-active,
-.editor-header-title button[aria-pressed='true'],
 .editor-header-btns button.is-active,
 .editor-header-btns button[aria-pressed='true'] {
     background: var(--surface-2);
     color: var(--editor-accent) !important;
+}
+
+#editorLockBtn {
+    color: #ff8a8a;
 }
 
 .editor-compact-menu {

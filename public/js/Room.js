@@ -10401,12 +10401,10 @@ function toggleLockUnlockWhiteboard() {
 
     const btnToShow = wbIsLock ? whiteboardLockBtn : whiteboardUnlockBtn;
     const btnToHide = wbIsLock ? whiteboardUnlockBtn : whiteboardLockBtn;
-    const btnColor = wbIsLock ? 'red' : 'var(--ink)';
     const action = wbIsLock ? 'lock' : 'unlock';
 
     show(btnToShow);
     hide(btnToHide);
-    setColor(whiteboardLockBtn, btnColor);
 
     whiteboardAction(getWhiteboardAction(action));
 

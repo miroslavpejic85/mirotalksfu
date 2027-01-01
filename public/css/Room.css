@@ -9970,6 +9970,10 @@ button:hover {
         box-shadow 0.18s ease;
 }
 
+#whiteboardLockBtn {
+    color: #ff8a8a;
+}
+
 .whiteboard-header-title button:hover,
 .whiteboard-header-options button:hover {
     background: rgba(var(--ink-rgb), 0.11);

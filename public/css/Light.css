@@ -248,6 +248,8 @@ html[data-scheme='light'] body .flatpickr-calendar {
 
 [data-scheme='light']
     :is(
+        #whiteboardLockBtn,
+        #editorLockBtn,
         #sendAbortBtn:hover,
         #receiveAbortBtn:hover,
         #pollDelOptionBtn:hover,
