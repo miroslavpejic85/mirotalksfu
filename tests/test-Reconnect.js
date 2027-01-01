@@ -17,8 +17,14 @@ describe('test-Reconnect', () => {
 
     before(() => {
         testWindow = { location: { origin: 'https://localhost:3010', search: '' }, localStorage: {} };
+        const storage = new Map();
         const context = vm.createContext({
             window: testWindow,
+            sessionStorage: {
+                getItem: (key) => storage.get(key) ?? null,
+                setItem: (key, value) => storage.set(key, value),
+                removeItem: (key) => storage.delete(key),
+            },
             BRAND: { app: { name: 'My Meet' } },
             URLSearchParams,
             endRoomSession: () => {},
@@ -55,7 +61,12 @@ describe('test-Reconnect', () => {
             peer_info: { peer_audio: true, peer_video: true, peer_screen: false, peer_name: 'User' },
         };
         client.handleServerRestart = proto.handleServerRestart.bind(client);
-        for (const method of ['saveReconnectMediaState', 'canResumeSession', 'endSession']) {
+        for (const method of [
+            'saveReconnectMediaState',
+            'canResumeSession',
+            'endSession',
+            'keepFileShareForReconnection',
+        ]) {
             client[method] = proto[method].bind(client);
         }
         return client;
@@ -82,6 +93,32 @@ describe('test-Reconnect', () => {
             peer_screen: false,
             peer_name: 'User',
         });
+    });
+
+    it('asks for the shared file, not for the screen, when rejoining after a server restart', () => {
+        const client = createRestartClient();
+        client.room_id = 'room';
+        client.peer_info.peer_screen = true;
+        client.localFileShare = {
+            file: { name: 'movie.mp4', size: 42 },
+            source: { currentTime: 12.5, ended: false, loop: true },
+        };
+        let stored = null;
+        client.updatePeerInfoInLocalStorage = (info) => (stored = info);
+        client.getReconnectDirectJoinURL = () => 'url';
+
+        proto.handleServerRestart.call(client);
+        client.localFileShare = null; // transportclose -> closeProducer
+        proto.handleDisconnect.call(client, 'transport close');
+        proto.refreshBrowser.call(client);
+        stored.peer_screen.should.be.false();
+
+        const take = (room_id) => JSON.stringify(proto.takeReconnectFileShare.call({ room_id }));
+        JSON.parse(take('room')).should.eql({ name: 'movie.mp4', size: 42, time: 12.5, loop: true, room_id: 'room' });
+        take('room').should.equal('null', 'asked only once');
+
+        proto.keepFileShareForReconnection.call(client);
+        take('another-room').should.equal('null');
     });
 
     it('shows the server restart banner and extends reconnect attempts on serverShutdown', () => {

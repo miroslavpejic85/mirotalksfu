@@ -7,7 +7,7 @@
  * @link    Official Live demo: https://sfu.mirotalk.com
  * @license Open source: AGPLv3 | Commercial/closed source (official channel): https://docs.mirotalk.com/sites/sfu/
  * @author  Miroslav Pejic - miroslav.pejic.85@gmail.com
- * @version 3.2.23
+ * @version 3.2.24
  *
  */
 
@@ -365,6 +365,7 @@ class RoomClient {
         this.serverRestartReconnectAttempts = 120; // ~30 min at the 15s max backoff
         this.reloadPending = false; // Set once the socket is back and the page is about to reload
         this.reconnectMediaState = null; // Audio/video/screen state captured when the connection was lost
+        this.reconnectFileShare = null; // File shared from the device when the connection was lost
         this.silentReconnect = false; // If true, no popup will be shown on reconnect
         this.resumePending = false; // Connection lost: the server keeps my place in the room for a short time
         this.mediaPathStale = false; // The device changed network: the media needs a new path
@@ -1300,7 +1301,10 @@ class RoomClient {
             ? showShareCardWhenReady()
             : sound('joined', { event: 'participants' });
 
-        if (this.isScreenAllowed) {
+        const fileShare = this.takeReconnectFileShare();
+        if (fileShare) {
+            this.askToShareFileAgain(fileShare);
+        } else if (this.isScreenAllowed) {
             this.shareScreen();
         }
     }
@@ -2817,6 +2821,7 @@ class RoomClient {
         this.resumePending = false;
         this._isConnected = true;
         this.reconnectMediaState = null;
+        this.reconnectFileShare = null;
         this.closeReconnectAlert(true, '');
 
         participantsCount = session.peer_counts;
@@ -2968,7 +2973,18 @@ class RoomClient {
     saveReconnectMediaState() {
         if (this.reconnectMediaState || !this.peer_info) return;
         const { peer_audio, peer_video, peer_screen } = this.peer_info;
-        this.reconnectMediaState = { peer_audio, peer_video, peer_screen };
+        // A shared file is published as a screen, but the rejoin must ask for the file, not for the screen
+        const share = this.localFileShare;
+        this.reconnectMediaState = { peer_audio, peer_video, peer_screen: peer_screen && !share };
+        if (share) {
+            const { file, source } = share;
+            this.reconnectFileShare = {
+                name: file.name,
+                size: file.size,
+                time: source.ended ? 0 : source.currentTime,
+                loop: source.loop,
+            };
+        }
     }
 
     handleReconnectAttempt(attempt) {
@@ -3091,6 +3107,7 @@ class RoomClient {
         this.updatePeerInfoInLocalStorage({ ...this.peer_info, ...this.reconnectMediaState });
         const reconnectDirectJoinURL = this.getReconnectDirectJoinURL();
         this.chatStore?.keepForReconnection();
+        this.keepFileShareForReconnection();
         setTimeout(() => {
             runRoomExit(() => {
                 isExiting = true;
@@ -15141,19 +15158,67 @@ class RoomClient {
         return true;
     }
 
-    selectLocalMediaFile() {
+    // The page reload loses the file, and the browser can't open it again without the user
+    keepFileShareForReconnection() {
+        if (!this.reconnectFileShare) return;
+        try {
+            const fileShare = { ...this.reconnectFileShare, room_id: this.room_id };
+            sessionStorage.setItem('RECONNECT_FILE_SHARE', JSON.stringify(fileShare));
+        } catch (err) {
+            console.warn('Unable to remember the shared file', err);
+        }
+    }
+
+    takeReconnectFileShare() {
+        try {
+            const fileShare = JSON.parse(sessionStorage.getItem('RECONNECT_FILE_SHARE'));
+            sessionStorage.removeItem('RECONNECT_FILE_SHARE');
+            return fileShare?.room_id === this.room_id ? fileShare : null;
+        } catch (err) {
+            console.warn('Unable to get the shared file', err);
+            return null;
+        }
+    }
+
+    askToShareFileAgain(fileShare) {
+        if (!this.isLocalFileShareSupported()) return;
+        this.sound('open');
+        Swal.fire({
+            background: swalBackground,
+            position: 'center',
+            icon: 'question',
+            title: 'Share your file again?',
+            text: 'Choose the same file to continue from where it stopped.',
+            showCancelButton: true,
+            confirmButtonText: 'Choose file',
+            cancelButtonText: 'Cancel',
+            showClass: { popup: 'animate__animated animate__fadeInDown' },
+            hideClass: { popup: 'animate__animated animate__fadeOutUp' },
+            didOpen: () => {
+                const name = document.createElement('strong');
+                name.className = 'notranslate';
+                name.style.cssText = 'display: block; margin-top: 10px; overflow-wrap: anywhere;';
+                name.textContent = fileShare.name;
+                Swal.getHtmlContainer().appendChild(name);
+            },
+        }).then((result) => {
+            if (result.isConfirmed) this.selectLocalMediaFile(fileShare);
+        });
+    }
+
+    selectLocalMediaFile(resumeFrom = null) {
         if (!this.canShareLocalMediaFile()) return;
         const input = document.createElement('input');
         input.type = 'file';
         input.accept = 'video/*,audio/*';
         input.addEventListener('change', () => {
             const file = input.files?.[0];
-            if (file) this.shareLocalMediaFile(file);
+            if (file) this.shareLocalMediaFile(file, resumeFrom);
         });
         input.click();
     }
 
-    async shareLocalMediaFile(file) {
+    async shareLocalMediaFile(file, resumeFrom = null) {
         if (!this.canShareLocalMediaFile()) return false;
         if (file.type && !/^(video|audio)\//.test(file.type)) {
             userLog('warning', 'Please select a video or audio file', 'top-end', 6000);
@@ -15167,6 +15232,10 @@ class RoomClient {
         source.playsInline = true;
         source.preload = 'auto';
         source.src = url;
+        if (resumeFrom && resumeFrom.name === file.name && resumeFrom.size === file.size) {
+            source.currentTime = resumeFrom.time;
+            source.loop = resumeFrom.loop;
+        }
         const share = { file, url, source, captured: null, canvas: null, canvasTrack: null, ui: null };
         this.localFileShare = share;
 
