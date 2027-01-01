@@ -187,6 +187,27 @@ describe('Visual effects panel', () => {
         );
     });
 
+    it('shows a tooltip on the tabs whose label is hidden', () => {
+        const style = document.createElement('style');
+        style.textContent = fs.readFileSync(path.join(ROOT, 'public/css/VideoEffects.css'), 'utf8');
+        document.head.appendChild(style);
+        window.tippy = (button, options) => (button.tooltip = options);
+        const hover = (tab) => {
+            const { content, onShow } = $(`.vfx-tab[data-tab="${tab}"]`).tooltip;
+            return onShow() === false ? null : content;
+        };
+        panel.mount(container);
+        assert.equal(hover('avatar'), null, 'the full panel shows the labels');
+
+        panel.mount(container, { compact: true });
+        assert.equal(hover('background'), null, 'the active tab shows its label');
+        assert.equal(hover('avatar'), 'Avatars');
+
+        $('.vfx-tab[data-tab="avatar"]').click();
+        assert.equal(hover('avatar'), null);
+        assert.equal(hover('background'), 'Background');
+    });
+
     it('hides the Background tab when backgrounds are not available', () => {
         background.isAvailable = () => false;
         panel.mount(container);
