@@ -6,7 +6,7 @@ const dns = require('dns').promises;
 
 const checkXSS = require('./XSS.js');
 
-const MAX_PASSWORD_LENGTH = 36;
+const MAX_PASSWORD_LENGTH = 64; // same as MiroTalk WEB accounts (HOST_USERS_FROM_DB)
 
 function isValidPassword(input) {
     return typeof input === 'string' && input.length > 0 && input.length <= MAX_PASSWORD_LENGTH;

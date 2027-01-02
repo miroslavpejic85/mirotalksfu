@@ -442,7 +442,7 @@ if (
     (hostCfg.protected || hostCfg.user_auth) &&
     (!Array.isArray(hostCfg.users) || hostCfg.users.some((user) => !user || !Validator.isValidPassword(user.password)))
 ) {
-    throw new Error('HOST_USERS passwords must contain between 1 and 36 characters');
+    throw new Error('HOST_USERS passwords must contain between 1 and 64 characters');
 }
 
 // Fail closed: refuse to start host protection with publicly known credentials

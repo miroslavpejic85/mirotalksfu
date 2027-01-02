@@ -789,7 +789,7 @@ module.exports = {
          *   - The server refuses to start with publicly known credentials (admin/admin, guest/guest, username/password...).
          *   - Fields:
          *     - username      : Login username
-         *     - password      : Login password (1-36 characters)
+         *     - password      : Login password (1-64 characters)
          *     - displayname   : Optional, enforced as the user's name in the room (not editable)
          *     - allowed_rooms : Optional, rooms the user can open/join with this login ('*' for all, default)
          *
