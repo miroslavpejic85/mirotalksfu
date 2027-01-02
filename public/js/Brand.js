@@ -205,6 +205,8 @@ let BRAND = {
 };
 
 async function initialize() {
+    setCopyrightYear();
+
     await getBrand();
 
     customizeSite();
@@ -225,6 +227,12 @@ async function initialize() {
     // The flag covers listeners attached after the event fired (e.g. cached brandData).
     window.brandReady = true;
     document.dispatchEvent(new CustomEvent('brand:ready'));
+}
+
+// Footer copyright: the year in the HTML is only a fallback
+function setCopyrightYear() {
+    const year = new Date().getFullYear();
+    document.querySelectorAll('.copyright-year').forEach((element) => (element.textContent = year));
 }
 
 async function getBrand() {

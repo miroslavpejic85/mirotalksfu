@@ -11,6 +11,8 @@ const popup = document.getElementById('popup');
 const popupMessage = document.getElementById('popupMessage');
 const closePopup = document.getElementById('closePopup');
 
+document.getElementById('copyrightYear').textContent = new Date().getFullYear();
+
 /* 
 Low Latency: 1-2 seconds
 Standard Use Case: 5 seconds

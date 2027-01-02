@@ -86,4 +86,28 @@ describe('Landing brand visibility', () => {
             dom.window.close();
         }
     });
+
+    it('shows the current year in the footer copyright of every page', () => {
+        const viewsDir = path.join(__dirname, '../public/views');
+        const pages = fs
+            .readdirSync(viewsDir)
+            .filter((file) => file.endsWith('.html'))
+            .map((file) => [file, fs.readFileSync(path.join(viewsDir, file), 'utf8')])
+            .filter(([, html]) => html.includes('&copy;'));
+        assert.ok(pages.length > 0);
+        for (const [file, html] of pages) {
+            const dom = new JSDOM(html, { url: 'https://example.com', runScripts: 'outside-only' });
+            try {
+                dom.window.console.log = () => {};
+                dom.window.sessionStorage.setItem('brandData', '{}');
+                dom.window.Date.prototype.getFullYear = () => 2042;
+                dom.window.eval(brandScript);
+                const copyright = dom.window.document.querySelector('.copyright-year').parentElement;
+                assert.equal(copyright.textContent.trim(), '© 2042 MiroTalk SFU', file);
+                assert.match(html, /<script defer src="[^"]*\/js\/Brand\.js">/, file);
+            } finally {
+                dom.window.close();
+            }
+        }
+    });
 });
